@@ -1,0 +1,859 @@
+{
+ "git_sha": "f62f1139b426b7aba8370a1a2fb3aad5685ccecd",
+ "git_dirty": false,
+ "data_sha256": {
+  "player_stats": "3558bacef56c08dd2178bf3f37465b0a587e0cef418fedea79bdced8e24a88e9",
+  "schedules": "b225c63e0b35bef1125a528d4db365f572f8d50238b028b1f4edec4471b636c1",
+  "ff_opportunity": "e2712be6854fb2cf4e79f0abe1aa7dd13fe09ac4afe9e35d653d0a3beb901031",
+  "injuries": "7fe726047e71c67deec6e9c1b22b08426219558aca76c7a6c858d47dbce1f1bf",
+  "snap_counts": "3714639bc3de2a0fd32c57485b9ce7e7a7c1f993a0420fc8f15805e51cfb6666",
+  "team_stats": "386188850e92e1a8bd45af6d47fff6e6339e751fdc527eccc52082b417b535b7",
+  "ff_playerids": "46283af32d0d0be5134dd65d50694d623c921aaac0306702471a40c9742b79b5",
+  "ff_rankings": "417df4e93ad42be11ca03c0060f3af57d8599dc8377b2a7fdaac8706077d8192",
+  "combine": "31af28b59957427d40beac8921c155a144999868faa4f19e117e6b687cf36b0a",
+  "draft_picks": "9fbcb74058390f472a0fe681ba36bfb7fc39b58df4e34985c19a028ec465e2be",
+  "players": "04047766bf392f935d9a35081d9493103b0dc2a43d5b00ed57949741c731e621",
+  "player_stats_early": "f4c24d88c9637d74ac76fde7a669083808c738c69e2888abb3dcfd3d88d26cae"
+ },
+ "generated_at": "2026-12-05T19:37:13.369973+00:00",
+ "season": 2026,
+ "week": 13,
+ "model_version": "games-v1",
+ "train_through": 2025,
+ "n_train_games": 3662,
+ "models": [
+  "home_edge",
+  "elo",
+  "vegas",
+  "ridge_free",
+  "ridge_market",
+  "gbm_free",
+  "gbm_market"
+ ],
+ "games": [
+  {
+   "game_id": "2026_13_BUF_NE",
+   "home": "NE",
+   "away": "BUF",
+   "gameday": "2026-12-06",
+   "gametime_et": "16:25",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "spread_line": -8.5,
+   "total_line": 44.5,
+   "home_moneyline": 406,
+   "away_moneyline": -535,
+   "models": {
+    "home_edge": {
+     "p_home": 0.5528399781540142,
+     "mu_margin": 1.931185144729656,
+     "sd_margin": 14.409838541031771,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "elo": {
+     "p_home": 0.3497006600443848,
+     "mu_margin": -4.310669778945048,
+     "sd_margin": 13.342960226244271,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "vegas": {
+     "p_home": 0.19000029921306963,
+     "mu_margin": -8.5,
+     "sd_margin": 12.951198756765061,
+     "mu_total": 44.5,
+     "sd_total": 13.239431097709666
+    },
+    "ridge_free": {
+     "p_home": 0.337338406395574,
+     "mu_margin": -5.528353539335196,
+     "sd_margin": 13.170960586468972,
+     "mu_total": 42.23538231426785,
+     "sd_total": 13.408827568860264
+    },
+    "ridge_market": {
+     "p_home": 0.26312754134917754,
+     "mu_margin": -8.205801123457642,
+     "sd_margin": 12.948356928698443,
+     "mu_total": 42.033543376181996,
+     "sd_total": 13.219658413855864
+    },
+    "gbm_free": {
+     "p_home": 0.3095490110114918,
+     "mu_margin": -6.5717573720650275,
+     "sd_margin": 13.219418265772529,
+     "mu_total": 45.0805081424768,
+     "sd_total": 13.478641837626824
+    },
+    "gbm_market": {
+     "p_home": 0.2296836292955602,
+     "mu_margin": -9.591894816172154,
+     "sd_margin": 12.963961991172226,
+     "mu_total": 43.60163064034196,
+     "sd_total": 13.243993368385821
+    }
+   }
+  },
+  {
+   "game_id": "2026_13_CAR_MIN",
+   "home": "MIN",
+   "away": "CAR",
+   "gameday": "2026-12-06",
+   "gametime_et": "16:25",
+   "kickoff_utc": "2026-12-06T21:25:00+00:00",
+   "spread_line": 7.0,
+   "total_line": 44.5,
+   "home_moneyline": -329,
+   "away_moneyline": 266,
+   "models": {
+    "home_edge": {
+     "p_home": 0.5528399781540142,
+     "mu_margin": 1.931185144729656,
+     "sd_margin": 14.409838541031771,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "elo": {
+     "p_home": 0.7155041408703934,
+     "mu_margin": 6.4085792311270415,
+     "sd_margin": 13.342960226244271,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "vegas": {
+     "p_home": 0.737315845549065,
+     "mu_margin": 7.0,
+     "sd_margin": 12.951198756765061,
+     "mu_total": 44.5,
+     "sd_total": 13.239431097709666
+    },
+    "ridge_free": {
+     "p_home": 0.610403123648009,
+     "mu_margin": 3.692740472479718,
+     "sd_margin": 13.170960586468972,
+     "mu_total": 45.22725792464237,
+     "sd_total": 13.408827568860264
+    },
+    "ridge_market": {
+     "p_home": 0.6967402264287383,
+     "mu_margin": 6.669024066717169,
+     "sd_margin": 12.948356928698443,
+     "mu_total": 46.166901009758476,
+     "sd_total": 13.219658413855864
+    },
+    "gbm_free": {
+     "p_home": 0.6679105195815637,
+     "mu_margin": 5.739220599965806,
+     "sd_margin": 13.219418265772529,
+     "mu_total": 44.134758534297596,
+     "sd_total": 13.478641837626824
+    },
+    "gbm_market": {
+     "p_home": 0.7441849547464212,
+     "mu_margin": 8.508268952468713,
+     "sd_margin": 12.963961991172226,
+     "mu_total": 45.00159314676971,
+     "sd_total": 13.243993368385821
+    }
+   }
+  },
+  {
+   "game_id": "2026_13_CIN_CLE",
+   "home": "CLE",
+   "away": "CIN",
+   "gameday": "2026-12-06",
+   "gametime_et": "13:00",
+   "kickoff_utc": "2026-12-06T18:00:00+00:00",
+   "spread_line": -7.0,
+   "total_line": 40.5,
+   "home_moneyline": 274,
+   "away_moneyline": -341,
+   "models": {
+    "home_edge": {
+     "p_home": 0.5528399781540142,
+     "mu_margin": 1.931185144729656,
+     "sd_margin": 14.409838541031771,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "elo": {
+     "p_home": 0.3395281050999154,
+     "mu_margin": -4.623657793744105,
+     "sd_margin": 13.342960226244271,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "vegas": {
+     "p_home": 0.25694209771956605,
+     "mu_margin": -7.0,
+     "sd_margin": 12.951198756765061,
+     "mu_total": 40.5,
+     "sd_total": 13.239431097709666
+    },
+    "ridge_free": {
+     "p_home": 0.33490982786062257,
+     "mu_margin": -5.616038761415566,
+     "sd_margin": 13.170960586468972,
+     "mu_total": 42.10988339520943,
+     "sd_total": 13.408827568860264
+    },
+    "ridge_market": {
+     "p_home": 0.2963678461345129,
+     "mu_margin": -6.925763728878394,
+     "sd_margin": 12.948356928698443,
+     "mu_total": 40.412139756300604,
+     "sd_total": 13.219658413855864
+    },
+    "gbm_free": {
+     "p_home": 0.35400256899441723,
+     "mu_margin": -4.95115586284284,
+     "sd_margin": 13.219418265772529,
+     "mu_total": 41.84314055096011,
+     "sd_total": 13.478641837626824
+    },
+    "gbm_market": {
+     "p_home": 0.29631537345270176,
+     "mu_margin": -6.936077945779054,
+     "sd_margin": 12.963961991172226,
+     "mu_total": 42.00691272816692,
+     "sd_total": 13.243993368385821
+    }
+   }
+  },
+  {
+   "game_id": "2026_13_DET_ATL",
+   "home": "ATL",
+   "away": "DET",
+   "gameday": "2026-12-06",
+   "gametime_et": "13:00",
+   "kickoff_utc": "2026-12-06T18:00:00+00:00",
+   "spread_line": -6.5,
+   "total_line": 53.5,
+   "home_moneyline": 253,
+   "away_moneyline": -316,
+   "models": {
+    "home_edge": {
+     "p_home": 0.5528399781540142,
+     "mu_margin": 1.931185144729656,
+     "sd_margin": 14.409838541031771,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "elo": {
+     "p_home": 0.29369603071591094,
+     "mu_margin": -6.097497116888408,
+     "sd_margin": 13.342960226244271,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "vegas": {
+     "p_home": 0.27163266905215866,
+     "mu_margin": -6.5,
+     "sd_margin": 12.951198756765061,
+     "mu_total": 53.5,
+     "sd_total": 13.239431097709666
+    },
+    "ridge_free": {
+     "p_home": 0.37152047382830283,
+     "mu_margin": -4.317823037898721,
+     "sd_margin": 13.170960586468972,
+     "mu_total": 44.880320819722925,
+     "sd_total": 13.408827568860264
+    },
+    "ridge_market": {
+     "p_home": 0.33182941283448103,
+     "mu_margin": -5.630815690227598,
+     "sd_margin": 12.948356928698443,
+     "mu_total": 49.11033386387469,
+     "sd_total": 13.219658413855864
+    },
+    "gbm_free": {
+     "p_home": 0.35618268820124094,
+     "mu_margin": -4.873750757904812,
+     "sd_margin": 13.219418265772529,
+     "mu_total": 45.495406072104885,
+     "sd_total": 13.478641837626824
+    },
+    "gbm_market": {
+     "p_home": 0.3138651663994689,
+     "mu_margin": -6.2865349236684125,
+     "sd_margin": 12.963961991172226,
+     "mu_total": 50.48688399363215,
+     "sd_total": 13.243993368385821
+    }
+   }
+  },
+  {
+   "game_id": "2026_13_GB_NO",
+   "home": "NO",
+   "away": "GB",
+   "gameday": "2026-12-06",
+   "gametime_et": "13:00",
+   "kickoff_utc": "2026-12-06T18:00:00+00:00",
+   "spread_line": -5.5,
+   "total_line": 43.5,
+   "home_moneyline": 226,
+   "away_moneyline": -275,
+   "models": {
+    "home_edge": {
+     "p_home": 0.5528399781540142,
+     "mu_margin": 1.931185144729656,
+     "sd_margin": 14.409838541031771,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "elo": {
+     "p_home": 0.37466755615649844,
+     "mu_margin": -3.5594379841310273,
+     "sd_margin": 13.342960226244271,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "vegas": {
+     "p_home": 0.29492725127801805,
+     "mu_margin": -5.5,
+     "sd_margin": 12.951198756765061,
+     "mu_total": 43.5,
+     "sd_total": 13.239431097709666
+    },
+    "ridge_free": {
+     "p_home": 0.3789081190398395,
+     "mu_margin": -4.06126198592908,
+     "sd_margin": 13.170960586468972,
+     "mu_total": 43.63377913646871,
+     "sd_total": 13.408827568860264
+    },
+    "ridge_market": {
+     "p_home": 0.330059856467377,
+     "mu_margin": -5.694012641272301,
+     "sd_margin": 12.948356928698443,
+     "mu_total": 43.77529739398301,
+     "sd_total": 13.219658413855864
+    },
+    "gbm_free": {
+     "p_home": 0.41370643670372487,
+     "mu_margin": -2.8821086847278887,
+     "sd_margin": 13.219418265772529,
+     "mu_total": 44.574027537540076,
+     "sd_total": 13.478641837626824
+    },
+    "gbm_market": {
+     "p_home": 0.28859563949018974,
+     "mu_margin": -7.227305942455173,
+     "sd_margin": 12.963961991172226,
+     "mu_total": 43.204558608765126,
+     "sd_total": 13.243993368385821
+    }
+   }
+  },
+  {
+   "game_id": "2026_13_HOU_PIT",
+   "home": "PIT",
+   "away": "HOU",
+   "gameday": "2026-12-06",
+   "gametime_et": "20:20",
+   "kickoff_utc": "2026-12-07T01:20:00+00:00",
+   "spread_line": -1.5,
+   "total_line": 36.5,
+   "home_moneyline": 112,
+   "away_moneyline": -130,
+   "models": {
+    "home_edge": {
+     "p_home": 0.5528399781540142,
+     "mu_margin": 1.931185144729656,
+     "sd_margin": 14.409838541031771,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "elo": {
+     "p_home": 0.6175583713481577,
+     "mu_margin": 3.3298056672192433,
+     "sd_margin": 13.342960226244271,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "vegas": {
+     "p_home": 0.4549050632911393,
+     "mu_margin": -1.5,
+     "sd_margin": 12.951198756765061,
+     "mu_total": 36.5,
+     "sd_total": 13.239431097709666
+    },
+    "ridge_free": {
+     "p_home": 0.6067645325832048,
+     "mu_margin": 3.5679620245025365,
+     "sd_margin": 13.170960586468972,
+     "mu_total": 43.66705472136764,
+     "sd_total": 13.408827568860264
+    },
+    "ridge_market": {
+     "p_home": 0.5644175189412217,
+     "mu_margin": 2.099950498343509,
+     "sd_margin": 12.948356928698443,
+     "mu_total": 40.59497161466683,
+     "sd_total": 13.219658413855864
+    },
+    "gbm_free": {
+     "p_home": 0.5634797640354113,
+     "mu_margin": 2.112432030178179,
+     "sd_margin": 13.219418265772529,
+     "mu_total": 42.79175051755468,
+     "sd_total": 13.478641837626824
+    },
+    "gbm_market": {
+     "p_home": 0.4763140528765096,
+     "mu_margin": -0.7701473549187541,
+     "sd_margin": 12.963961991172226,
+     "mu_total": 38.40649478376349,
+     "sd_total": 13.243993368385821
+    }
+   }
+  },
+  {
+   "game_id": "2026_13_JAX_CHI",
+   "home": "CHI",
+   "away": "JAX",
+   "gameday": "2026-12-06",
+   "gametime_et": "13:00",
+   "kickoff_utc": "2026-12-06T18:00:00+00:00",
+   "spread_line": 3.0,
+   "total_line": 43.5,
+   "home_moneyline": -169,
+   "away_moneyline": 142,
+   "models": {
+    "home_edge": {
+     "p_home": 0.5528399781540142,
+     "mu_margin": 1.931185144729656,
+     "sd_margin": 14.409838541031771,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "elo": {
+     "p_home": 0.5986186553815752,
+     "mu_margin": 2.7774890173771745,
+     "sd_margin": 13.342960226244271,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "vegas": {
+     "p_home": 0.6032331337207587,
+     "mu_margin": 3.0,
+     "sd_margin": 12.951198756765061,
+     "mu_total": 43.5,
+     "sd_total": 13.239431097709666
+    },
+    "ridge_free": {
+     "p_home": 0.531244859042133,
+     "mu_margin": 1.0325965479037373,
+     "sd_margin": 13.170960586468972,
+     "mu_total": 45.726596000630124,
+     "sd_total": 13.408827568860264
+    },
+    "ridge_market": {
+     "p_home": 0.5992647610807849,
+     "mu_margin": 3.255792944050683,
+     "sd_margin": 12.948356928698443,
+     "mu_total": 45.14391841546804,
+     "sd_total": 13.219658413855864
+    },
+    "gbm_free": {
+     "p_home": 0.5300528775536424,
+     "mu_margin": 0.9967809286918797,
+     "sd_margin": 13.219418265772529,
+     "mu_total": 46.51903146605781,
+     "sd_total": 13.478641837626824
+    },
+    "gbm_market": {
+     "p_home": 0.5771700799725451,
+     "mu_margin": 2.5235530535991137,
+     "sd_margin": 12.963961991172226,
+     "mu_total": 44.77881369965252,
+     "sd_total": 13.243993368385821
+    }
+   }
+  },
+  {
+   "game_id": "2026_13_LAC_TB",
+   "home": "TB",
+   "away": "LAC",
+   "gameday": "2026-12-06",
+   "gametime_et": "13:00",
+   "kickoff_utc": "2026-12-06T18:00:00+00:00",
+   "spread_line": 6.0,
+   "total_line": 41.5,
+   "home_moneyline": -298,
+   "away_moneyline": 243,
+   "models": {
+    "home_edge": {
+     "p_home": 0.5528399781540142,
+     "mu_margin": 1.931185144729656,
+     "sd_margin": 14.409838541031771,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "elo": {
+     "p_home": 0.6901508960664479,
+     "mu_margin": 5.56470098657348,
+     "sd_margin": 13.342960226244271,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "vegas": {
+     "p_home": 0.7197459405410733,
+     "mu_margin": 6.0,
+     "sd_margin": 12.951198756765061,
+     "mu_total": 41.5,
+     "sd_total": 13.239431097709666
+    },
+    "ridge_free": {
+     "p_home": 0.7148675720731508,
+     "mu_margin": 7.476646908543,
+     "sd_margin": 13.170960586468972,
+     "mu_total": 42.71372859534193,
+     "sd_total": 13.408827568860264
+    },
+    "ridge_market": {
+     "p_home": 0.7339950089850471,
+     "mu_margin": 8.091955177365737,
+     "sd_margin": 12.948356928698443,
+     "mu_total": 43.14057095266243,
+     "sd_total": 13.219658413855864
+    },
+    "gbm_free": {
+     "p_home": 0.6971845555210865,
+     "mu_margin": 6.825450813232882,
+     "sd_margin": 13.219418265772529,
+     "mu_total": 43.40930174996834,
+     "sd_total": 13.478641837626824
+    },
+    "gbm_market": {
+     "p_home": 0.7643429949721754,
+     "mu_margin": 9.338495599976934,
+     "sd_margin": 12.963961991172226,
+     "mu_total": 43.752321852988985,
+     "sd_total": 13.243993368385821
+    }
+   }
+  },
+  {
+   "game_id": "2026_13_MIA_DEN",
+   "home": "DEN",
+   "away": "MIA",
+   "gameday": "2026-12-06",
+   "gametime_et": "16:05",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "spread_line": 16.5,
+   "total_line": 36.5,
+   "home_moneyline": -1540,
+   "away_moneyline": 890,
+   "models": {
+    "home_edge": {
+     "p_home": 0.5528399781540142,
+     "mu_margin": 1.931185144729656,
+     "sd_margin": 14.409838541031771,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "elo": {
+     "p_home": 0.8713787297863079,
+     "mu_margin": 13.294306567674294,
+     "sd_margin": 13.342960226244271,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "vegas": {
+     "p_home": 0.9028781238896127,
+     "mu_margin": 16.5,
+     "sd_margin": 12.951198756765061,
+     "mu_total": 36.5,
+     "sd_total": 13.239431097709666
+    },
+    "ridge_free": {
+     "p_home": 0.7619463369783572,
+     "mu_margin": 9.385328311069852,
+     "sd_margin": 13.170960586468972,
+     "mu_total": 43.46959032603438,
+     "sd_total": 13.408827568860264
+    },
+    "ridge_market": {
+     "p_home": 0.8471328056717156,
+     "mu_margin": 13.26188347778636,
+     "sd_margin": 12.948356928698443,
+     "mu_total": 40.86447928946719,
+     "sd_total": 13.219658413855864
+    },
+    "gbm_free": {
+     "p_home": 0.759868074955873,
+     "mu_margin": 9.331299925298207,
+     "sd_margin": 13.219418265772529,
+     "mu_total": 44.4009252748277,
+     "sd_total": 13.478641837626824
+    },
+    "gbm_market": {
+     "p_home": 0.8415101142674748,
+     "mu_margin": 12.972824882005145,
+     "sd_margin": 12.963961991172226,
+     "mu_total": 39.54385067329883,
+     "sd_total": 13.243993368385821
+    }
+   }
+  },
+  {
+   "game_id": "2026_13_PHI_ARI",
+   "home": "ARI",
+   "away": "PHI",
+   "gameday": "2026-12-06",
+   "gametime_et": "16:05",
+   "kickoff_utc": "2026-12-06T21:05:00+00:00",
+   "spread_line": -3.5,
+   "total_line": 37.5,
+   "home_moneyline": 156,
+   "away_moneyline": -186,
+   "models": {
+    "home_edge": {
+     "p_home": 0.5528399781540142,
+     "mu_margin": 1.931185144729656,
+     "sd_margin": 14.409838541031771,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "elo": {
+     "p_home": 0.4543881161665026,
+     "mu_margin": -1.271309703557863,
+     "sd_margin": 13.342960226244271,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "vegas": {
+     "p_home": 0.3752492914873517,
+     "mu_margin": -3.5,
+     "sd_margin": 12.951198756765061,
+     "mu_total": 37.5,
+     "sd_total": 13.239431097709666
+    },
+    "ridge_free": {
+     "p_home": 0.4623568717078763,
+     "mu_margin": -1.2446265764001392,
+     "sd_margin": 13.170960586468972,
+     "mu_total": 41.40494684875171,
+     "sd_total": 13.408827568860264
+    },
+    "ridge_market": {
+     "p_home": 0.46033250365688777,
+     "mu_margin": -1.2896055720847661,
+     "sd_margin": 12.948356928698443,
+     "mu_total": 38.789433937474186,
+     "sd_total": 13.219658413855864
+    },
+    "gbm_free": {
+     "p_home": 0.41641926614951374,
+     "mu_margin": -2.7901229494888726,
+     "sd_margin": 13.219418265772529,
+     "mu_total": 43.58578723835791,
+     "sd_total": 13.478641837626824
+    },
+    "gbm_market": {
+     "p_home": 0.4105264265098565,
+     "mu_margin": -2.9323318130649705,
+     "sd_margin": 12.963961991172226,
+     "mu_total": 38.939060230321374,
+     "sd_total": 13.243993368385821
+    }
+   }
+  },
+  {
+   "game_id": "2026_13_SF_NYG",
+   "home": "NYG",
+   "away": "SF",
+   "gameday": "2026-12-06",
+   "gametime_et": "13:00",
+   "kickoff_utc": "2026-12-06T18:00:00+00:00",
+   "spread_line": -6.5,
+   "total_line": 45.5,
+   "home_moneyline": 239,
+   "away_moneyline": -292,
+   "models": {
+    "home_edge": {
+     "p_home": 0.5528399781540142,
+     "mu_margin": 1.931185144729656,
+     "sd_margin": 14.409838541031771,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "elo": {
+     "p_home": 0.3315785124043356,
+     "mu_margin": -4.871424381098532,
+     "sd_margin": 13.342960226244271,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "vegas": {
+     "p_home": 0.28367151995831763,
+     "mu_margin": -6.5,
+     "sd_margin": 12.951198756765061,
+     "mu_total": 45.5,
+     "sd_total": 13.239431097709666
+    },
+    "ridge_free": {
+     "p_home": 0.37784870807575954,
+     "mu_margin": -4.09795684325621,
+     "sd_margin": 13.170960586468972,
+     "mu_total": 47.54060511764514,
+     "sd_total": 13.408827568860264
+    },
+    "ridge_market": {
+     "p_home": 0.3179243299051413,
+     "mu_margin": -6.131189350591109,
+     "sd_margin": 12.948356928698443,
+     "mu_total": 47.52236907842178,
+     "sd_total": 13.219658413855864
+    },
+    "gbm_free": {
+     "p_home": 0.31228608366033195,
+     "mu_margin": -6.469328724529594,
+     "sd_margin": 13.219418265772529,
+     "mu_total": 47.369686574152524,
+     "sd_total": 13.478641837626824
+    },
+    "gbm_market": {
+     "p_home": 0.23835408328511037,
+     "mu_margin": -9.22524619638864,
+     "sd_margin": 12.963961991172226,
+     "mu_total": 46.29023690366662,
+     "sd_total": 13.243993368385821
+    }
+   }
+  },
+  {
+   "game_id": "2026_13_WAS_TEN",
+   "home": "TEN",
+   "away": "WAS",
+   "gameday": "2026-12-06",
+   "gametime_et": "13:00",
+   "kickoff_utc": "2026-12-06T18:00:00+00:00",
+   "spread_line": -3.5,
+   "total_line": 43.5,
+   "home_moneyline": 169,
+   "away_moneyline": -202,
+   "models": {
+    "home_edge": {
+     "p_home": 0.5528399781540142,
+     "mu_margin": 1.931185144729656,
+     "sd_margin": 14.409838541031771,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "elo": {
+     "p_home": 0.31256813931557637,
+     "mu_margin": -5.47655918786134,
+     "sd_margin": 13.342960226244271,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "vegas": {
+     "p_home": 0.3572357992855284,
+     "mu_margin": -3.5,
+     "sd_margin": 12.951198756765061,
+     "mu_total": 43.5,
+     "sd_total": 13.239431097709666
+    },
+    "ridge_free": {
+     "p_home": 0.38028204103959024,
+     "mu_margin": -4.013720258645616,
+     "sd_margin": 13.170960586468972,
+     "mu_total": 46.14364035381982,
+     "sd_total": 13.408827568860264
+    },
+    "ridge_market": {
+     "p_home": 0.3765555694251431,
+     "mu_margin": -4.0727728191052535,
+     "sd_margin": 12.948356928698443,
+     "mu_total": 45.17912890158329,
+     "sd_total": 13.219658413855864
+    },
+    "gbm_free": {
+     "p_home": 0.2865637904930428,
+     "mu_margin": -7.448499031843368,
+     "sd_margin": 13.219418265772529,
+     "mu_total": 45.95915608544832,
+     "sd_total": 13.478641837626824
+    },
+    "gbm_market": {
+     "p_home": 0.34001273657332615,
+     "mu_margin": -5.3467057034352585,
+     "sd_margin": 12.963961991172226,
+     "mu_total": 42.772515948242734,
+     "sd_total": 13.243993368385821
+    }
+   }
+  },
+  {
+   "game_id": "2026_13_DAL_SEA",
+   "home": "SEA",
+   "away": "DAL",
+   "gameday": "2026-12-07",
+   "gametime_et": "20:15",
+   "kickoff_utc": "2026-12-08T01:15:00+00:00",
+   "spread_line": 6.5,
+   "total_line": 51.5,
+   "home_moneyline": -294,
+   "away_moneyline": 240,
+   "models": {
+    "home_edge": {
+     "p_home": 0.5528399781540142,
+     "mu_margin": 1.931185144729656,
+     "sd_margin": 14.409838541031771,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "elo": {
+     "p_home": 0.7564440925887412,
+     "mu_margin": 7.874850685534329,
+     "sd_margin": 13.342960226244271,
+     "mu_total": 45.637356635718184,
+     "sd_total": 13.888406945244279
+    },
+    "vegas": {
+     "p_home": 0.7172789896670494,
+     "mu_margin": 6.5,
+     "sd_margin": 12.951198756765061,
+     "mu_total": 51.5,
+     "sd_total": 13.239431097709666
+    },
+    "ridge_free": {
+     "p_home": 0.6246889589176526,
+     "mu_margin": 4.1859842192462935,
+     "sd_margin": 13.170960586468972,
+     "mu_total": 45.27943141115701,
+     "sd_total": 13.408827568860264
+    },
+    "ridge_market": {
+     "p_home": 0.6785097464937317,
+     "mu_margin": 6.00202433148286,
+     "sd_margin": 12.948356928698443,
+     "mu_total": 48.034649637747236,
+     "sd_total": 13.219658413855864
+    },
+    "gbm_free": {
+     "p_home": 0.6547079287095259,
+     "mu_margin": 5.2621542031835205,
+     "sd_margin": 13.219418265772529,
+     "mu_total": 45.679748024775925,
+     "sd_total": 13.478641837626824
+    },
+    "gbm_market": {
+     "p_home": 0.7157549454237908,
+     "mu_margin": 7.393044169928102,
+     "sd_margin": 12.963961991172226,
+     "mu_total": 49.400991617337006,
+     "sd_total": 13.243993368385821
+    }
+   }
+  }
+ ],
+ "notes": [
+  "Win probability, margin (home minus away) and total points; margin and total are normal with dispersion from out-of-fold training residuals.",
+  "'vegas' is the closing line (de-vigged moneyline probability, spread, total) and is the benchmark, not a model of ours.",
+  "Only games that kick off after generated_at are scored."
+ ]
+}
