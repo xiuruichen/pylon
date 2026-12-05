@@ -55,6 +55,11 @@ Two quantities are tuned to the game simulator and one is not.
 The dashboard states for every visual whether it is model output, data or illustration: alignments, routes, defender rings, ball flight and punt distance are illustration only.
 The opponent's defense enters only through the game simulator's projected points; the drive model has no opponent-specific parameters.
 
+## Expected-points curve in the dashboard
+For each of the 24 sampled drives per offense, every play's starting state (down, distance, spot) is simulated forward 500 times with the same tuned model; the mean points and
+outcome odds are stored on that play (`ep`, `po`). The curve in the drive ribbon is that expected value before each snap, ending at the drive's actual points. These are
+Monte Carlo estimates (about 0.1 points of noise at 500 runs) from the drive model, not from the game simulator, and they inherit the model's known under-scoring bias before calibration.
+
 ## Pipeline checks
 - Unit tests (`tests/unit/test_drive.py`, synthetic play-by-play, no data directory): each drive has exactly one result and consistent points; outcome shares sum to 1; the ball never crosses the goal line without a touchdown; downs and distance reset on a first down and advance otherwise; same seed gives the same drives; field-goal probability falls with distance; the fit uses only seasons up to the cutoff; the tuned multiplier is monotone in the points target.
 - Per-offense calibration residuals are in the table above (4,000 drives per offense, tuned on 6,000 per step).

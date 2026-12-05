@@ -199,12 +199,13 @@ def _scale(y: float, mult: float) -> int:
     return int(round(y * mult)) if y > 0 else int(y)
 
 
-def sim_drive(M: DriveModel, rng: random.Random, shift: float = 0.0, mult: float = 1.0, start: int | None = None) -> dict:
-    """One drive. Plays: down, ytg, yl (yards to goal before the snap), kind, air, yds, res. Returns plays, result, pts."""
+def sim_drive(M: DriveModel, rng: random.Random, shift: float = 0.0, mult: float = 1.0, start: int | None = None,
+              down0: int = 1, ytg0: int | None = None) -> dict:
+    """One drive from a start state (default: a fresh series from a sampled spot). Plays: down, ytg, yl (yards to goal before the snap), kind, air, yds, res."""
     yl = start if start is not None else rng.choice(M.starts)
     yl = int(min(max(yl, 1), 99))
     yl0 = yl
-    down, ytg, plays = 1, min(10, yl), []
+    down, ytg, plays = down0, (ytg0 if ytg0 else min(10, yl)), []
     while True:
         if len(plays) >= 30:
             return {"plays": plays, "result": "Punt", "pts": 0.0, "start": yl0}
@@ -389,7 +390,7 @@ def _seed(*parts) -> int:
 
 
 def team_offense(M: DriveModel, players: list[dict], team: str, opp: str, pass_rate: float, target_pts: float, season: int, week: int,
-                 off_frac: float, n: int = 4000, k: int = 30, plays_target: float | None = None) -> dict:
+                 off_frac: float, n: int = 4000, k: int = 24, plays_target: float | None = None, n_ep: int = 500) -> dict:
     """Simulate one offense: tune scoring level to the game simulator, sample rosters once per drive, attribute touches, keep k logs."""
     mine = [p for p in players if p["team"] == team]
     qb = sorted([p for p in mine if p["pos"] == "QB"], key=lambda p: -p["expected"])[:1]
@@ -428,7 +429,15 @@ def team_offense(M: DriveModel, players: list[dict], team: str, opp: str, pass_r
     outcomes = {r: sum(d["result"] == r for d in drives) / n for r in RESULTS}
     pts = sum(d["pts"] for d in drives) / n
     samples = [drives[i] for i in range(k)]
-    scrim = [p for d in drives for p in d["plays"] if p["kind"] in SCRIM]
+    # expected points and outcome odds from the state before every play of the sampled drives (continuation Monte Carlo from that exact
+    # down, distance and spot, same tuned model): the drive's "win probability" curve
+    for si, d in enumerate(samples):
+        for j, pl_ in enumerate(d["plays"]):
+            r2 = random.Random(_seed(season, week, team, "ep", si, j))
+            cs = [sim_drive(M, r2, shift, mult, pl_["yl"], pl_["d"], pl_["ytg"]) for _ in range(n_ep)]
+            pl_["ep"] = round(sum(c["pts"] for c in cs) / n_ep, 3)
+            pl_["po"] = [round(sum(c["result"] == r for c in cs) / n_ep, 3) for r in RESULTS]
+    scrim =[p for d in drives for p in d["plays"] if p["kind"] in SCRIM]
     ppd = len(scrim) / n
     return {"team": team, "opp": opp, "pass_rate": pass_rate, "pass_rate_sim": sum(p["kind"] != "run" for p in scrim) / max(len(scrim), 1),
             "target_pts": target_pts, "drive_pts_target": pts_drive, "mult": mult, "pass_shift": shift,
@@ -463,7 +472,7 @@ def offense_points_fraction(through: int) -> float:
     return float(M.drive_pts_per_game / pts)
 
 
-def build_game_drives(season: int, week: int, forecast_path, out_path=None, n: int = 4000, k: int = 30) -> dict:
+def build_game_drives(season: int, week: int, forecast_path, out_path=None, n: int = 4000, k: int = 24) -> dict:
     from nflml.data.pbp import load_pbp
 
     fc = json.loads(forecast_path.read_text(encoding="utf-8"))

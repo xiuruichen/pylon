@@ -13,3 +13,4 @@ mlruns/
 dashboard/dist/
 .playwright-mcp/
 .vite.log
+.drives.log
