@@ -145,6 +145,14 @@ def build_dashboard():
 
 
 @app.command()
+def walkforward(n_sims: int = 1000, force: bool = typer.Option(False, help="Rebuild seasons that already exist")):
+    """Build the walk-forward prediction table (annual refit) for 2020-2026; resumable per season."""
+    from nflml.backtest.walkforward import build_walkforward
+
+    typer.echo(json.dumps(build_walkforward(n_sims=n_sims, force=force), indent=2, default=float))
+
+
+@app.command()
 def audit_ecr():
     """Report FantasyPros ECR coverage and point-in-time guarantees."""
     from nflml.data.ecr_audit import audit

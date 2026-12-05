@@ -17,7 +17,7 @@ If behind schedule drop in this order: T10, prospect view in T7, T4, then shrink
 9. Never overwrite anything in `forecasts/live/` (immutable prospective record).
 
 ## Tasks
-- [ ] T0 Harness (0.4 h). Tag mvp-v1; ledger + log; archive Week 13 forecast with sha256; forecast refuses to overwrite an archived week, writes model-versioned names, labels `stack_source`, fails loudly without the saved-predictions parquet. Done: tests + guard tests.
+- [x] T0 Harness (0.4 h). Tag mvp-v1; ledger + log; archive Week 13 forecast with sha256; forecast refuses to overwrite an archived week, writes model-versioned names, labels `stack_source`, fails loudly without the saved-predictions parquet. Done: tests + guard tests.
 - [ ] T1 Foundation table (0.5 h write + ~2 h background compute). Walk-forward predictions with annual refit (train_end = s-1) for 2020-2026; save per-row sim mean/sd/quantiles, p_active, played flag (offense_snaps > 0), rows for rostered non-players. Output `predictions/ev_walkforward.parquet` + manifest. Skip: restrict to 2023-2026 if compute > 3 h.
 - [ ] T2 Prospect model (2.5 h). Combine + draft + age to rookie-year PPR/usage; walk-forward by draft class; baselines: position mean, draft capital only, preseason ECR; does athleticism add beyond draft capital (CIs). Comps arrays for the dashboard. Done: walk-forward table, bootstrap CIs, join unit test, README section. Skip: report coverage honestly if joins < 80%.
 - [ ] T3 P(active) model (1.5 h). Label offense_snaps > 0; pre-gameday injury/practice features; Brier and log-loss vs appearance-rate baseline; unconditional expected-points metric. Done: leakage test on report dates; calibration table. Skip: negative result if gain < noise.
