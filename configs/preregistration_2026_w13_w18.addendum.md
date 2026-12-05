@@ -17,6 +17,11 @@ noise (regenerating the v2 Week 13 forecast moved individual stack values by up 
 and the headline numbers in the documents are one Monte Carlo draw of the evaluation, reproducible to within a few thousandths of MAE (see `docs/results/reproducibility.md`).
 The archive files and their SHA-256 values are the record. Repair: the array is sorted, and a test asserts bit-identical repeated simulations. This is a draw-order change only, not a model change.
 
+## 2b. The stacker designs are tied, and the pre-declared selection rule flipped
+The pre-registration freezes design A (linear) as the one "chosen by the pre-declared rule". After the deterministic rebuild the four declared designs are within 0.003 MAE of each other and the rule's pick
+is the LightGBM design C, by 0.0004 (mean 2024-2025 MAE: A 4.4428, C 4.4424). The designs are statistically indistinguishable; design **A stays frozen as the production design**, and nothing else about the
+freeze changes (details in `docs/results/stacker_v2.md`).
+
 ## 3. The weekly procedure named the wrong day for the consensus scrape
 Step 1 of the pre-registered procedure says to forecast "Wednesday or Thursday (after the weekly consensus scrape)". Every FantasyPros scrape in the archive is dated a **Friday**, and the consensus join
 only accepts a scrape at most four days before gameday, so a Wednesday or Thursday run for Sunday games would find only the previous Friday's scrape (about eight days old), produce no consensus, and fall back to the

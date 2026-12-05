@@ -27,7 +27,7 @@ from nflml.tracking.provenance import stamp
 P_BY_STATUS = {"Out": 0.0, "Doubtful": 0.1, "Questionable": 0.75}   # display only
 HIST_BINS = 24
 MODEL_VERSION = "stacker-v2"
-DESIGN = "A_lin_v1"                      # chosen by the pre-declared walk-forward rule (docs/results/stacker_v2.md)
+DESIGN = "A_lin_v1"                      # frozen in the pre-registration; the four designs are tied (docs/results/stacker_v2.md)
 ARCHIVE = ROOT / "forecasts" / "live"   # immutable prospective record: never overwritten, sha256 in SHA256SUMS
 RESIDUALS = settings.data_dir / "predictions" / "conformal_residuals.parquet"
 
