@@ -1,0 +1,45 @@
+{
+  "title": "Pre-registration: stacker-v2 on the 2026 forward holdout, weeks 13-18",
+  "written": "2026-12-04 (local), before the Week 13 Sunday games (2026-12-06)",
+  "frozen_code": {
+    "git_tag": "prereg-2026",
+    "git_commit": "e5fa288cb5a0e7bedaaa5afd8626fd69a97dd4bb",
+    "rule": "Forecasts for weeks 13-18 must be generated from this tag (clean working tree). No model, feature, design, or hyperparameter change is allowed during the holdout; the only things that update are the data (new results, injury reports, consensus rankings) and, through the documented weekly procedure, the training rows of the walk-forward table."
+  },
+  "model": {
+    "name": "stacker-v2, design A_lin_v1",
+    "simulator": "layered game simulator, fit through season-1 (annual refit); EWMA half-life 3, shrinkage strength 10, efficiency shock 0.12, roster window 6, 1000 simulations per game; primary-QB share, position TD propensities and 2-pt expected points as in docs/results/qb_bias.md; no injury override in the simulation",
+    "point_forecast": "per-position linear stack of simulator mean, calibrated consensus points, consensus rank and rolling form; no-consensus fallback model for players without a rank; trained on the walk-forward table (rows from earlier played games)",
+    "consensus": "FantasyPros weekly ECR (latest scrape strictly before gameday, at most 4 days old) mapped to points by a per-position log-rank curve fit on earlier seasons' rows of the training table",
+    "play_probability": "LightGBM P(active) on appearance rate, last pre-gameday injury and practice status, usage priors, rolling form, position, spread/total, consensus rank",
+    "bands": "conformal-style residual quantiles (position x simulator-spread tercile) from the 2022-2026 held-out walk-forward residuals",
+    "unconditional_forecast": "stack x P(active)"
+  },
+  "holdout": {
+    "weeks": "2026 regular-season weeks 13-18",
+    "eligible_games": "games listed in an archived forecast whose gameday is strictly after the forecast's generation date and that have finished",
+    "excluded_by_construction": "games already played when a forecast is generated (e.g. the Week 13 Thursday game) are not in that forecast",
+    "week_13_note": "the v1 Week 13 forecast (sha256 ed601d21...) was archived earlier and is a separate record of the previous model; the v2 Week 13 forecast was archived from the frozen tag before kickoff"
+  },
+  "weekly_procedure": [
+    "1. Wednesday or Thursday (after the injury report and the weekly consensus scrape, and before the first kickoff of the week you want to include): `uv run nflml ingest` (core tables only).",
+    "2. `uv run nflml walkforward --seasons 2026 --force` (rebuild the 2026 rows of the training table with the new results).",
+    "3. `git checkout prereg-2026` for the code (or verify HEAD contains it unchanged) with a clean tree, then `uv run nflml forecast --archive`; commit the archive file and SHA256SUMS before kickoff.",
+    "4. After the games finish: `uv run nflml ingest`, then `uv run nflml score-week --season 2026 --week <w>`; commit the score file in forecasts/live/scores/."
+  ],
+  "primary_metrics": [
+    "conditional MAE: stack vs calibrated consensus points, players who played with a consensus rank, paired week-clustered bootstrap over the pooled holdout weeks",
+    "unconditional MAE (0 points when inactive): stack x P(active) vs calibrated consensus x appearance rate"
+  ],
+  "secondary_metrics": [
+    "Spearman within position-week",
+    "90% band coverage (nominal 90%)",
+    "stack vs raw simulator MAE"
+  ],
+  "decision_rule": "Report all six weeks (or as many as complete) regardless of outcome. The claim 'stack beats calibrated consensus' is supported only if the pooled primary-metric difference is negative with a 95% bootstrap interval excluding zero; with at most six weeks the interval will be wide and a non-significant result must be reported as inconclusive, not as a failure or a success.",
+  "allowed_deviations": "If a data source is unavailable for a week, that week is skipped and the skip is reported. No other deviation is allowed.",
+  "references": {
+    "backtest_expectations_walk_forward_2024_2026": {"stack_mae": 4.473, "consensus_mae": 4.734, "ci_difference": [-0.288, -0.234], "ninety_percent_band_coverage": 0.891},
+    "results_doc": "docs/results/stacker_v2.md"
+  }
+}
