@@ -42,6 +42,24 @@ Replace simulated stages with realized values and see how much error disappears 
 | + true catches and yards | 2.08 | 0.910 |
 Reading it: the game script explains about 0.4 of the 5.1 points of error and knowing who plays almost nothing on MAE (the universe is already conditioned on players who played); **usage (how the ball is split among players) is by far the largest lever (-1.5)**, then efficiency (-1.1); the remaining 2.1 is touchdown and fumble luck plus allocation noise. Next gains must come from better usage prediction (roles, matchup-conditioned shares), not tuning.
 
+## Can usage be predicted better? (`nflml usage-eval`, `nflml backtest-sim --usage`)
+A LightGBM usage model (pre-game features: three EWMA horizons of target/carry share, snap share, role rank, roster-relative share, spread/total/implied points) predicts a rostered player's target and carry share if he plays. Fit through 2018, scored on 2019-2020:
+| | target share MAE | within-team Spearman | carry share MAE | within-team Spearman |
+|---|---|---|---|---|
+| EWMA prior | 0.0504 | 0.707 | 0.0515 | 0.823 |
+| LightGBM usage model | 0.0504 | 0.712 | 0.0518 | 0.824 |
+**Honest finding: no meaningful gain.** Pre-game information about usage is close to saturated, so the -1.5 MAE "usage lever" in the ablation is mostly unpredictable game-to-game noise (who happens to get the ball), not skill we are missing. End to end on 2021 the model moves simulator MAE from 5.107 to 5.092 and Spearman from 0.521 to 0.528 (within noise), so the simpler EWMA prior stays the default.
+
+## Blending with consensus (`nflml stack`)
+Simulator and ECR make partly independent errors. On 2021 (blend weights fit on 2020 with the simulator fit through 2019, so no validation tuning; the 50/50 average has no fitted parameters at all):
+| forecast | MAE | RMSE | Spearman |
+|---|---|---|---|
+| FantasyPros ECR | 5.147 | 6.691 | 0.569 |
+| Simulator | 5.107 | 6.772 | 0.521 |
+| **50/50 simulator + ECR** | **5.049** | **6.609** | 0.559 |
+| fitted blend (NNLS: sim .37, ECR .51, Vegas-naive .14) | 5.089 | 6.610 | 0.562 |
+Paired week-clustered bootstrap, MAE vs ECR: 50/50 blend -0.098 [-0.138, -0.059]; fitted blend -0.058 [-0.093, -0.026]. **The blend beats consensus with a confidence interval that excludes zero**, the first result in the project that does. Caveat: shifting the simulator's samples to the blended mean keeps CRPS about the same (3.51 vs 3.55) but breaks calibration (95% interval coverage 83.8%); a recalibrated blended distribution is future work. Validation is one season (2021); the locked 2022-2025 test is still untouched.
+
 ## Joint structure (validation 2021, `nflml joint`)
 Do teammates' outcomes co-move the way real ones do, without any correlation fitted by hand? Residual correlations (actual minus forecast mean, pooled across games; simulated side taken within game across sims):
 | pair | simulated | realized (95% CI) |
@@ -70,6 +88,8 @@ uv run nflml backtest-sim      # full simulator vs the ladder
 uv run nflml ablate            # oracle-stage ablations
 uv run nflml tune              # tune priors on 2019-2020 only
 uv run nflml joint             # role-pair correlations, shuffle ablation, copula
+uv run nflml usage-eval        # learned usage model vs EWMA prior (share level)
+uv run nflml stack             # blend simulator with consensus
 uv run pytest
 ```
 ## Known caveats

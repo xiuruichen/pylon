@@ -33,11 +33,11 @@ def backtest_stage1():
 
 
 @app.command()
-def backtest_sim():
+def backtest_sim(usage: bool = typer.Option(False, help="Use the learned usage model for target/carry shares")):
     """Full layered simulator vs the baseline ladder (validation season)."""
     from nflml.backtest.sim_ladder import run_sim_ladder
 
-    typer.echo(json.dumps(run_sim_ladder(), indent=2, default=float))
+    typer.echo(json.dumps(run_sim_ladder(use_usage=usage), indent=2, default=float))
 
 
 @app.command()
@@ -62,6 +62,22 @@ def joint():
     from nflml.backtest.joint import run_joint
 
     typer.echo(json.dumps(run_joint(), indent=2, default=float))
+
+
+@app.command()
+def usage_eval():
+    """Share-level evaluation of the learned usage model (fit<=2018, eval 2019-2020)."""
+    from nflml.backtest.usage_eval import run_usage_eval
+
+    typer.echo(json.dumps(run_usage_eval(), indent=2, default=float))
+
+
+@app.command()
+def stack():
+    """Blend simulator with consensus; weights fit on 2020, evaluated on validation 2021."""
+    from nflml.backtest.stack import run_stack
+
+    typer.echo(json.dumps(run_stack(), indent=2, default=float))
 
 
 @app.command()

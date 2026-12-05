@@ -14,7 +14,9 @@ from nflml.tracking.provenance import stamp
 from nflml.eval.calibration import coverage, crps_empirical, randomized_pit
 from nflml.eval.metrics import mae, mean_spearman, paired_bootstrap_mae, rmse
 from nflml.models.baselines import fit_ecr_curve, fit_vegas, predict_ecr, predict_vegas
-from nflml.models.sim.player_engine import fit_engine, simulate_team
+from nflml.backtest.rosters import build_rosters
+from nflml.models.sim.player_engine import _solve_kappa, fit_engine, simulate_team
+from nflml.models.usage import UsageModel
 from nflml.models.sim.stage1_script import fit_stage1, games_wide, simulate_games
 
 TRAIN_END = 2020
@@ -22,8 +24,11 @@ ROSTER_WINDOW = 6
 
 
 def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11, oracle_level: int = 0,
-                    train_end: int = TRAIN_END, half_life: float = 3.0):
-    """Fit on <= TRAIN_END, simulate `seasons`. Returns per player-game summaries + sample matrix in `.samples`."""
+                    train_end: int = TRAIN_END, half_life: float = 3.0, use_usage: bool = False):
+    """Fit on <= train_end, simulate `seasons`. Returns per player-game summaries (+ aligned sims as attributes).
+
+    use_usage=True replaces EWMA target/carry share priors with the learned UsageModel (fit <= train_end).
+    """
     tg = team_game_table()
     s1 = fit_stage1(tg.filter((pl.col("season") >= 2013) & (pl.col("season") <= train_end)))
     games = games_wide(tg.filter(pl.col("season").is_in(seasons)))
@@ -37,33 +42,31 @@ def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11, orac
     eng = fit_engine(tr(players), tr(others), tr(tt))
 
     oth_idx = {(r["season"], r["week"], r["team"]): r for r in others.filter(pl.col("season").is_in(seasons)).iter_rows(named=True)}
-    # PRE-GAME roster: players who appeared for the team in its previous ROSTER_WINDOW games, with state as of
-    # their last appearance and p_active = appearance rate. Nothing from the target game is used.
-    post = [c for c in players.columns if c.endswith("_post")]
-    hist = players.select("season", "week", "team", "tg_idx", "player_id", "position", *post).drop_nulls("tg_idx")
-    hist = hist.rename({c: c.replace("_post", "_prior") for c in post})
-    hist_by_team = {k[0]: g for k, g in hist.group_by(["team"])}
-    tidx = {(r["season"], r["week"], r["team"]): r["tg_idx"] for r in
-            _raw("team_stats").filter(pl.col("season_type") == "REG").with_columns(_norm("team"))
-            .select("season", "week", "team").sort("team", "season", "week")
-            .with_columns(pl.int_range(pl.len()).over("team").alias("tg_idx")).iter_rows(named=True)}
+    ros = build_rosters(players, tg, sorted(set(range(2014, train_end + 1)) | set(seasons)))
+    if use_usage:
+        hold = ros.filter(pl.col("season") == train_end)
+        um_k = UsageModel().fit(ros.filter((pl.col("season") < train_end)))
+        hp = um_k.predict(hold).filter(pl.col("played") & pl.col("position").is_in(["RB", "WR"]) & (pl.col("tgt_share_model") > 0.05))
+        n_t = float(others.filter(pl.col("season") <= train_end)["t_tgt"].mean())
+        eng.kappa_tgt = _solve_kappa(hp["tgt_share"].to_numpy(), hp["tgt_share_model"].to_numpy().clip(0.01, 0.99), np.full(hp.height, n_t))
+        hc = um_k.predict(hold).filter(pl.col("played") & (pl.col("carry_share_model") > 0.1))
+        n_c = float(others.filter(pl.col("season") <= train_end)["t_car"].mean())
+        eng.kappa_car = _solve_kappa(hc["carry_share"].to_numpy(), hc["carry_share_model"].to_numpy().clip(0.01, 0.99), np.full(hc.height, n_c))
+        um = UsageModel().fit(ros.filter(pl.col("season") <= train_end))
+        ev_ros = um.predict(ros.filter(pl.col("season").is_in(seasons))).with_columns(
+            pl.col("tgt_share_model").alias("tgt_share_prior"), pl.col("carry_share_model").alias("carry_share_prior"))
+    else:
+        ev_ros = ros.filter(pl.col("season").is_in(seasons))
+    by_key = {k: g.sort("player_id") for k, g in ev_ros.group_by(["season", "week", "team"])}
     real_tg = {(r["season"], r["week"], r["team"]): r for r in tg.filter(pl.col("season").is_in(seasons)).iter_rows(named=True)}
     real_pl = {k: g for k, g in players.filter(pl.col("season").is_in(seasons)).group_by(["season", "week", "team"])}
     recs, samples, raws, acts = [], [], [], []
     for gi, g in enumerate(games.iter_rows(named=True)):
         for side, team in (("h", g["home"]), ("a", g["away"])):
             key = (g["season"], g["week"], team)
-            if key not in tidx or key not in oth_idx or team not in hist_by_team:
+            if key not in by_key or key not in oth_idx:
                 continue
-            n = tidx[key]
-            win = hist_by_team[team].filter((pl.col("tg_idx") < n) & (pl.col("tg_idx") >= n - ROSTER_WINDOW))
-            if win.height == 0:
-                continue
-            cnt = win.group_by("player_id").len().rename({"len": "n_app"})
-            rows = (win.sort("tg_idx").group_by("player_id", maintain_order=True).last()
-                    .join(cnt, on="player_id")
-                    .with_columns((pl.col("n_app") / min(ROSTER_WINDOW, n)).clip(0.05, 1.0).alias("p_active"))
-                    .sort("player_id"))
+            rows = by_key[key]
             sd = sim[side]
             D, R, T = sd["dropbacks"][:, gi].astype(int), (sd["plays"][:, gi] - sd["dropbacks"][:, gi]).astype(int), sd["tds"][:, gi].astype(int)
             oracle = None
@@ -71,7 +74,7 @@ def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11, orac
                 rt = real_tg[key]
                 D, R, T = (np.full(n_sims, rt["dropbacks"]), np.full(n_sims, rt["plays"] - rt["dropbacks"]), np.full(n_sims, rt["tds"]))
             if oracle_level >= 2:
-                got = {r["player_id"]: r for r in real_pl.get(key, pl.DataFrame()).iter_rows(named=True)} if key in real_pl else {}
+                got = {r["player_id"]: r for r in real_pl[key].iter_rows(named=True)} if key in real_pl else {}
                 z = lambda c: np.array([got[p][c] if p in got and got[p][c] is not None else 0 for p in rows["player_id"]], dtype=float)
                 o = oth_idx[key]
                 tg_r, car_r = z("targets"), z("carries")
@@ -88,7 +91,9 @@ def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11, orac
                 cond[:, j] = rng.choice(col, size=n_sims) if col.size else np.nan
             samples.append(cond)
             recs.append(rows.select(pl.lit(g["season"]).cast(pl.Int32).alias("season"),
-                                    pl.lit(g["week"]).cast(pl.Int32).alias("week"), pl.lit(team).alias("team"), pl.lit(g["away"] if side == "h" else g["home"]).alias("opp"), "player_id", "position", "p_active", "tgt_share_prior", "carry_share_prior", "att_share_prior"))
+                                    pl.lit(g["week"]).cast(pl.Int32).alias("week"), pl.lit(team).alias("team"),
+                                    pl.lit(g["away"] if side == "h" else g["home"]).alias("opp"), "player_id", "position",
+                                    "p_active", "tgt_share_prior", "carry_share_prior", "att_share_prior"))
     meta = pl.concat(recs)
     mat = np.concatenate(samples, axis=1)  # (S, n_player_games)
     meta = meta.with_columns(pl.Series("sim", np.nanmean(mat, axis=0))).with_columns(pl.col("sim").fill_nan(None))
@@ -98,8 +103,8 @@ def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11, orac
     return meta, eng
 
 
-def run_sim_ladder(n_sims: int = 1000) -> dict:
-    meta, eng = simulate_season(VALIDATION, n_sims)
+def run_sim_ladder(n_sims: int = 1000, use_usage: bool = False) -> dict:
+    meta, eng = simulate_season(VALIDATION, n_sims, use_usage=use_usage)
     df = attach_ecr(build_dataset())
     vegas = fit_vegas(df.filter(pl.col("season").is_in(list(TRAIN))))
     curves = fit_ecr_curve(df.filter(pl.col("season").is_in(ECR_CURVE)))
@@ -117,7 +122,7 @@ def run_sim_ladder(n_sims: int = 1000) -> dict:
     rng = np.random.default_rng(0)
     pit = randomized_pit(sims, y, rng)
     result = {
-        **stamp(), "run_at": datetime.now(timezone.utc).isoformat(), "split": "VALIDATION", "seasons": VALIDATION,
+        **stamp(), "use_usage": use_usage, "run_at": datetime.now(timezone.utc).isoformat(), "split": "VALIDATION", "seasons": VALIDATION,
         "n_rows": ev.height, "n_sims": n_sims, "leaderboard": board,
         "mae_diff_ci95": {f"{a}_minus_{b}": paired_bootstrap_mae(ev, a, b) for a, b in [("sim", "ecr"), ("sim", "l0"), ("sim", "vegas_naive")]},
         "sim_distribution": {"crps": float(crps_empirical(sims, y).mean()), "cov50": coverage(pit, .5),
@@ -128,7 +133,7 @@ def run_sim_ladder(n_sims: int = 1000) -> dict:
     }
     out = settings.data_dir / "runs"
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"sim_ladder_{datetime.now():%Y%m%d_%H%M%S}.json").write_text(json.dumps(result, indent=2, default=float))
+    (out / f"sim_ladder{'_usage' if use_usage else ''}_{datetime.now():%Y%m%d_%H%M%S}.json").write_text(json.dumps(result, indent=2, default=float))
     return result
 
 

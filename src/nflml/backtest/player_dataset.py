@@ -34,6 +34,22 @@ def player_game_table(half_life: float = HALF_LIFE) -> pl.DataFrame:
         base = base.with_columns(
             pl.col(c).ewm_mean(half_life=half_life, ignore_nulls=True, min_samples=1).over("player_id").alias(f"{c}_post")
         )
+    # snap share (pfr -> gsis id crosswalk); available 2013+
+    ids = _raw("ff_playerids").select("pfr_id", pl.col("gsis_id").alias("player_id")).drop_nulls().unique("pfr_id")
+    snaps = (
+        _raw("snap_counts").filter(pl.col("game_type") == "REG").with_columns(_norm("team"))
+        .join(ids.rename({"pfr_id": "pfr_player_id"}), on="pfr_player_id", how="inner")
+        .select(pl.col("season").cast(pl.Int32), pl.col("week").cast(pl.Int32), "team", "player_id",
+                pl.col("offense_pct").alias("snap_pct"))
+        .unique(["season", "week", "team", "player_id"])
+    )
+    base = base.join(snaps, on=["season", "week", "team", "player_id"], how="left").sort("player_id", "season", "week")
+    extra = [("tgt_share", 1.5, "tgt_share_h15"), ("tgt_share", 8.0, "tgt_share_h8"),
+             ("carry_share", 1.5, "carry_share_h15"), ("carry_share", 8.0, "carry_share_h8"), ("snap_pct", 3.0, "snap")]
+    base = base.with_columns([
+        pl.col(c).ewm_mean(half_life=h, ignore_nulls=True, min_samples=1).over("player_id").alias(f"{n}_post")
+        for c, h, n in extra
+    ])
     idx = (
         _raw("team_stats").filter(pl.col("season_type") == "REG").with_columns(_norm("team"))
         .select("season", "week", "team").sort("team", "season", "week")
