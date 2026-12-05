@@ -85,6 +85,15 @@ canvas.dots{width:100%;height:170px;display:block}
 .pwrap{position:relative;min-height:0;flex:1}
 .comp{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-family:var(--mono);font-size:11.5px}
 .comp span{color:var(--mut)}
+/* field */
+#v-field{grid-template-columns:minmax(0,1fr) 340px}
+.fwrap{position:relative;min-height:0;flex:1;overflow:hidden}
+#fc{width:100%;height:100%;min-height:460px;display:block}
+#ftip{position:absolute;pointer-events:none;opacity:0;transition:opacity .15s;background:rgba(16,16,19,.92);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:11px;line-height:1.55;white-space:nowrap;backdrop-filter:blur(4px)}
+.frow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}
+.frow:hover,.frow.on{background:#13131a}
+.frow .bar{grid-column:1/3;height:3px;background:#1b1b23;border-radius:2px;overflow:hidden}
+.frow .bar b{display:block;height:100%}
 /* record + how */
 .doc{padding:20px 22px;max-width:980px;display:flex;flex-direction:column;gap:16px;overflow:auto;min-height:0}
 .doc h3{margin:0;font-size:15px}
@@ -116,7 +125,7 @@ canvas.dots{width:100%;height:170px;display:block}
   <div class="prov" id="prov"></div>
 </header>
 <nav id="nav">
-  <button data-v="forecast" class="on">Forecast</button><button data-v="prospects">Prospects</button>
+  <button data-v="forecast" class="on">Forecast</button><button data-v="field">Field</button><button data-v="prospects">Prospects</button>
   <button data-v="record">Track record</button><button data-v="how">How it works</button>
 </nav>
 <div class="view on" id="v-forecast">
@@ -136,6 +145,14 @@ canvas.dots{width:100%;height:170px;display:block}
     <div class="hd">Player <span class="sp"></span><span id="cmphint">shift-click a 2nd player to compare</span></div>
     <div class="scroll"><div id="detail" class="detail"></div></div>
   </section>
+</div>
+<div class="view" id="v-field">
+  <section>
+    <div class="tools"><select id="fgame" aria-label="game"></select><button class="pill on" data-fs="away"></button><button class="pill" data-fs="home"></button>
+      <span class="sub" id="fnote">dots stream from the quarterback in proportion to target and carry share; a cluster's size is usage, its brightness is the chance he plays</span></div>
+    <div class="fwrap"><canvas id="fc"></canvas><div id="ftip"></div></div>
+  </section>
+  <section><div class="hd">Offense <span class="sp"></span><span id="fhead"></span></div><div class="scroll" id="flist"></div></section>
 </div>
 <div class="view" id="v-prospects">
   <section>
@@ -176,14 +193,15 @@ async function load(){
 function showView(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $('#wk').style.display=v==='forecast'?'':'none';
-  if(v==='forecast')state.sel&&renderDetail(); if(v==='prospects')drawProspects();}
+  if(v==='forecast')state.sel&&renderDetail(); if(v==='prospects')drawProspects();
+  if(v==='field'){fieldStart()}else fieldStop();}
 
 function setForecast(){
   D=ALL.forecasts[state.fi]; state.sel=null;state.cmp=null;state.game=null;
   $('#ttl').textContent=`Week ${D.week} · ${D.season} forecast`;
   $('#sub').textContent=`${D.games.length} games · ${D.players.length} players · ${D.n_sims} sims/game · PPR`;
   $('#prov').innerHTML=`${D.model_version||'stacker-v1'} · commit ${D.git_sha.slice(0,7)}${D.git_dirty?'*':''} · ${D.generated_at.slice(0,16).replace('T',' ')} UTC<br>QB/RB/WR · pre-kickoff information only`;
-  drawGames(); drawHead(); drawTable();
+  drawGames(); drawHead(); drawTable(); initField();
   const first=[...D.players].sort((a,b)=>b.expected-a.expected)[0]; select(first);
   document.querySelectorAll('.pill[data-pos]').forEach(b=>b.onclick=()=>{state.pos=b.dataset.pos;document.querySelectorAll('.pill[data-pos]').forEach(x=>x.classList.toggle('on',x===b));drawTable()});
   $('#q').oninput=e=>{state.q=e.target.value.toLowerCase();drawTable()};
@@ -271,6 +289,104 @@ function renderDetail(){
   dots($('#dc'),[{p,col:COL.purple}].concat(q?[{p:q,col:COL.blue}]:[]));
   document.querySelectorAll('tr.row').forEach(tr=>tr.classList.toggle('cmp',state.cmp&&D.players[+tr.dataset.i]===state.cmp));
 }
+/* ---------------- field ---------------- */
+const F={game:0,side:'away',nodes:[],streams:[],parts:[],mouse:null,hover:null,w:0,h:0,dpr:1,raf:0,last:0,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches};
+const COLS_G=46,ROWS_G=31;               // dot grid; row 15 (v = 0.5) is the line of scrimmage
+function initField(){
+  F.game=0;F.side='away';
+  $('#fgame').innerHTML=D.games.map((g,i)=>`<option value="${i}">${g.away} @ ${g.home}</option>`).join('');
+  $('#fgame').onchange=e=>{F.game=+e.target.value;buildField()};
+  document.querySelectorAll('.pill[data-fs]').forEach(b=>b.onclick=()=>{F.side=b.dataset.fs;buildField()});
+  const c=$('#fc');
+  c.onpointermove=e=>{const r=c.getBoundingClientRect();F.mouse=[e.clientX-r.left,e.clientY-r.top]};
+  c.onpointerleave=()=>{F.mouse=null;F.hover=null;$('#ftip').style.opacity=0};
+  c.onclick=()=>{if(F.hover&&F.hover.p){select(F.hover.p);showView('forecast')}};
+  buildField();
+}
+// the view starts a little behind the line of scrimmage (v = 0.3), since the offense lives in v 0.5 to 1
+function proj(u,v){const d=Math.max(0,(v-.3)/.7),sc=.62+.38*d;return [F.w/2+(u-.5)*F.w*.9*sc, F.h*.07+d*F.h*.84, sc]}
+function buildField(){
+  const g=D.games[F.game], team=F.side==='home'?g.home:g.away, opp=F.side==='home'?g.away:g.home;
+  document.querySelector('.pill[data-fs=away]').textContent=g.away+(F.side==='away'?' offense':'');
+  document.querySelector('.pill[data-fs=home]').textContent=g.home+(F.side==='home'?' offense':'');
+  document.querySelectorAll('.pill[data-fs]').forEach(b=>b.classList.toggle('on',b.dataset.fs===F.side));
+  const ps=D.players.filter(p=>p.team===team);
+  const qb=ps.filter(p=>p.pos==='QB').sort((a,b)=>b.expected-a.expected)[0];
+  const rbs=ps.filter(p=>p.pos==='RB').sort((a,b)=>(b.carry_share||0)-(a.carry_share||0)).slice(0,2);
+  const wrs=ps.filter(p=>p.pos==='WR').sort((a,b)=>(b.tgt_share||0)-(a.tgt_share||0)).slice(0,4);
+  const listed=[qb,...rbs,...wrs].filter(Boolean);
+  const tgtSum=ps.reduce((s,p)=>s+(p.pos==='QB'?0:p.tgt_share||0),0);
+  const other=Math.max(0,1-tgtSum);                            // targets that go to players this model does not list (TE, FB, deep depth)
+  const slotsWR=[[.07,.5],[.93,.5],[.23,.585],[.77,.585]], slotsRB=[[.37,.86],[.63,.86]];
+  const N=[];
+  if(qb)N.push({p:qb,u:.5,v:.74,share:.12,col:COL.QB,label:qb.name,qb:true});
+  rbs.forEach((p,i)=>N.push({p,u:slotsRB[i][0],v:slotsRB[i][1],share:Math.max(p.carry_share||0,p.tgt_share||0),col:COL.RB,label:p.name}));
+  wrs.forEach((p,i)=>N.push({p,u:slotsWR[i][0],v:slotsWR[i][1],share:p.tgt_share||0,col:COL.WR,label:p.name}));
+  N.push({p:null,u:.68,v:.53,share:other,col:'#8b8b98',label:'TE / other',other:true});
+  N.forEach(n=>{n.hv=0;n.pulse=0;n.pa=n.p?Math.max(.18,n.p.p_active):1});
+  F.nodes=N;F.parts=[];
+  const q=N.find(n=>n.qb);
+  const pass=g[F.side==='home'?'pass_rate_home':'pass_rate_away'];
+  F.streams=[];
+  if(q){
+    const rec=N.filter(n=>!n.qb), tot=rec.reduce((s,n)=>s+(n.p&&n.p.pos==='RB'?(n.p.tgt_share||0):n.share),0)||1;
+    rec.forEach(n=>{const s=(n.p&&n.p.pos==='RB'?(n.p.tgt_share||0):n.share)/tot;if(s>0)F.streams.push({a:q,b:n,rate:34*pass*s,kind:'pass',col:n.col,acc:Math.random()})});
+    const rb=N.filter(n=>n.p&&n.p.pos==='RB'), cs=rb.reduce((s,n)=>s+(n.p.carry_share||0),0)||1;
+    rb.forEach(n=>F.streams.push({a:q,b:n,rate:34*(1-pass)*(n.p.carry_share||0)/cs,kind:'rush',col:COL.RB,acc:Math.random()}));
+  }
+  const tags=(n)=>n.p?`${n.p.pos} · ${pct(n.p.p_active)} play`:'unlisted receivers';
+  $('#fhead').textContent=`${team} vs ${opp} · pass ${pct(pass)} · ${g[F.side==='home'?'plays_home':'plays_away'].toFixed(0)} plays`;
+  const mx=Math.max(...N.map(n=>n.p?n.p.stack:0),1);
+  $('#flist').innerHTML=N.map((n,i)=>`<div class="frow" data-i="${i}"><span><span class="pos ${n.p?n.p.pos:''}" style="${n.p?'':'background:#8b8b98'}">${n.p?n.p.pos:'—'}</span>${n.label}</span>
+    <span style="font-family:var(--mono)">${n.p?f1(n.p.expected):'–'}</span>
+    <span class="bar"><b style="width:${n.p?n.p.stack/mx*100:0}%;background:${n.col};opacity:${n.pa}"></b></span>
+    <span class="sub" style="grid-column:1/3">${tags(n)}${n.p&&n.p.pos==='QB'?'':` · tgt ${n.p?pct(n.p.tgt_share||0):pct(n.share)}`}${n.p&&n.p.pos==='RB'?' · carry '+pct(n.p.carry_share||0):''}</span></div>`).join('');
+  document.querySelectorAll('.frow').forEach(r=>{const n=F.nodes[+r.dataset.i];
+    r.onmouseenter=()=>{F.hover=n};r.onmouseleave=()=>{F.hover=null};r.onclick=()=>{if(n.p){select(n.p);showView('forecast')}}});
+  fieldSize();
+}
+function fieldSize(){
+  const c=$('#fc');if(!c)return;const w=c.clientWidth||700,h=c.clientHeight||480,dpr=devicePixelRatio||1;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+  F.w=w;F.h=h;F.dpr=dpr;
+}
+function fieldStart(){cancelAnimationFrame(F.raf);fieldSize();F.last=performance.now();const loop=ts=>{if(!$('#v-field').classList.contains('on')||document.hidden){F.raf=0;return}
+  fieldFrame(ts);F.raf=requestAnimationFrame(loop)};F.raf=requestAnimationFrame(loop)}
+function fieldStop(){cancelAnimationFrame(F.raf);F.raf=0}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function fieldFrame(ts){
+  const dt=Math.min(.05,(ts-F.last)/1000);F.last=ts;const t=ts/1000;
+  const c=$('#fc'),x=c.getContext('2d');x.setTransform(F.dpr,0,0,F.dpr,0,0);x.clearRect(0,0,F.w,F.h);
+  const mouse=F.mouse, still=F.reduce, unit=Math.min(F.w,F.h*1.35)/700;
+  // hover: nearest node (when the pointer drives it)
+  if(mouse){let best=null,bd=1e9;F.nodes.forEach(n=>{const [px,py]=proj(n.u,n.v);const d=Math.hypot(px-mouse[0],py-mouse[1]);const R=nodeR(n,unit)+14;if(d<R&&d<bd){bd=d;best=n}});F.hover=best}
+  // background dot field: yard lines, line of scrimmage, ripple under the cursor
+  for(let j=9;j<ROWS_G;j++){const v=j/(ROWS_G-1);for(let i=0;i<COLS_G;i++){const u=i/(COLS_G-1);let [px,py,sc]=proj(u,v);
+    const wave=still?0:Math.sin(t*.7+i*.33+j*.21)*.9*sc;let r=.8*sc*unit*1.3,a=j%5===0?.42:.2;if(j===15)a=.7;
+    if(mouse){const d=Math.hypot(px-mouse[0],py-mouse[1]),k=Math.exp(-(d/90)*(d/90));r+=k*1.8*unit;a+=k*.5;py-=k*7*unit}
+    x.globalAlpha=Math.min(1,a);x.fillStyle=j===15?'#8b7bff':'#9a9aa8';x.beginPath();x.arc(px,py+wave,r,0,7);x.fill()}}
+  // flow: dots travel QB -> receiver / back along an arc; arrival pulses the receiver
+  if(!still)F.streams.forEach(s=>{s.acc+=s.rate*dt;while(s.acc>=1){s.acc-=1;F.parts.push({s,t:0,sp:.85+Math.random()*.3,j:(Math.random()-.5)*.03})}});
+  const keep=[];F.parts.forEach(p=>{p.t+=dt*p.sp;if(p.t>=1){p.s.b.pulse=Math.min(1,p.s.b.pulse+.28);return}keep.push(p);
+    const a=p.s.a,b=p.s.b,e=ease(p.t),u=a.u+(b.u-a.u)*e+p.j,vm=(a.v+b.v)/2-(p.s.kind==='pass'?.16:.04),v=(1-e)*(1-e)*a.v+2*(1-e)*e*vm+e*e*b.v;
+    const [px,py,sc]=proj(u,v);x.globalAlpha=Math.sin(p.t*Math.PI)*.95;x.fillStyle=p.s.col;x.beginPath();x.arc(px,py,2.1*sc*unit*1.2,0,7);x.fill()});
+  F.parts=keep.slice(-260);
+  // player clusters: size = usage share, brightness = chance he plays, glow = just received
+  F.nodes.forEach(n=>{const hov=F.hover===n;n.hv+=((hov?1:0)-n.hv)*(1-Math.exp(-dt*10));n.pulse*=Math.exp(-dt*3.2);
+    const [cx,cy,sc]=proj(n.u,n.v),R=nodeR(n,unit)*(1+.1*n.hv),cnt=Math.round(14+120*Math.sqrt(Math.min(.4,n.share)/.4)),dim=F.hover&&!hov?.5:1;
+    for(let k=0;k<cnt;k++){const rr=R*Math.sqrt((k+.5)/cnt),th=k*2.39996+(still?0:t*.25*(k%2?1:-1)*.5),w=still?0:Math.sin(t*1.1+k)*.8;
+      const dx=Math.cos(th)*(rr+w),dy=Math.sin(th)*(rr+w)*.62;
+      x.globalAlpha=Math.min(1,(.35+.65*n.pa)*dim*(.55+.45*n.hv+.4*n.pulse+.35));x.fillStyle=n.col;x.beginPath();x.arc(cx+dx,cy+dy,(1.05+n.pulse*.7+n.hv*.5)*sc*unit*1.35,0,7);x.fill()}
+    x.globalAlpha=(.55+.45*n.hv)*dim;x.fillStyle='#ececf1';x.font=`${Math.round(10*Math.max(.9,unit))}px ui-monospace,monospace`;x.textAlign='center';
+    x.fillText(n.p?n.p.name.split(' ').slice(-1)[0]:'TE / other',cx,cy+R*.62+14*sc);
+    x.globalAlpha=.55*dim;x.fillStyle='#8b8b98';x.fillText(n.p?f1(n.p.expected):pct(n.share),cx,cy+R*.62+26*sc)});
+  x.globalAlpha=1;
+  const tip=$('#ftip'),n=F.hover;
+  if(n&&mouse){const p=n.p;tip.innerHTML=p?`<b>${p.name}</b> <span class="pos ${p.pos}" style="margin-left:4px">${p.pos}</span><br>stack ${f1(p.stack)} · expected ${f1(p.expected)}<br>plays ${pct(p.p_active)} · targets ${pct(p.tgt_share||0)}${p.pos==='RB'?' · carries '+pct(p.carry_share||0):''}`:`targets to players the model does not list<br>${pct(n.share)} of the team's targets (TE, FB, depth)`;
+    tip.style.left=Math.min(F.w-210,mouse[0]+16)+'px';tip.style.top=Math.max(8,mouse[1]-52)+'px';tip.style.opacity=1}else if(!mouse)tip.style.opacity=0;
+  document.querySelectorAll('.frow').forEach((r,i)=>r.classList.toggle('on',F.hover===F.nodes[i]));
+}
+function nodeR(n,unit){return (14+58*Math.sqrt(Math.min(.4,n.share)/.4))*unit*(n.qb?.9:1)}
 /* ---------------- prospects ---------------- */
 let PV=[];
 function initProspects(){
@@ -349,7 +465,7 @@ function renderHow(){
   <h3>What to trust</h3>
   <p>The stack beat calibrated consensus on point error in walk-forward tests and ties it at ranking. It has not been shown to win fantasy lineups. Treat it as a well-calibrated second opinion, not a guarantee.</p>`;
 }
-addEventListener('resize',()=>{state.sel&&$('#v-forecast').classList.contains('on')&&renderDetail();$('#v-prospects').classList.contains('on')&&drawProspects()});
+addEventListener('resize',()=>{fieldSize();state.sel&&$('#v-forecast').classList.contains('on')&&renderDetail();$('#v-prospects').classList.contains('on')&&drawProspects()});
 load();
 </script>
 </body>
