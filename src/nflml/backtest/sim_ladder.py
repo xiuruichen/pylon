@@ -20,18 +20,19 @@ TRAIN_END = 2020
 ROSTER_WINDOW = 6
 
 
-def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11) -> pl.DataFrame:
+def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11, oracle_level: int = 0,
+                    train_end: int = TRAIN_END, half_life: float = 3.0):
     """Fit on <= TRAIN_END, simulate `seasons`. Returns per player-game summaries + sample matrix in `.samples`."""
     tg = team_game_table()
-    s1 = fit_stage1(tg.filter((pl.col("season") >= 2013) & (pl.col("season") <= TRAIN_END)))
+    s1 = fit_stage1(tg.filter((pl.col("season") >= 2013) & (pl.col("season") <= train_end)))
     games = games_wide(tg.filter(pl.col("season").is_in(seasons)))
     rng = np.random.default_rng(seed)
     sim = simulate_games(s1, games, n_sims, rng)
 
-    players = player_game_table()
-    others = team_other_shares()
+    players = player_game_table(half_life)
+    others = team_other_shares(half_life)
     tt = _raw("team_stats").filter(pl.col("season_type") == "REG").with_columns(_norm("team"))
-    tr = lambda d: d.filter((pl.col("season") >= 2013) & (pl.col("season") <= TRAIN_END))
+    tr = lambda d: d.filter((pl.col("season") >= 2013) & (pl.col("season") <= train_end))
     eng = fit_engine(tr(players), tr(others), tr(tt))
 
     oth_idx = {(r["season"], r["week"], r["team"]): r for r in others.filter(pl.col("season").is_in(seasons)).iter_rows(named=True)}
@@ -45,6 +46,8 @@ def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11) -> p
             _raw("team_stats").filter(pl.col("season_type") == "REG").with_columns(_norm("team"))
             .select("season", "week", "team").sort("team", "season", "week")
             .with_columns(pl.int_range(pl.len()).over("team").alias("tg_idx")).iter_rows(named=True)}
+    real_tg = {(r["season"], r["week"], r["team"]): r for r in tg.filter(pl.col("season").is_in(seasons)).iter_rows(named=True)}
+    real_pl = {k: g for k, g in players.filter(pl.col("season").is_in(seasons)).group_by(["season", "week", "team"])}
     recs, samples = [], []
     for gi, g in enumerate(games.iter_rows(named=True)):
         for side, team in (("h", g["home"]), ("a", g["away"])):
@@ -61,9 +64,21 @@ def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11) -> p
                     .with_columns((pl.col("n_app") / min(ROSTER_WINDOW, n)).clip(0.05, 1.0).alias("p_active"))
                     .sort("player_id"))
             sd = sim[side]
-            ppr, active = simulate_team(eng, rows, oth_idx[key], sd["dropbacks"][:, gi].astype(int),
-                                        (sd["plays"][:, gi] - sd["dropbacks"][:, gi]).astype(int),
-                                        sd["tds"][:, gi].astype(int), rng)
+            D, R, T = sd["dropbacks"][:, gi].astype(int), (sd["plays"][:, gi] - sd["dropbacks"][:, gi]).astype(int), sd["tds"][:, gi].astype(int)
+            oracle = None
+            if oracle_level >= 1:  # ORACLE (diagnostic only): realized team script
+                rt = real_tg[key]
+                D, R, T = (np.full(n_sims, rt["dropbacks"]), np.full(n_sims, rt["plays"] - rt["dropbacks"]), np.full(n_sims, rt["tds"]))
+            if oracle_level >= 2:
+                got = {r["player_id"]: r for r in real_pl.get(key, pl.DataFrame()).iter_rows(named=True)} if key in real_pl else {}
+                z = lambda c: np.array([got[p][c] if p in got and got[p][c] is not None else 0 for p in rows["player_id"]], dtype=float)
+                o = oth_idx[key]
+                tg_r, car_r = z("targets"), z("carries")
+                oracle = {"level": oracle_level, "played": np.array([p in got for p in rows["player_id"]]),
+                          "tgt": np.append(tg_r, max(o["t_tgt"] - tg_r.sum(), 0)), "car": np.append(car_r, max(o["t_car"] - car_r.sum(), 0)),
+                          "rec": z("receptions"), "recyd": z("receiving_yards"), "rushyd": z("rushing_yards"),
+                          "recyd_o": max(o["t_yds"] - z("receiving_yards").sum(), 0)}
+            ppr, active = simulate_team(eng, rows, oth_idx[key], D, R, T, rng, oracle)
             # conditional on playing: resample each player's ACTIVE sims back to n_sims
             cond = np.empty_like(ppr)
             for j in range(ppr.shape[1]):
@@ -111,3 +126,37 @@ def run_sim_ladder(n_sims: int = 1000) -> dict:
     out.mkdir(parents=True, exist_ok=True)
     (out / f"sim_ladder_{datetime.now():%Y%m%d_%H%M%S}.json").write_text(json.dumps(result, indent=2, default=float))
     return result
+
+
+def run_ablation(n_sims: int = 300) -> dict:
+    """Oracle ablations: replace simulated stages with realized values to see where error lives."""
+    df = attach_ecr(build_dataset())
+    vegas = fit_vegas(df.filter(pl.col("season").is_in(list(TRAIN))))
+    curves = fit_ecr_curve(df.filter(pl.col("season").is_in(ECR_CURVE)))
+    df = df.with_columns(predict_vegas(df, vegas), predict_ecr(df, curves))
+    names = {0: "full sim (no oracle)", 1: "+ true team script", 2: "+ true usage & roster", 3: "+ true catches/yards"}
+    out = {}
+    base_ev = None
+    for lvl in range(4):
+        meta, _ = simulate_season(VALIDATION, n_sims, oracle_level=lvl)
+        meta = meta.rename({"sim": f"sim{lvl}"}).drop("position")
+        meta = meta.with_columns(pl.col(f"sim{lvl}").cast(pl.Float64))
+        df = df.join(meta, on=["season", "week", "player_id", "team"], how="left") if False else df
+        out[lvl] = meta
+    ev = df.filter(pl.col("season").is_in(VALIDATION))
+    for lvl, meta in out.items():
+        ev = ev.join(meta.select("season", "week", "player_id", "team", f"sim{lvl}"), on=["season", "week", "player_id", "team"], how="inner")
+    ev = ev.drop_nulls([*RUNGS, "ppr_points", *[f"sim{l}" for l in range(4)]])
+    assert ev.select("season", "week", "player_id").is_duplicated().sum() == 0
+    y = ev["ppr_points"].to_numpy()
+    rows = {}
+    for r in RUNGS:
+        rows[r] = {"mae": mae(y, ev[r].to_numpy()), "rmse": rmse(y, ev[r].to_numpy()), "spearman": mean_spearman(ev, r)}
+    for lvl in range(4):
+        c = f"sim{lvl}"
+        rows[names[lvl]] = {"mae": mae(y, ev[c].to_numpy()), "rmse": rmse(y, ev[c].to_numpy()), "spearman": mean_spearman(ev, c)}
+    res = {"n_rows": ev.height, "n_sims": n_sims, "seasons": VALIDATION, "table": rows}
+    d = settings.data_dir / "runs"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / f"ablation_{datetime.now():%Y%m%d_%H%M%S}.json").write_text(json.dumps(res, indent=2, default=float))
+    return res

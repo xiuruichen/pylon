@@ -41,6 +41,22 @@ def backtest_sim():
 
 
 @app.command()
+def ablate():
+    """Oracle-stage ablations on the validation season."""
+    from nflml.backtest.sim_ladder import run_ablation
+
+    typer.echo(json.dumps(run_ablation(), indent=2, default=float))
+
+
+@app.command()
+def tune():
+    """Tune simulator priors on 2019-2020 (never validation/test)."""
+    from nflml.backtest.tune import run_tuning
+
+    typer.echo(json.dumps(run_tuning(), indent=2, default=float))
+
+
+@app.command()
 def audit_ecr():
     """Report FantasyPros ECR coverage and point-in-time guarantees."""
     from nflml.data.ecr_audit import audit

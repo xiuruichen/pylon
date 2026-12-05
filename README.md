@@ -25,9 +25,21 @@ Redraft PPR. Backtest-only until the 2027 season. Free data only (`nflreadpy`).
 | xFP rolling | 5.274 | 6.881 | 0.513 |
 | Vegas-naive | 5.154 | 6.749 | 0.530 |
 | FantasyPros ECR | 5.147 | 6.691 | 0.569 |
-| Layered simulator (E[points given active]) | 5.135 | 6.782 | 0.515 |
+| Layered simulator (E[points given active], tuned) | 5.107 | 6.772 | 0.521 |
 
-Paired week-clustered bootstrap, MAE difference (95% CI): sim - ECR = -0.012 [-0.094, 0.060]; sim - L0 = -0.051 [-0.125, 0.029]; sim - Vegas-naive = -0.019 [-0.071, 0.038]. **The simulator is statistically tied with the simple baselines and with consensus on point error, and ranks players worse than consensus (Spearman 0.515 vs 0.569).** It is the only rung that produces a full distribution: coverage 48.7% / 78.1% / 93.1% at nominal 50/80/95, CRPS 3.56.
+Paired week-clustered bootstrap, MAE difference (95% CI): sim - L0 = -0.078 [-0.150, -0.008] (significant); sim - Vegas-naive = -0.047 [-0.096, 0.001]; sim - ECR = -0.040 [-0.117, 0.033]. **The simulator beats rolling averages on point error and is statistically tied with Vegas-naive and consensus, but still ranks players worse than consensus (Spearman 0.521 vs 0.569).** It is the only rung that produces a full distribution: coverage 48.7% / 77.8% / 93.0% at nominal 50/80/95, CRPS 3.55.
+
+Priors (EWMA half-life 3, shrinkage strength 10) were tuned on 2019-2020 only with fit through 2018 (`nflml tune`); the gain was small (MAE 5.098 to 5.086 there), so priors are not the bottleneck.
+
+## Where the error lives (oracle ablations, validation 2021, n=3620, `nflml ablate`)
+Replace simulated stages with realized values and see how much error disappears (pre-tuning defaults, 300 sims):
+| scenario | MAE | Spearman |
+|---|---|---|
+| full simulation | 5.14 | 0.513 |
+| + true team script (dropbacks, rushes, TDs) | 4.74 | 0.631 |
+| + true usage and who played (targets, carries) | 3.23 | 0.827 |
+| + true catches and yards | 2.10 | 0.905 |
+Reading it: the game script explains only about 0.4 of the 5.1 points of error; **usage (who gets the ball) is the largest single lever (-1.5)**, then efficiency (-1.1); the remaining 2.1 is touchdown and fumble luck plus allocation noise. Next gains must come from better usage prediction (roles, injuries, matchup-conditioned shares), not tuning.
 
 **Audit trail (two defects caught by independent review, both fixed before these numbers):**
 1. An earlier version defined the simulated roster from who recorded a stat line in the target game, leaking an outcome (absent players' shares flowed to those who played). It produced an apparent edge over ECR (MAE 5.069 vs 5.112) that vanished once the roster was built from the team's previous 6 games with p_active = appearance rate.
@@ -43,12 +55,14 @@ uv run nflml audit-ecr
 uv run nflml backtest          # baseline ladder, validation split
 uv run nflml backtest-stage1   # team-level game-script calibration
 uv run nflml backtest-sim      # full simulator vs the ladder
+uv run nflml ablate            # oracle-stage ablations
+uv run nflml tune              # tune priors on 2019-2020 only
 uv run pytest
 ```
 ## Known caveats
 - The evaluation universe is players who recorded a stat line AND appeared in the team's previous 6 games (pre-game roster), applied to every rung. P(active) is a crude appearance rate; an injury-report model is future work.
 - Simulated PPR omits 2-pt conversions and special-teams TDs (about 0.06 pts/row).
-- Efficiency shock sigma (0.12) and shrinkage strengths are hand-set, not yet tuned.
+- Efficiency shock sigma (0.12) is hand-set; the tuning sweep (0.06-0.2) showed no sensitivity.
 - Rush-yard Gamma shape hit its lower clip (0.41): rush yardage is likely too heavy-tailed.
 - ECR archive starts late 2020; weekly scrapes begin mid-October 2020 and miss week 1 of most seasons. Rows without ECR are dropped for every rung.
 - Thursday games get no ECR (scrapes are Fridays), so they are dropped for every rung.

@@ -8,7 +8,7 @@ HALF_LIFE = 6.0
 SHARE_EWMA = ["tgt_share", "carry_share", "att_share", "tgt_pg", "rec_pg", "recyd_pg", "car_pg", "rushyd_pg"]
 
 
-def player_game_table() -> pl.DataFrame:
+def player_game_table(half_life: float = HALF_LIFE) -> pl.DataFrame:
     ps = (
         _raw("player_stats").filter((pl.col("season_type") == "REG") & pl.col("position").is_in(POSITIONS))
         .with_columns(_norm("team"))
@@ -29,10 +29,10 @@ def player_game_table() -> pl.DataFrame:
     )
     base = df.sort("player_id", "season", "week")
     for c in SHARE_EWMA:
-        base = ewma_prior(base, c, "player_id", HALF_LIFE, f"{c}_prior")
+        base = ewma_prior(base, c, "player_id", half_life, f"{c}_prior")
         # state AFTER this game: lets a later game use the player even if he sat out in between
         base = base.with_columns(
-            pl.col(c).ewm_mean(half_life=HALF_LIFE, ignore_nulls=True, min_samples=1).over("player_id").alias(f"{c}_post")
+            pl.col(c).ewm_mean(half_life=half_life, ignore_nulls=True, min_samples=1).over("player_id").alias(f"{c}_post")
         )
     idx = (
         _raw("team_stats").filter(pl.col("season_type") == "REG").with_columns(_norm("team"))
@@ -42,7 +42,7 @@ def player_game_table() -> pl.DataFrame:
     return base.join(idx, on=["season", "week", "team"], how="left").sort("season", "week", "team", "player_id")
 
 
-def team_other_shares() -> pl.DataFrame:
+def team_other_shares(half_life: float = HALF_LIFE) -> pl.DataFrame:
     """Per team-game share of targets/carries going to players OUTSIDE QB/RB/WR (TEs, FBs, ...), with EWMA prior."""
     ps = (
         _raw("player_stats").filter((pl.col("season_type") == "REG") & pl.col("position").is_in(POSITIONS))
@@ -59,11 +59,12 @@ def team_other_shares() -> pl.DataFrame:
         (1 - pl.col("l_tgt").fill_null(0) / pl.col("t_tgt")).clip(0, 1).alias("other_tgt_share"),
         (1 - pl.col("l_car").fill_null(0) / pl.col("t_car")).clip(0, 1).alias("other_car_share"),
         (pl.col("t_tgt") - pl.col("l_tgt").fill_null(0)).alias("o_tgt"),
+        (pl.col("t_car") - pl.col("l_car").fill_null(0)).alias("o_car"),
         (pl.col("t_rec") - pl.col("l_rec").fill_null(0)).alias("o_rec"),
         (pl.col("t_yds") - pl.col("l_yds").fill_null(0)).alias("o_yds"),
     )
-    d = ewma_prior(d, "other_tgt_share", "team", HALF_LIFE, "other_tgt_share_prior")
-    d = ewma_prior(d, "other_car_share", "team", HALF_LIFE, "other_car_share_prior")
+    d = ewma_prior(d, "other_tgt_share", "team", half_life, "other_tgt_share_prior")
+    d = ewma_prior(d, "other_car_share", "team", half_life, "other_car_share_prior")
     return d.with_columns(
         pl.col("other_tgt_share_prior").fill_null(0.2), pl.col("other_car_share_prior").fill_null(0.04)
     )

@@ -10,6 +10,7 @@ import polars as pl
 
 N_EFF = 8.0    # games of evidence implied by an EWMA (half-life 6) rate
 SIGMA_SHOCK = 0.12
+K_SHRINK = 10.0  # prior strength (per-game units) for efficiency shrinkage; tuned on 2019-2020
 
 
 @dataclass
@@ -117,7 +118,7 @@ def _gamma_sum(n: np.ndarray, mean_rate: np.ndarray, shape: float, rng) -> np.nd
 
 
 def simulate_team(P: EngineParams, rows: pl.DataFrame, oth: dict, dropbacks: np.ndarray, rushes: np.ndarray,
-                  tds: np.ndarray, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+                  tds: np.ndarray, rng: np.random.Generator, oracle: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
     """rows: pre-game roster (QB/RB/WR) with p_active. Returns (PPR samples, active mask), shaped (S, k)."""
     S, k = dropbacks.shape[0], rows.height
     pos = rows["position"].to_list()
@@ -140,24 +141,35 @@ def simulate_team(P: EngineParams, rows: pl.DataFrame, oth: dict, dropbacks: np.
     cw = np.array([max(v, 0.0) if v is not None else P.car_default[p] for v, p in zip(rows["carry_share_prior"], pos)])
     w_c = np.append(cw, oth["other_car_share_prior"]); w_c = w_c / w_c.sum()
     car = multinomial_rows(rushes, _dirichlet(w_c, P.kappa_car, act_ext, rng), rng)
+    lvl = oracle["level"] if oracle else 0
+    if lvl >= 2:  # ORACLE (diagnostic only): realized usage and who actually played
+        tgt = np.tile(oracle["tgt"], (S, 1)).astype(np.int64)
+        car = np.tile(oracle["car"], (S, 1)).astype(np.int64)
+        active = np.tile(oracle["played"], (S, 1))
 
     # ---- Stage 3: efficiency (shared team shock couples all players of the offense) ----
     shock = np.exp(SIGMA_SHOCK * rng.standard_normal(S) - SIGMA_SHOCK**2 / 2)[:, None]
-    def shrunk(num, den, pos_rate, kk, n_eff=N_EFF):
+    def shrunk(num, den, pos_rate, kk, n_eff=None):
+        n_eff = N_EFF if n_eff is None else n_eff
         return (np.nan_to_num(num) * n_eff + kk * pos_rate) / (np.nan_to_num(den) * n_eff + kk)
     ar = lambda col: np.array([np.nan if v is None else v for v in rows[col]], dtype=float)
     catch = np.array([P.catch_pos.get(p, 0.6) for p in pos])
     ypr = np.array([P.ypr_pos.get(p, 8.0) for p in pos])
     ypc = np.array([P.ypc_pos.get(p, 4.3) for p in pos])
-    catch = np.clip(shrunk(ar("rec_pg_prior"), ar("tgt_pg_prior"), catch, 5.0), 0.3, 0.9)
-    ypr = shrunk(ar("recyd_pg_prior"), ar("rec_pg_prior"), ypr, 5.0)
-    ypc = shrunk(ar("rushyd_pg_prior"), ar("car_pg_prior"), ypc, 5.0)
+    catch = np.clip(shrunk(ar("rec_pg_prior"), ar("tgt_pg_prior"), catch, K_SHRINK), 0.3, 0.9)
+    ypr = shrunk(ar("recyd_pg_prior"), ar("rec_pg_prior"), ypr, K_SHRINK)
+    ypc = shrunk(ar("rushyd_pg_prior"), ar("car_pg_prior"), ypc, K_SHRINK)
 
     rec = rng.binomial(tgt[:, :k], catch[None, :])
     rec_o = rng.binomial(tgt[:, k], P.catch_other)
     recyd = _gamma_sum(rec, ypr[None, :] * shock, P.s_rec, rng)
     recyd_o = _gamma_sum(rec_o, np.array(P.ypr_other) * shock[:, 0], P.s_rec, rng)
     rushyd = _gamma_sum(car[:, :k], ypc[None, :] * shock, P.s_rush, rng)
+    if lvl >= 3:  # ORACLE: realized receptions and yards
+        rec = np.tile(oracle["rec"], (S, 1)).astype(np.int64)
+        recyd = np.tile(oracle["recyd"], (S, 1))
+        recyd_o = np.full(S, oracle["recyd_o"], dtype=float)
+        rushyd = np.tile(oracle["rushyd"], (S, 1))
 
     # ---- touchdowns & identities ----
     t_pass = rng.binomial(tds, P.pass_td_share)
@@ -174,7 +186,8 @@ def simulate_team(P: EngineParams, rows: pl.DataFrame, oth: dict, dropbacks: np.
     if qb_idx:
         qw = np.array([max(v, 0.0) if v is not None else 0.3 for v in (rows["att_share_prior"][i] for i in qb_idx)])
         Q = np.tile(qw + 1e-6, (S, 1)) * active[:, qb_idx]          # only sims' active QBs take attempts
-        Q = Q / Q.sum(1, keepdims=True)
+        qs = Q.sum(1, keepdims=True)
+        Q = np.where(qs > 0, Q / np.where(qs > 0, qs, 1.0), (qw + 1e-6) / (qw + 1e-6).sum())
         att_qb = multinomial_rows(att, Q, rng) if len(qb_idx) > 1 else att[:, None]
         frac = att_qb / np.clip(att, 1, None)[:, None]
         td_qb = multinomial_rows(t_pass, Q, rng) if len(qb_idx) > 1 else t_pass[:, None]
