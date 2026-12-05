@@ -24,7 +24,9 @@ nflml = "nflml.cli:app"
 [project.optional-dependencies]
 ml = [
     "jax>=0.12.1",
+    "kaggle>=2.2.5",
     "numpyro>=0.22.0",
+    "six>=1.17.0",
     "torch>=2.15.0",
 ]
 
