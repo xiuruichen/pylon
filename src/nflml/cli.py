@@ -169,6 +169,14 @@ def active_eval():
 
 
 @app.command()
+def qb_diag():
+    """T4 diagnostic: simulated vs realized QB components (2021)."""
+    from nflml.backtest.qb_diag import run_qb_diag
+
+    typer.echo(json.dumps(run_qb_diag(), indent=2, default=float))
+
+
+@app.command()
 def audit_ecr():
     """Report FantasyPros ECR coverage and point-in-time guarantees."""
     from nflml.data.ecr_audit import audit

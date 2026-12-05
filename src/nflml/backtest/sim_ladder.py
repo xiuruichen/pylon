@@ -26,7 +26,8 @@ ROSTER_WINDOW = 6
 
 def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11, oracle_level: int = 0,
                     train_end: int = TRAIN_END, half_life: float = 3.0, use_usage: bool = False, allow_test: bool = False,
-                    future: tuple[int, int] | None = None, p_active_override: dict | None = None):
+                    future: tuple[int, int] | None = None, p_active_override: dict | None = None,
+                    collect: list | None = None):
     """Fit on <= train_end, simulate `seasons`. Returns per player-game summaries (+ aligned sims as attributes).
 
     use_usage=True replaces EWMA target/carry share priors with the learned UsageModel (fit <= train_end).
@@ -91,7 +92,11 @@ def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11, orac
                           "tgt": np.append(tg_r, max(o["t_tgt"] - tg_r.sum(), 0)), "car": np.append(car_r, max(o["t_car"] - car_r.sum(), 0)),
                           "rec": z("receptions"), "recyd": z("receiving_yards"), "rushyd": z("rushing_yards"),
                           "recyd_o": max(o["t_yds"] - z("receiving_yards").sum(), 0)}
-            ppr, active = simulate_team(eng, rows, oth_idx[key], D, R, T, rng, oracle)
+            comp: list | None = [] if collect is not None else None
+            ppr, active = simulate_team(eng, rows, oth_idx[key], D, R, T, rng, oracle, collect=comp)
+            if collect is not None:  # diagnostics: attach identity to the component arrays
+                collect.append({**comp[0], "key": key, "players": rows["player_id"].to_list(),
+                                "position": rows["position"].to_list(), "active": active})
             # conditional on playing: resample each player's ACTIVE sims back to n_sims
             raws.append(ppr); acts.append(active)
             cond = np.empty_like(ppr)

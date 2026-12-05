@@ -3,7 +3,7 @@
 Accounting identities hold by construction: QB passing yards/TDs derive from receivers' yards/TDs,
 team targets and carries are fully allocated (Dirichlet-multinomial, with an 'other' bucket for TEs etc.).
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import polars as pl
@@ -32,6 +32,12 @@ class EngineParams:
     tgt_per_att: float
     tgt_default: dict[str, float]
     car_default: dict[str, float]
+    qb_share_samples: np.ndarray = field(default_factory=lambda: np.array([1.0]))  # primary QB's share of team attempts
+    td_rate_rec: dict = field(default_factory=dict)      # receiving TDs per target by position (allocation weights)
+    td_rate_rush: dict = field(default_factory=dict)     # rushing TDs per carry by position (QB sneaks score more per carry)
+    td_rate_rec_other: float = 1.0                        # same for the unlisted bucket (TEs etc.)
+    td_rate_rush_other: float = 1.0
+    two_pt_points: dict = field(default_factory=dict)    # mean 2-point-conversion fantasy points per player-game, by position
 
 
 def _solve_kappa(obs: np.ndarray, w: np.ndarray, n: np.ndarray) -> float:
@@ -85,7 +91,29 @@ def fit_engine(players: pl.DataFrame, others: pl.DataFrame, team_tot: pl.DataFra
         tgt_per_att=float(tt['targets'].sum() / tt['attempts'].sum()),
         tgt_default={p: 0.03 if p != "QB" else 0.0 for p in ["WR", "RB", "QB"]},
         car_default={"RB": 0.05, "WR": 0.005, "QB": 0.02},
+        qb_share_samples=_primary_qb_shares(players),
+        **_td_rates(players, team_tot),
     )
+
+
+def _td_rates(players: pl.DataFrame, tt: pl.DataFrame) -> dict:
+    """Position-specific TD propensities (per touch) and the mean 2-pt points, all from the training window."""
+    rec = {p[0]: float(g["receiving_tds"].sum() / max(g["targets"].sum(), 1)) for p, g in players.group_by("position")}
+    rush = {p[0]: float(g["rushing_tds"].sum() / max(g["carries"].sum(), 1)) for p, g in players.group_by("position")}
+    other_rec = float((tt["receiving_tds"].sum() - players["receiving_tds"].sum()) / max(tt["targets"].sum() - players["targets"].sum(), 1))
+    other_rush = float((tt["rushing_tds"].sum() - players["rushing_tds"].sum()) / max(tt["carries"].sum() - players["carries"].sum(), 1))
+    two = players.with_columns(((pl.col("passing_2pt_conversions").fill_null(0) + pl.col("rushing_2pt_conversions").fill_null(0)
+                                 + pl.col("receiving_2pt_conversions").fill_null(0)) * 2.0).alias("_2pt"))
+    return {"td_rate_rec": rec, "td_rate_rush": rush, "td_rate_rec_other": max(other_rec, 1e-4), "td_rate_rush_other": max(other_rush, 1e-4),
+            "two_pt_points": {p[0]: float(g["_2pt"].mean()) for p, g in two.group_by("position")}}
+
+
+def _primary_qb_shares(players: pl.DataFrame) -> np.ndarray:
+    """Empirical share of team pass attempts taken by the primary (max-share) QB, from training team-games."""
+    m = (players.filter(pl.col("position") == "QB").drop_nulls("att_share")
+         .group_by("season", "week", "team").agg(pl.col("att_share").max().alias("m")).filter(pl.col("m") >= 0.5))
+    s = np.clip(m["m"].to_numpy(), 0.5, 1.0)
+    return s if s.size else np.array([1.0])
 
 
 def multinomial_rows(n: np.ndarray, P: np.ndarray, rng: np.random.Generator) -> np.ndarray:
@@ -118,7 +146,8 @@ def _gamma_sum(n: np.ndarray, mean_rate: np.ndarray, shape: float, rng) -> np.nd
 
 
 def simulate_team(P: EngineParams, rows: pl.DataFrame, oth: dict, dropbacks: np.ndarray, rushes: np.ndarray,
-                  tds: np.ndarray, rng: np.random.Generator, oracle: dict | None = None) -> tuple[np.ndarray, np.ndarray]:
+                  tds: np.ndarray, rng: np.random.Generator, oracle: dict | None = None,
+                  collect: list | None = None) -> tuple[np.ndarray, np.ndarray]:
     """rows: pre-game roster (QB/RB/WR) with p_active. Returns (PPR samples, active mask), shaped (S, k)."""
     S, k = dropbacks.shape[0], rows.height
     pos = rows["position"].to_list()
@@ -175,10 +204,13 @@ def simulate_team(P: EngineParams, rows: pl.DataFrame, oth: dict, dropbacks: np.
     # ---- touchdowns & identities ----
     t_pass = rng.binomial(tds, P.pass_td_share)
     t_rush = tds - t_pass
-    wp = (tgt + 1e-9) / (tgt + 1e-9).sum(1, keepdims=True)
-    rec_td = multinomial_rows(t_pass, wp, rng)[:, :k]
-    wr = (car + 1e-9) / (car + 1e-9).sum(1, keepdims=True)
-    rush_td = multinomial_rows(t_rush, wr, rng)[:, :k]
+    # TD allocation: touches x position-specific TD propensity (QB sneaks, TEs near the goal line); neutral if rates unknown
+    r_rec = np.array([P.td_rate_rec.get(p, 1.0) for p in pos] + [P.td_rate_rec_other]) + 1e-9
+    r_rush = np.array([P.td_rate_rush.get(p, 1.0) for p in pos] + [P.td_rate_rush_other]) + 1e-9
+    wp = (tgt + 1e-9) * r_rec[None, :]
+    rec_td = multinomial_rows(t_pass, wp / wp.sum(1, keepdims=True), rng)[:, :k]
+    wr = (car + 1e-9) * r_rush[None, :]
+    rush_td = multinomial_rows(t_rush, wr / wr.sum(1, keepdims=True), rng)[:, :k]
 
     # ---- QB passing is DERIVED from receivers ----
     pass_yds_team = recyd.sum(1) + recyd_o
@@ -186,12 +218,21 @@ def simulate_team(P: EngineParams, rows: pl.DataFrame, oth: dict, dropbacks: np.
     pass_yd = np.zeros((S, k)); pass_td = np.zeros((S, k)); ints = np.zeros((S, k)); fum_qb = np.zeros((S, k))
     if qb_idx:
         qw = np.array([max(v, 0.0) if v is not None else 0.3 for v in (rows["att_share_prior"][i] for i in qb_idx)])
-        Q = np.tile(qw + 1e-6, (S, 1)) * active[:, qb_idx]          # only sims' active QBs take attempts
-        qs = Q.sum(1, keepdims=True)
-        Q = np.where(qs > 0, Q / np.where(qs > 0, qs, 1.0), (qw + 1e-6) / (qw + 1e-6).sum())
-        att_qb = multinomial_rows(att, Q, rng) if len(qb_idx) > 1 else att[:, None]
-        frac = att_qb / np.clip(att, 1, None)[:, None]
-        td_qb = multinomial_rows(t_pass, Q, rng) if len(qb_idx) > 1 else t_pass[:, None]
+        # The highest-prior ACTIVE QB is the primary passer. When others are also active he keeps an empirically
+        # distributed share (training-data starter shares, mostly ~100%); the rest is split among the others by prior.
+        nq, w = len(qb_idx), qw + 1e-6
+        act_q = active[:, qb_idx]
+        prim = np.argmax(np.where(act_q, w[None, :], -1.0), axis=1)
+        is_prim = np.arange(nq)[None, :] == prim[:, None]
+        n_act = act_q.sum(1)
+        share = np.where(n_act > 1, rng.choice(P.qb_share_samples, size=S), 1.0)
+        wo = np.where(act_q & ~is_prim, w[None, :], 0.0)
+        wo_sum = wo.sum(1, keepdims=True)
+        Q = is_prim * share[:, None] + (1 - share)[:, None] * np.where(wo_sum > 0, wo / np.where(wo_sum > 0, wo_sum, 1.0), 0.0)
+        Q = Q / Q.sum(1, keepdims=True)
+        frac = Q
+        att_qb = att[:, None] * Q
+        td_qb = multinomial_rows(t_pass, Q, rng) if nq > 1 else t_pass[:, None]
         for j, i in enumerate(qb_idx):
             pass_yd[:, i] = pass_yds_team * frac[:, j]
             pass_td[:, i] = td_qb[:, j]
@@ -200,5 +241,13 @@ def simulate_team(P: EngineParams, rows: pl.DataFrame, oth: dict, dropbacks: np.
     is_qb = np.array([p == 'QB' for p in pos])[None, :]
     fum = rng.poisson(P.fum_touch * np.where(is_qb, 0, tgt[:, :k] + car[:, :k])) + fum_qb
 
-    ppr = (0.04 * pass_yd + 4 * pass_td - 2 * ints + 0.1 * (rushyd + recyd) + 6 * (rush_td + rec_td) + rec - 2 * fum)
+    two_pt = np.array([P.two_pt_points.get(p, 0.0) for p in pos])[None, :]   # 2-pt conversions: expected value, not simulated
+    ppr = (0.04 * pass_yd + 4 * pass_td - 2 * ints + 0.1 * (rushyd + recyd) + 6 * (rush_td + rec_td) + rec - 2 * fum + two_pt)
+    if collect is not None:  # diagnostics only: per-component simulated values, zero when inactive
+        collect.append({n: (v * active).astype(np.float32) for n, v in
+                        {"pass_yd": pass_yd, "pass_td": pass_td, "ints": ints, "rush_yd": rushyd, "rush_td": rush_td,
+                         "rec_yd": recyd, "rec_td": rec_td, "rec": rec, "fum": fum, "tgt": tgt[:, :k], "carries": car[:, :k]}.items()})
+        collect[-1].update({"team_att": att.astype(np.float32), "team_pass_yd": pass_yds_team.astype(np.float32),
+                            "team_comp": (rec.sum(1) + rec_o).astype(np.float32), "team_pass_td": t_pass.astype(np.float32),
+                            "team_rush": rushes.astype(np.float32), "team_rush_yd": rushyd.sum(1).astype(np.float32)})
     return (ppr * active).astype(np.float32), active
