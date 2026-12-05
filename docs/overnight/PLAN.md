@@ -25,7 +25,7 @@ If behind schedule drop in this order: T10, prospect view in T7, T4, then shrink
 - [x] T5 Stacker v2 + calibrated intervals (1.5 h). Designs declared here before running; selection by fixed rule (lowest mean MAE on the held-out middle seasons); conformal intervals by position and sim spread; coverage and CRPS vs raw sim band. Done: coverage near 50/80/95 on held-out seasons.
 - [x] T6 Front door (1.5 h). README top-down; history to docs/LAB_NOTEBOOK.md; docs/REPORT.md with figures from `nflml figures`; CI workflow (lint + data-free unit tests); docs/application/FACTS.md (factual third person; the user writes any first-person text).
 - [x] T7 Dashboard v2 (1 h). Calibrated band, track-record tab, how-it-works tab, prospect/comps view if T2 done, week selector; Playwright check at 1500 px and 400 px; republish artifact.
-- [ ] T8 Verify (0.8 h). Clean-clone reproducibility pass; one Sonnet checker over the night's diff; advisor call; fix real findings only.
+- [x] T8 Verify (0.8 h). Clean-clone reproducibility pass; one Sonnet checker over the night's diff; advisor call; fix real findings only.
 - [x] T9 Pre-register and finish (0.4 h). `configs/preregistration_2026_w13_w18.json` (+ addendum; model frozen at tag prereg-2026, runnable as prereg-2026-r1, forecasts from prereg-2026-r2); `nflml score-week`, `nflml live-status`; MORNING.md.
 - [x] T10 Live-season test harness (stretch, 1.5 h box). `nflml replay` (pseudo-live replay of past weeks with archive + score), `nflml live-status`, one replayed example week for the dashboard.
 
@@ -36,4 +36,4 @@ Selection rule (fixed now): lowest mean MAE over held-out 2024 and 2025 (each se
 Calibrated intervals: pooled walk-forward residuals of earlier held-out seasons, by position and sim_sd tercile, quantiles at 2.5/10/25/75/90/97.5; evaluate coverage and pinball loss vs the raw simulator band on 2024-2026.
 
 ## DONE marker
-(not set)
+DONE (2026-12-05): T0-T10 complete. Clean-clone reproduction passed at fb67ad5 (42 tests; documented numbers reproduced, see docs/results/reproducibility.md). Remaining work is the user's weekly runbook (docs/overnight/MORNING.md) and the next-phase decision.

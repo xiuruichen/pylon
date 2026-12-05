@@ -32,10 +32,10 @@ Written at the end of the overnight phase (2026-12-04 to 12-05, local). Everythi
 
 ## What YOU must do (the live holdout only exists if forecasts are archived before kickoff)
 Week 13 (Sunday 2026-12-06) is already covered. For each later week:
-1. **Friday evening after the new FantasyPros scrape** (check `uv run python -c "import polars as pl; print(pl.read_parquet(r'%LOCALAPPDATA%\nflml\raw\ff_rankings.parquet')['scrape_date'].max())"` shows that Friday), before the first Sunday kickoff:
+1. **Friday evening after the new FantasyPros scrape**, before the first Sunday kickoff (never switch branches in your main folder; the script uses a throwaway worktree of the frozen tag):
    - `uv run nflml ingest`
    - `uv run nflml walkforward --seasons 2026 --force`
-   - use the frozen forecasting code: `git checkout prereg-2026-r2` (clean tree, no edits under `src/`), then `uv run nflml forecast --archive`; copy the new files in `forecasts/live/` back to your main branch and commit before kickoff.
+   - `bash scripts/weekly_forecast.sh --dry-run` first if you like (forecasts into a scratch folder, archives nothing; it prints the latest consensus scrape date, which should be that Friday), then `bash scripts/weekly_forecast.sh`: it builds the `prereg-2026-r2` worktree, forecasts the next unplayed week, archives it with its SHA-256 into `forecasts/live/`, verifies `SHA256SUMS`, and commits. The dry run was already tested on this machine.
 2. **After the games** (give nflverse a day): `uv run nflml ingest`, `uv run nflml score-week --season 2026 --week <w>` (earlier model: `--model stacker-v1`), then `uv run nflml live-status` for the pooled pre-registered comparison. Commit `forecasts/live/scores/`.
 3. Week 14's Thursday game (Dec 10) is excluded by design; archive the Sunday slate on Friday Dec 11.
 4. After week 18, run `live-status` and report the pooled result whatever it shows (the interval will be wide with six weeks).
