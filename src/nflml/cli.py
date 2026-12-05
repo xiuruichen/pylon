@@ -81,6 +81,14 @@ def stack():
 
 
 @app.command()
+def decisions():
+    """Start/sit accuracy and lineup win probability vs ADP-drafted opponents (validation 2021)."""
+    from nflml.backtest.decisions import run_decisions
+
+    typer.echo(json.dumps(run_decisions(), indent=2, default=float))
+
+
+@app.command()
 def audit_ecr():
     """Report FantasyPros ECR coverage and point-in-time guarantees."""
     from nflml.data.ecr_audit import audit

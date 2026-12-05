@@ -48,17 +48,32 @@ A LightGBM usage model (pre-game features: three EWMA horizons of target/carry s
 |---|---|---|---|---|
 | EWMA prior | 0.0504 | 0.707 | 0.0515 | 0.823 |
 | LightGBM usage model | 0.0504 | 0.712 | 0.0518 | 0.824 |
-**Honest finding: no meaningful gain.** Pre-game information about usage is close to saturated, so the -1.5 MAE "usage lever" in the ablation is mostly unpredictable game-to-game noise (who happens to get the ball), not skill we are missing. End to end on 2021 the model moves simulator MAE from 5.107 to 5.092 and Spearman from 0.521 to 0.528 (within noise), so the simpler EWMA prior stays the default.
+**Honest finding: no meaningful gain.** From the pre-game box-score and snap features available here, usage is close to saturated, so the -1.5 MAE "usage lever" in the ablation looks mostly like game-to-game noise rather than skill we are missing. Injury-report and depth-chart information was not tested. End to end on 2021 (uncommitted working tree at run time; rerun below) the model moves simulator MAE from 5.107 to 5.092 and Spearman from 0.521 to 0.528 (within noise), so the simpler EWMA prior stays the default.
 
 ## Blending with consensus (`nflml stack`)
-Simulator and ECR make partly independent errors. On 2021 (blend weights fit on 2020 with the simulator fit through 2019, so no validation tuning; the 50/50 average has no fitted parameters at all):
+Simulator and ECR make partly independent errors. On 2021 (the fitted blend's weights come from 2020 with the simulator fit through 2019; the 50/50 average has no fitted parameters). Control blends average ECR with each *baseline* instead, to test whether the gain is specific to the simulator:
 | forecast | MAE | RMSE | Spearman |
 |---|---|---|---|
 | FantasyPros ECR | 5.147 | 6.691 | 0.569 |
 | Simulator | 5.107 | 6.772 | 0.521 |
 | **50/50 simulator + ECR** | **5.049** | **6.609** | 0.559 |
 | fitted blend (NNLS: sim .37, ECR .51, Vegas-naive .14) | 5.089 | 6.610 | 0.562 |
-Paired week-clustered bootstrap, MAE vs ECR: 50/50 blend -0.098 [-0.138, -0.059]; fitted blend -0.058 [-0.093, -0.026]. **The blend beats consensus with a confidence interval that excludes zero**, the first result in the project that does. Caveat: shifting the simulator's samples to the blended mean keeps CRPS about the same (3.51 vs 3.55) but breaks calibration (95% interval coverage 83.8%); a recalibrated blended distribution is future work. Validation is one season (2021); the locked 2022-2025 test is still untouched.
+| control: 50/50 Vegas-naive + ECR | 5.097 | 6.633 | 0.560 |
+| control: 50/50 rolling EWMA + ECR | 5.088 | 6.653 | 0.553 |
+| control: 50/50 xFP + ECR | 5.136 | 6.667 | 0.552 |
+Paired week-clustered bootstrap on MAE: 50/50 simulator blend vs ECR -0.098 [-0.139, -0.061]; vs the Vegas-naive control -0.048 [-0.075, -0.024]; vs the rolling-average control -0.039 [-0.075, -0.003]. **On point error, blending the simulator with consensus beats consensus, and beats blending consensus with any simple baseline, so the simulator carries information consensus and the baselines lack.** About half of the raw gain over ECR is generic averaging (the Vegas control already gets -0.050), and some is bias cancellation: the ECR rank-to-points curve is biased high for QB/WR (+0.65 / +0.50 pts) while the simulator is biased low for QB (-1.21), so the average cancels part of both. The blend ranks players slightly *below* ECR (Spearman 0.559 vs 0.569), and shifting simulator samples to the blended mean keeps CRPS (3.51 vs 3.55) but breaks calibration (95% coverage 83.8%); a recalibrated blended distribution is future work.
+
+## Decisions (`nflml decisions`): start/sit accuracy and lineup win rate
+Pairwise start/sit accuracy: among same-position pairs in a week, how often a forecast orders them as actual scoring did (2021). Then 12 teams snake-draft QB/RB/WR from the preseason FantasyPros redraft ranking (a stand-in for ADP; no free ADP archive exists), set 1 QB / 2 RB / 2 WR / 1 FLEX each week by each forecaster, and play ECR-lineup opponents (204 team-weeks).
+| forecast | start/sit accuracy | gap >= 5 pts | lineup points | win rate |
+|---|---|---|---|---|
+| ECR | 0.732 | 0.807 | 83.09 | 0.495 |
+| 50/50 simulator + ECR | 0.729 | 0.802 | 83.06 | 0.495 |
+| control: 50/50 Vegas-naive + ECR | 0.730 | 0.803 | 82.89 | 0.490 |
+| rolling EWMA | 0.717 | 0.786 | 82.38 | 0.495 |
+| Simulator | 0.718 | 0.787 | 81.89 | 0.495 |
+| Simulator, win-probability-optimized lineups | n/a | n/a | 82.32 | 0.495 |
+Simulator alone is worse than ECR on start/sit (-0.014, CI [-0.019, -0.009]) and on lineup points (-1.19, CI [-2.34, -0.05]); the blend ties ECR. **No forecaster, including the win-probability optimizer, shows a measurable lineup win-rate edge on one validation season (204 team-weeks).** Point-error gains from blending have not translated into better decisions. Lineups are conditional on playing, so P(active) skill is not tested here.
 
 ## Joint structure (validation 2021, `nflml joint`)
 Do teammates' outcomes co-move the way real ones do, without any correlation fitted by hand? Residual correlations (actual minus forecast mean, pooled across games; simulated side taken within game across sims):
@@ -89,9 +104,14 @@ uv run nflml ablate            # oracle-stage ablations
 uv run nflml tune              # tune priors on 2019-2020 only
 uv run nflml joint             # role-pair correlations, shuffle ablation, copula
 uv run nflml usage-eval        # learned usage model vs EWMA prior (share level)
-uv run nflml stack             # blend simulator with consensus
+uv run nflml stack             # blend simulator with consensus, plus control blends
+uv run nflml decisions         # start/sit accuracy and lineup win rates
 uv run pytest
 ```
+## Evaluation hygiene
+- The locked 2022-2025 test split is untouched. `configs/preregistration.json` freezes the headline forecasts, controls, metrics and settings; `tracking/locks.py` makes the simulator refuse test seasons unless `allow_test=True`, and the baseline runner refuses a second `--final`.
+- Validation 2021 has been evaluated roughly nine times across model variants in this project; treat 2021 differences as exploratory. Only the locked test, run once from the pre-registered config, supports a confirmatory claim.
+
 ## Known caveats
 - The evaluation universe is players who recorded a stat line AND appeared in the team's previous 6 games (pre-game roster), applied to every rung. P(active) is a crude appearance rate; an injury-report model is future work.
 - Copula rung uses the simulator's own marginals with a fitted dependence (not LightGBM marginals), to isolate dependence from marginal quality.

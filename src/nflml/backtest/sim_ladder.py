@@ -10,6 +10,7 @@ from nflml.backtest.player_dataset import player_game_table, team_other_shares
 from nflml.backtest.runner import ECR_CURVE, RUNGS, TRAIN, VALIDATION
 from nflml.backtest.team_dataset import team_game_table
 from nflml.config import settings
+from nflml.tracking.locks import assert_not_test
 from nflml.tracking.provenance import stamp
 from nflml.eval.calibration import coverage, crps_empirical, randomized_pit
 from nflml.eval.metrics import mae, mean_spearman, paired_bootstrap_mae, rmse
@@ -24,11 +25,12 @@ ROSTER_WINDOW = 6
 
 
 def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11, oracle_level: int = 0,
-                    train_end: int = TRAIN_END, half_life: float = 3.0, use_usage: bool = False):
+                    train_end: int = TRAIN_END, half_life: float = 3.0, use_usage: bool = False, allow_test: bool = False):
     """Fit on <= train_end, simulate `seasons`. Returns per player-game summaries (+ aligned sims as attributes).
 
     use_usage=True replaces EWMA target/carry share priors with the learned UsageModel (fit <= train_end).
     """
+    assert_not_test(seasons, allow_test)
     tg = team_game_table()
     s1 = fit_stage1(tg.filter((pl.col("season") >= 2013) & (pl.col("season") <= train_end)))
     games = games_wide(tg.filter(pl.col("season").is_in(seasons)))

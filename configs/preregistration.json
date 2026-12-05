@@ -1,0 +1,16 @@
+{
+  "note": "Frozen before any evaluation of the locked 2022-2025 test seasons. Do not edit after the first test run.",
+  "locked_test_seasons": [2022, 2023, 2024, 2025],
+  "headline_forecasts": ["sim", "stack_5050", "ecr"],
+  "controls": ["l0", "vegas_naive", "ecr_vegas_5050", "ecr_l0_5050", "ecr_xfp_5050"],
+  "headline_metrics": {
+    "point_error": "MAE on QB/RB/WR player-games with ECR and a pre-game roster; paired week-clustered bootstrap vs ecr",
+    "ranking": "mean per position-week Spearman",
+    "decisions": "pairwise start/sit accuracy and lineup win rate vs ECR-lineup opponents (see decisions module)"
+  },
+  "frozen_choices": {
+    "ewma_half_life": 3.0, "k_shrink": 10.0, "sigma_shock": 0.12, "roster_window": 6, "n_sims": 1000,
+    "usage_model": false, "stack_weights": "50/50 simulator and ECR, no fitted parameters",
+    "fit_through": 2021
+  }
+}
