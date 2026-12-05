@@ -217,6 +217,17 @@ def games_status():
 
 
 @app.command()
+def extra(only: str = ""):
+    """Download the extra free sources (plays with play_id, participation, FTN charting, next-gen stats, depth charts, PFR advanced stats) into <data_dir>/extra."""
+    from nflml.data.extra import build_extra
+
+    m = build_extra(only=[s for s in only.split(",") if s] or None)
+    for name, info in m["sources"].items():
+        typer.echo(f"{name:14s} seasons {info['seasons'][0] if info['seasons'] else '-'}-{info['seasons'][-1] if info['seasons'] else '-'}"
+                   f"  rows {sum(info['rows'].values()):>9,}  missing {[x['season'] for x in info['missing']]}")
+
+
+@app.command()
 def export_web():
     """Copy forecast and prospect JSON into web/public/data for the Pylon web UI."""
     from nflml.webexport import export_web as run
