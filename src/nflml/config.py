@@ -24,3 +24,8 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+# Result files are written under these folders by many commands; a fresh data directory must not make them fail
+# (this crashed the evaluation commands in a clean-clone run, because 'runs/' had only ever been created by earlier runs).
+for _sub in ("runs", "predictions", "reports", "prospects"):
+    (settings.data_dir / _sub).mkdir(parents=True, exist_ok=True)
