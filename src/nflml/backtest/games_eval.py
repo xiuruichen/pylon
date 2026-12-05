@@ -85,17 +85,23 @@ def walk_forward(models: dict[str, Predictor], g: pl.DataFrame | None = None, se
         raise RuntimeError(f"season {max(seasons)} is locked (from {LOCKED}); pass allow_locked=True only at the pre-registered freeze")
     pl_ = played(g).drop_nulls(["spread_line", "total_line", "home_moneyline", "away_moneyline"])
     rows = {name: {k: [] for k in ("logloss", "brier", "margin_mae", "margin_crps", "total_mae", "total_crps", "correct")} for name in models}
-    meta = []
+    meta, margins = [], []
+    preds = {name: {"mu": [], "sd": []} for name in models}
     for s in seasons:
         train, test = pl_.filter(pl.col("season") < s), pl_.filter(pl.col("season") == s)
         meta.append(test.select("game_id", "season", "week"))
+        margins.append(test["margin"].to_numpy().astype(float))
         for name, fn in models.items():
-            loss = game_losses(test, fn(train, test))
+            p = fn(train, test)
+            preds[name]["mu"].append(p["mu_margin"].to_numpy())
+            preds[name]["sd"].append(p["sd_margin"].to_numpy())
+            loss = game_losses(test, p)
             for k, v in loss.items():
                 rows[name][k].append(v)
     cat = {n: {k: np.concatenate(v) for k, v in d.items()} for n, d in rows.items()}
     ids = pl.concat(meta)
-    return {"seasons": seasons, "n_games": ids.height, "losses": cat, "meta": ids}
+    return {"seasons": seasons, "n_games": ids.height, "losses": cat, "meta": ids, "margin": np.concatenate(margins),
+            "preds": {n: {"mu": np.concatenate(d["mu"]), "sd": np.concatenate(d["sd"])} for n, d in preds.items()}}
 
 
 def summarize(res: dict, ref: str = "vegas", boot: int = 2000, seed: int = 0) -> dict:
@@ -113,6 +119,48 @@ def summarize(res: dict, ref: str = "vegas", boot: int = 2000, seed: int = 0) ->
                 bs = dd[idx].mean(1)
                 diffs[k] = [float(dd.mean()), float(np.quantile(bs, .025)), float(np.quantile(bs, .975))]
         out["models"][name] = {"metrics": m, "vs_" + ref: diffs}
+    out["tests"] = significance(cat, ref, seed)
+    out["conformal_margin_80"] = conformal_drift(res)
+    return out
+
+
+def significance(cat: dict, ref: str, seed: int = 0) -> dict:
+    """Pairwise Diebold-Mariano tests vs the reference (Benjamini-Hochberg adjusted across the models) and Hansen's SPA / White's reality check over
+    all models at once (does ANY model beat the reference once the search over models is accounted for?)."""
+    from nflml.eval.stat_tests import benjamini_hochberg, dm_test, spa_test
+
+    others = [n for n in cat if n != ref]
+    out = {}
+    for metric in ("logloss", "margin_crps", "total_crps"):
+        dm = {n: dm_test(cat[n][metric], cat[ref][metric]) for n in others}      # a = model, b = reference: positive mean_diff = model WORSE
+        bh = benjamini_hochberg(np.array([dm[n]["p"] for n in others]))
+        spa = spa_test({n: cat[n][metric] for n in cat}, ref, n_boot=1000, seed=seed)
+        out[metric] = {"dm": {n: {"mean_diff": dm[n]["mean_diff"], "p": dm[n]["p"], "p_bh": float(bh["adjusted"][i])} for i, n in enumerate(others)},
+                       "spa": {k: spa[k] for k in ("statistic", "best_model", "p_lower", "p_consistent", "p_upper")}}
+    return out
+
+
+def conformal_drift(res: dict, alpha: float = 0.2, models: tuple = ("vegas", "ridge_free", "ridge_market")) -> dict:
+    """80% margin intervals: static split conformal vs adaptive conformal inference, both calibrated on the FIRST test season and evaluated on the rest,
+    to show how coverage drifts season to season and whether ACI corrects it."""
+    from nflml.eval.conformal import aci, coverage_by_group, static_intervals
+
+    seasons = res["meta"]["season"].to_numpy()
+    first = seasons.min()
+    later = seasons > first
+    if not later.any():
+        return {}
+    y = res["margin"]
+    out = {}
+    for name in models:
+        if name not in res["preds"]:
+            continue
+        mu, sd = res["preds"][name]["mu"], res["preds"][name]["sd"]
+        init = np.abs(y - mu)[seasons == first] / sd[seasons == first]
+        st = static_intervals(y[later], mu[later], sd[later], init, alpha)
+        ad = aci(y[later], mu[later], sd[later], init, alpha, gamma=0.01)
+        out[name] = {"static": {"coverage": st["coverage"], "width": st["mean_width"], "by_season": coverage_by_group(st["covered"], seasons[later])},
+                     "aci": {"coverage": ad["coverage"], "width": ad["mean_width"], "by_season": coverage_by_group(ad["covered"], seasons[later])}}
     return out
 
 

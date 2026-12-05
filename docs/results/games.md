@@ -39,3 +39,24 @@ Total CRPS: Vegas 7.430, ridge + market 7.423 (a tie), ridge market-free 7.477. 
 ## Live record (prospective)
 Frozen at tag `prereg-games-2026` (config `configs/preregistration_games_2026.json`). Weekly predictions are archived with a SHA-256 before kickoff in `forecasts/games/`;
 `uv run nflml score-games --season S --week W` scores them, `uv run nflml games-status` pools the record against Vegas. Only games that kick off after the archive count.
+
+## Statistical tests (development + validation, 2018-2024, 1,855 games; `nflml games-eval`)
+Every model against the Vegas line, scored by game; positive mean difference = model worse. Pairwise Diebold-Mariano tests (Harvey-Leybourne-Newbold corrected) with
+Benjamini-Hochberg adjustment across the six models, and Hansen's Superior Predictive Ability test (stationary bootstrap, 1,000 resamples) over all models at once.
+
+| model | log loss diff | DM p (BH-adjusted) | margin CRPS diff | DM p (BH-adjusted) |
+|---|---|---|---|---|
+| home edge | +0.0819 | <0.0001 | +0.859 | <0.0001 |
+| Elo | +0.0287 | <0.0001 | +0.249 | <0.0001 |
+| ridge, football only | +0.0222 | <0.0001 | +0.190 | <0.0001 |
+| GBM, football only | +0.0206 | <0.0001 | +0.194 | <0.0001 |
+| ridge + line | +0.0083 | 0.0065 | +0.063 | 0.026 |
+| GBM + line | +0.0052 | 0.094 | +0.057 | 0.079 |
+
+**SPA p-values are 1.00 for log loss, margin CRPS and total CRPS** (the best-looking model on each is GBM + line, and its observed statistic is 0): once the search over six models is
+accounted for there is no evidence that any model beats the Vegas line. Football-only models are significantly worse; adding the line gets within noise of it (GBM + line is not
+significantly worse on log loss or margin CRPS) but never ahead. Totals: ridge + line and GBM + line are significantly worse than the total line on CRPS (adjusted p 0.007).
+
+Margin intervals at 80%, calibrated on 2018 and evaluated on 2019-2024: static split conformal covers 80.1% (Vegas), 81.7% (ridge, football only) and 80.1% (ridge + line) overall, with
+season-to-season swings of 75% to 87%; adaptive conformal inference (gamma 0.01) holds 80.0% to 80.1% and narrows the football-only ridge interval from 35.2 to 33.2 points on average.
+The 2025 numbers above are unchanged: these tests use development and validation seasons only.

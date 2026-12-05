@@ -16,10 +16,10 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 9. Chat in caveman style; files in plain prose. Advisor before the design of chunks 3, 4, 6 and before each gate; one short Sonnet checker per gate.
 
 ## Tasks
-- [ ] 1.1 `eval/stat_tests.py`: Diebold-Mariano, Hansen SPA / White reality check, Benjamini-Hochberg, power/MDE; unit tests
-- [ ] 1.2 `eval/conformal.py`: adaptive conformal inference, conformalized quantile regression; unit tests
-- [ ] 1.3 wire the tests into `games_eval` (DM p-values, SPA, BH, ACI drift check); rerun dev/validation; update `docs/results/games.md` and `docs/REPORT.md`
-- [ ] 1.4 optional dependency group `ml` (torch CPU, numpyro, jax); CI stays core-only
+- [x] 1.1 `eval/stat_tests.py`: Diebold-Mariano, Hansen SPA / White reality check, Benjamini-Hochberg, power/MDE; unit tests
+- [x] 1.2 `eval/conformal.py`: adaptive conformal inference, conformalized quantile regression; unit tests
+- [x] 1.3 wire the tests into `games_eval` (DM p-values, SPA, BH, ACI drift check); rerun dev/validation; update `docs/results/games.md` and `docs/REPORT.md`
+- [x] 1.4 optional dependency group `ml` (torch CPU, numpyro, jax); CI stays core-only
 - [ ] 2.1 `data/extra.py`: participation, FTN charting, Next Gen Stats, depth charts, PFR advanced stats into `<data_dir>/extra/`
 - [ ] 2.2 point-in-time feature builders + leakage tests; coverage report `docs/results/extra_data.md`
 - [ ] 3.1 `models/bayes_ratings.py` (NumPyro): hierarchical offense/defense/QB/home model, dynamic by week
@@ -48,6 +48,7 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 
 ## LOG
 - 2026-12-05 plan approved; ledger created.
+- 2026-12-05 chunk 1 done: stat_tests (DM, SPA, BH, power) and conformal (ACI, CQR) with 12 unit tests; wired into games_eval (DM p-values, SPA over 6 models: p = 1.00, no model beats Vegas; ACI holds 80.0% margin coverage); `ml` extra (torch 2.15 CPU, jax 0.12, numpyro 0.22) installs and runs NUTS on Windows. Suite: 54 passed + 18 skipped with no data, 72 passed with data.
 
 ## DONE marker
 (not set)

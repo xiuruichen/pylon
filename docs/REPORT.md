@@ -100,3 +100,10 @@ Exploratory results use seasons seen during development; QB/RB/WR only; reliance
 
 ## 8. Next
 Tight ends and the unlisted-bucket model; feeding the learned play probability into the simulator's roster draws; draft/season-long projections; rookies as week-1 roster members via prospect priors; the live record.
+
+## Game-result models and the statistical tests behind the comparisons
+Beyond the fantasy forecasts, Pylon predicts game results (win probability, margin, total) with Elo and ridge/LightGBM models on play-by-play team features, scored walk-forward against the
+Vegas closing line (`docs/results/games.md`). Every comparison there carries a game-level bootstrap interval, a Diebold-Mariano test with Benjamini-Hochberg adjustment, and Hansen's Superior
+Predictive Ability test over all models at once, so that picking the best of several models is not mistaken for skill. Result: football-only models beat Elo but are significantly worse than
+the line, adding the line gets within noise of it but not past it, and the SPA test finds no evidence that any model beats it. Margin intervals use static and adaptive conformal prediction
+(`src/nflml/eval/stat_tests.py`, `src/nflml/eval/conformal.py`, both unit-tested on synthetic data with known answers).
