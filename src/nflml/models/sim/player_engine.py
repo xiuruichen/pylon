@@ -112,7 +112,7 @@ def _primary_qb_shares(players: pl.DataFrame) -> np.ndarray:
     """Empirical share of team pass attempts taken by the primary (max-share) QB, from training team-games."""
     m = (players.filter(pl.col("position") == "QB").drop_nulls("att_share")
          .group_by("season", "week", "team").agg(pl.col("att_share").max().alias("m")).filter(pl.col("m") >= 0.5))
-    s = np.clip(m["m"].to_numpy(), 0.5, 1.0)
+    s = np.sort(np.clip(m["m"].to_numpy(), 0.5, 1.0))   # sorted: group_by order is not deterministic, and rng.choice depends on array order
     return s if s.size else np.array([1.0])
 
 

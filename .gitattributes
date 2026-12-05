@@ -1,3 +1,4 @@
 forecasts/live/* -text
 configs/*.json -text
 docs/results/*.json -text
+forecasts/replay/* -text

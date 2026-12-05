@@ -3,10 +3,12 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+.hypothesis/
 mlruns/
 *.duckdb
 *.parquet
-data/
+# repo-root data directory only: a bare "data/" rule would also hide src/nflml/data/ and dashboard/data/ (it did, once)
+/data/
 .env
 dashboard/dist/
 .playwright-mcp/
