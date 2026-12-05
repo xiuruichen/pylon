@@ -94,7 +94,8 @@ def sbc_hyper(n_rep: int = 40, seed: int = 0, n_draws: int = 200) -> dict:
 
 
 def prior_predictive(n: int = 200, seed: int = 0) -> dict:
-    """Points per team-game implied by the priors on a league-sized schedule: should cover the plausible range (about 3 to 50) without absurd tails."""
+    """Points per team-game implied by the priors on a league-sized schedule. The priors are deliberately weak: the central range is plausible (median about 23) but the
+    tails are wider than football allows (about 8 percent negative values, 99.9th percentile above 100). The fitted hyperparameters lie well inside the priors."""
     rng = np.random.default_rng(seed)
     base = small_schedule(n_teams=32, seasons=2, weeks=17, seed=seed)
     vals = []

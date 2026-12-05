@@ -30,7 +30,7 @@ def bayes_points_predictor(sched: pl.DataFrame | None = None, n_draws: int = 40,
 
     def compute(s: int) -> dict:
         """Fit and predict one season, cached on disk (cache_dir) so seasons can run in separate processes and survive a crash."""
-        files = (cache_dir / f"games_{s}.parquet", cache_dir / f"hyper_{s}.json") if cache_dir else None
+        files = (cache_dir / f"games_{s}.parquet", cache_dir / f"hyper_{s}.json", cache_dir / f"ratings_{s}.npz") if cache_dir else None
         if files and all(f.exists() for f in files):
             h = json.loads(files[1].read_text())
             return {"games": pl.read_parquet(files[0]), "draws": {k: np.asarray(v) for k, v in h["draws"].items()} | {"_diag": h["diag"]}}
@@ -40,6 +40,8 @@ def bayes_points_predictor(sched: pl.DataFrame | None = None, n_draws: int = 40,
         if files:
             cache_dir.mkdir(parents=True, exist_ok=True)
             out["games"].write_parquet(files[0])
+            # per-step pre-game state (mean and variance of mu, offense, defense), for sampling team ratings in the game simulator
+            np.savez_compressed(files[2], mean=out["ratings"], var=out["rating_var"], teams=np.array(out["teams"]), keys=np.array(out["keys"]))
             files[1].write_text(json.dumps({"draws": {k: v[:50].tolist() for k, v in draws.items() if not k.startswith("_")},
                                             "diag": {k: (v.tolist() if hasattr(v, "tolist") else v) for k, v in draws["_diag"].items()}}))
         import jax

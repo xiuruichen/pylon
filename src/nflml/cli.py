@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import typer
 
@@ -339,6 +340,16 @@ def audit_ecr():
     from nflml.data.ecr_audit import audit
 
     typer.echo(audit())
+
+
+@app.command("bayes-eval")
+def bayes_eval(out: str = "docs/results/bayes_ratings.json", checks: bool = True):
+    """Variant comparison, posterior predictive checks and model-checking suite for the Bayesian rating filter (needs the ml extra)."""
+    from nflml.backtest.bayes_eval import run
+
+    res = run(checks=checks)
+    Path(out).write_text(json.dumps(res, indent=2, default=float), encoding="utf-8")
+    typer.echo(json.dumps({k: res[k] for k in ("mean_lpd", "dynamic_minus")}, indent=2))
 
 
 if __name__ == "__main__":

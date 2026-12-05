@@ -22,9 +22,9 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - [x] 1.4 optional dependency group `ml` (torch CPU, numpyro, jax); CI stays core-only
 - [x] 2.1 `data/extra.py`: participation, FTN charting, Next Gen Stats, depth charts, PFR advanced stats into `<data_dir>/extra/`
 - [x] 2.2 point-in-time feature builders + leakage tests; coverage report `docs/results/extra_data.md`
-- [x] 3.1 `models/bayes_ratings.py` (NumPyro): hierarchical offense/defense/QB/home model, dynamic by week
-- [x] 3.2 workflow checks: prior predictive, simulation-based calibration, posterior predictive, PSIS-LOO vs no-pooling and fixed effects
-- [x] 3.3 walk-forward posterior draws, leakage test, `docs/results/bayes_ratings.md`; **GATE 1**
+- [x] 3.1 `models/bayes_ratings.py`: offense/defense/home/league-level dynamic filter, POINTS ONLY, no QB effect (deviation; more components next)
+- [x] 3.2 workflow checks: prior predictive (priors wider than football, admitted), latent SBC passes, hyperparameter SBC partial (tau_o, q_mu biased), posterior predictive done; prequential LPD instead of PSIS-LOO; static/reset variants instead of no-pooling/fixed-effects (deviation)
+- [x] 3.3 walk-forward per-game predictions and per-week team state (mean and variance) cached, leakage test, `docs/results/bayes_ratings.md`; **GATE 1**
 - [ ] 4.1 `game_sim.py`: posterior draws -> opponent-aware drive model -> full-game simulation (market-free)
 - [ ] 4.2 evaluation vs Vegas, Elo, ridge, LightGBM; stack; ablations; error decomposition; conformal
 - [ ] 4.3 freeze `games-v2` (config, tag, weekly script, archive) unless validation fails the skip rule; `docs/results/games_v2.md`

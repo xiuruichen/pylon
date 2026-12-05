@@ -238,12 +238,14 @@ def predict(panel: Panel, draws: dict, n_draws: int = 40, seed: int = 0, variant
     names = [k for k in draws if not k.startswith("_")]
     idx = np.linspace(0, len(draws["sigma"]) - 1, min(n_draws, len(draws["sigma"]))).astype(int)
     f = jax.jit(lambda hp: run_filter(hp, panel, collect=True)[1])
-    means, covs, ratings = [], [], []
+    means, covs, ratings, pvars = [], [], [], []
     for i in idx:
         hp = apply_variant({k: jnp.asarray(draws[k][i]) for k in names}, variant)
-        _, mean_pre, S_pre, x_pre, _ = f(hp)
-        means.append(np.asarray(mean_pre)), covs.append(np.asarray(S_pre)), ratings.append(np.asarray(x_pre))
-    means, covs, ratings = np.stack(means), np.stack(covs), np.stack(ratings)       # (D,T,K), (D,T,K,K), (D,T,n)
+        _, mean_pre, S_pre, x_pre, p_pre = f(hp)
+        means.append(np.asarray(mean_pre)), covs.append(np.asarray(S_pre)), ratings.append(np.asarray(x_pre)), pvars.append(np.asarray(p_pre))
+    means, covs, ratings, pvars = np.stack(means), np.stack(covs), np.stack(ratings), np.stack(pvars)  # (D,T,K), (D,T,K,K), (D,T,n), (D,T,n)
+    r_mean = ratings.mean(0)
+    r_var = pvars.mean(0) + ratings.var(0)                                           # law of total variance over hyperparameter draws
     m = means.mean(0)
     C = covs.mean(0) + np.einsum("dtk,dtl->tkl", means - m, means - m) / len(idx)  # law of total covariance
     rows = []
@@ -257,7 +259,7 @@ def predict(panel: Panel, draws: dict, n_draws: int = 40, seed: int = 0, variant
     out = pl.DataFrame(rows, schema=["game_id", "season", "week", "mu_home", "mu_away", "var_home", "var_away", "cov_ha"], orient="row")
     out = out.with_columns((pl.col("mu_home") - pl.col("mu_away")).alias("mu_margin"), (pl.col("var_home") + pl.col("var_away") - 2 * pl.col("cov_ha")).alias("var_margin"),
                            (pl.col("mu_home") + pl.col("mu_away")).alias("mu_total"), (pl.col("var_home") + pl.col("var_away") + 2 * pl.col("cov_ha")).alias("var_total"))
-    return {"games": out, "ratings": ratings.mean(0), "teams": panel.teams, "keys": panel.keys}
+    return {"games": out, "ratings": r_mean, "rating_var": r_var, "teams": panel.teams, "keys": panel.keys}
 
 
 def points_panel(sched: pl.DataFrame | None = None) -> Panel:
