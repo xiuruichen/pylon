@@ -66,6 +66,8 @@ uv run nflml stacker-v2-eval                          # stack, conformal bands, 
 uv run pytest                                         # 40+ tests: leakage, golden scoring, determinism, live-vs-backtest consistency
 bash scripts/regen_all.sh                             # regenerate every simulation-dependent result and the figures (~5 min, clean tree)
 ```
+**Drive simulator (dashboard "Field" tab).** `uv run nflml pbp` (play-by-play, kept outside the raw manifest), `uv run nflml drive-eval --season 2025` (held-out validation against real drives), `uv run nflml drives` (simulate drives for the newest live forecast; the dashboard replays one and shows the outcome distribution). Model, validation and its known misses (the untuned model scores about 11% low in 2024-25; plays, yards and third-down conversion match): `docs/results/drive_sim.md`.
+
 Other commands: `backtest`, `backtest-sim`, `ablate`, `joint`, `decisions`, `prospects`, `active-eval`, `qb-diag`, `forecast`, `score-week`, `figures`, `build-dashboard` (`uv run nflml --help`).
 Data and run files live outside the repo (default `%LOCALAPPDATA%\nflml`; set `NFLML_DATA_DIR`).
 

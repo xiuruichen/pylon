@@ -134,6 +134,46 @@ def stacker_eval():
 
 
 @app.command()
+def pbp():
+    """Download play-by-play (2016-2026) into a slim table for the drive model (kept outside the raw manifest)."""
+    from nflml.data.pbp import build_pbp
+
+    typer.echo(json.dumps(build_pbp(), indent=2))
+
+
+@app.command()
+def drive_eval(season: int = 2025):
+    """Validate the drive simulator: fit through season-1, compare the untuned model with that season's real drives."""
+    from nflml.config import settings
+    from nflml.drive import evaluate
+
+    out = evaluate(season)
+    (settings.data_dir / "runs").mkdir(parents=True, exist_ok=True)
+    (settings.data_dir / "runs" / f"drive_eval_{season}.json").write_text(json.dumps(out, indent=2, default=float), encoding="utf-8")
+    typer.echo(json.dumps(out, indent=2, default=float))
+
+
+@app.command()
+def drives(season: int = 0, week: int = 0, file: str = ""):
+    """Simulate full drives for a forecast file and write dashboard/data/drives_*.json (default: the newest live forecast)."""
+    from pathlib import Path
+
+    from nflml.config import ROOT
+    from nflml.drive import build_game_drives
+
+    if file:
+        path = Path(file)
+    else:
+        cands = sorted((ROOT / "forecasts" / "live").glob("forecast_*_stacker-v2.json"))
+        path = cands[-1]
+    import re
+
+    m = re.search(r"forecast_(\d+)_w(\d+)", path.name)
+    s, w = (season or int(m.group(1))), (week or int(m.group(2)))
+    typer.echo(json.dumps(build_game_drives(s, w, path), indent=2))
+
+
+@app.command()
 def export_web():
     """Copy forecast and prospect JSON into web/public/data for the Pylon web UI."""
     from nflml.webexport import export_web as run

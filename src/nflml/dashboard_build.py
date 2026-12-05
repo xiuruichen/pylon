@@ -74,7 +74,12 @@ def payload() -> dict:
     forecasts = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(data.glob("forecast_*.json"))]
     forecasts.sort(key=lambda f: (f["season"], f["week"], f.get("model_version", "stacker-v1")))
     pro = data / "prospects.json"
-    return {"forecasts": forecasts, "prospects": json.loads(pro.read_text(encoding="utf-8")) if pro.exists() else [], "record": track_record()}
+    drives = {}
+    for p in sorted(data.glob("drives_*.json")):   # drive simulations, keyed like the forecast they were built from
+        d = json.loads(p.read_text(encoding="utf-8"))
+        drives[f"{d['season']}-{d['week']}-{d.get('model_version') or 'stacker-v1'}"] = d
+    return {"forecasts": forecasts, "prospects": json.loads(pro.read_text(encoding="utf-8")) if pro.exists() else [], "record": track_record(),
+            "drives": drives}
 
 
 def build() -> str:
