@@ -113,12 +113,16 @@ def paired_calib():
 
 
 @app.command()
-def forecast(n_sims: int = 1000):
-    """Live forecast for the next unplayed week; writes dashboard/data/forecast_<season>_w<week>.json."""
+def forecast(
+    n_sims: int = 1000,
+    archive: bool = typer.Option(False, help="Also copy into the immutable forecasts/live archive with a sha256 (do this before kickoff)"),
+    allow_blend: bool = typer.Option(False, help="Allow the 50/50 blend if the stacker's saved predictions are missing"),
+):
+    """Live forecast for the next unplayed week; writes dashboard/data/forecast_<season>_w<week>_<model>.json."""
     from nflml.forecast import forecast_week
 
-    out = forecast_week(n_sims)
-    typer.echo(f"season {out['season']} week {out['week']}: {len(out['games'])} games, {len(out['players'])} players")
+    out = forecast_week(n_sims, archive=archive, allow_blend=allow_blend)
+    typer.echo(f"season {out['season']} week {out['week']}: {len(out['games'])} games, {len(out['players'])} players, stack_source={out['stack_source']}")
 
 
 @app.command()
