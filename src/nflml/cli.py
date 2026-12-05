@@ -134,11 +134,11 @@ def stacker_eval():
 
 
 @app.command()
-def pbp():
-    """Download play-by-play (2016-2026) into a slim table for the drive model (kept outside the raw manifest)."""
+def pbp(long: bool = False):
+    """Download play-by-play into a slim table (2016-2026 for the drive model; --long: 2012-2026 for the game models). Kept outside the raw manifest."""
     from nflml.data.pbp import build_pbp
 
-    typer.echo(json.dumps(build_pbp(), indent=2))
+    typer.echo(json.dumps(build_pbp(long=long), indent=2))
 
 
 @app.command()
@@ -171,6 +171,18 @@ def drives(season: int = 0, week: int = 0, file: str = ""):
     m = re.search(r"forecast_(\d+)_w(\d+)", path.name)
     s, w = (season or int(m.group(1))), (week or int(m.group(2)))
     typer.echo(json.dumps(build_game_drives(s, w, path), indent=2))
+
+
+@app.command()
+def games_eval(first: int = 2018, last: int = 2024, allow_locked: bool = False, tag: str = "full"):
+    """Walk-forward evaluation of game-result models vs Elo and the Vegas closing line (development 2018-2023, validation 2024; 2025 is locked)."""
+    from nflml.backtest.games_eval import run
+
+    out = run(list(range(first, last + 1)), allow_locked=allow_locked, tag=tag, full=True)
+    for n, m in out["models"].items():
+        mm, d = m["metrics"], m["vs_vegas"]
+        typer.echo(f"{n:13s} logloss {mm['logloss']:.4f} brier {mm['brier']:.4f} acc {mm['accuracy']:.3f} margin CRPS {mm['margin_crps']:.3f} total CRPS {mm['total_crps']:.3f}"
+                   + (f"  | vs vegas logloss {d['logloss'][0]:+.4f} [{d['logloss'][1]:+.4f}, {d['logloss'][2]:+.4f}]" if d else ""))
 
 
 @app.command()
