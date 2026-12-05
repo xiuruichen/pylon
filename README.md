@@ -27,9 +27,9 @@ Redraft PPR. Backtest-only until the 2027 season. Free data only (`nflreadpy`).
 | FantasyPros ECR | 5.147 | 6.691 | 0.569 |
 | Layered simulator (E[points given active], tuned) | 5.107 | 6.772 | 0.521 |
 
-Paired week-clustered bootstrap, MAE difference (95% CI): sim - L0 = -0.078 [-0.150, -0.008] (significant); sim - Vegas-naive = -0.047 [-0.096, 0.001]; sim - ECR = -0.040 [-0.117, 0.033]. **The simulator beats rolling averages on point error and is statistically tied with Vegas-naive and consensus, but still ranks players worse than consensus (Spearman 0.521 vs 0.569).** It is the only rung that produces a full distribution: coverage 48.7% / 77.8% / 93.0% at nominal 50/80/95, CRPS 3.55.
+Paired week-clustered bootstrap, MAE difference (95% CI): sim - L0 = -0.078 [-0.154, -0.002] (significant); sim - Vegas-naive = -0.047 [-0.094, 0.003]; sim - ECR = -0.040 [-0.118, 0.034]. **The simulator beats rolling averages on point error and is statistically tied with Vegas-naive and consensus, but still ranks players worse than consensus (Spearman 0.521 vs 0.569).** It is the only rung that produces a full distribution: coverage 48.7% / 77.8% / 93.0% at nominal 50/80/95, CRPS 3.55.
 
-Priors (EWMA half-life 3, shrinkage strength 10) were tuned on 2019-2020 only with fit through 2018 (`nflml tune`); the gain was small (MAE 5.098 to 5.086 there), so priors are not the bottleneck.
+These numbers were produced at commit `ee565d2` with a clean working tree (the result file records the SHA and data hashes). Priors (EWMA half-life 3, shrinkage strength 10) were tuned on 2019-2020 only with fit through 2018 (`nflml tune`); the gain was small (MAE 5.098 to 5.086 there), so priors are not the bottleneck.
 
 ## Where the error lives (oracle ablations, validation 2021, n=3620, `nflml ablate`)
 Replace simulated stages with realized values and see how much error disappears (tuned defaults, 300 sims):
