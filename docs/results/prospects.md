@@ -27,6 +27,9 @@ worse (+2.08 [0.68, 3.75]).** Round-1 picks (n = 159) and each position individu
 stable across ridge strengths 2-2000 (M3 never beats M1 by more than noise). Interpretation: NFL teams already priced the combine
 into the pick, so the pick carries what the testing numbers do; extra regression coefficients mostly fit noise at this sample size.
 
+**Unmatched ids:** 86 of 1,701 drafted prospects through 2025 (5%) could not be joined to a weekly-stats player id and were scored as 0 points by construction. Excluding them (n = 1,169 test prospects) leaves the conclusion unchanged:
+RMSE 59.62 (capital) vs 60.45 (capital + athletic testing), +0.84 [-0.00, 1.70]. (Run at clean commit `98d497a`; the main numbers above are identical in that run.)
+
 **Limits:** one outcome (rookie-year points), linear models, 1,180 test prospects; interactions (e.g., speed only for small receivers)
 and later-career outcomes are untested; skipped drills were treated as informative flags and still did not help.
 

@@ -1,47 +1,50 @@
 # Morning hand-off
 
-Written during the overnight phase (2026-12-04 to 12-05, local). Everything below is committed; `git log --oneline` is the audit trail and `docs/overnight/LOG.md` has one line per task.
+Written at the end of the overnight phase (2026-12-04 to 12-05, local). Everything below is committed; `git log --oneline` is the audit trail and `docs/overnight/LOG.md` has one line per task.
 
 ## What you have now
-- **A forecasting engine that works end to end on live data**: `uv run nflml forecast --archive` simulates the next unplayed week, stacks it with calibrated consensus, applies a learned play probability and conformal bands, and writes the dashboard input. A hidden-data test proves the live path equals the backtest path (exact equality of every model input), and a replay harness runs the production path on dozens of past weeks as if they were the future.
-- **A prospective record already started**: Week 13 of 2026 was archived before kickoff for two model versions (v1 sha `ed601d21...`, v2 sha `6c0e6cc6...`), and `configs/preregistration_2026_w13_w18.json` freezes stacker-v2 (git tag `prereg-2026`) for weeks 13-18.
+- **A forecasting engine that works end to end on live data**: `uv run nflml forecast --archive` simulates the next unplayed week, stacks it with calibrated consensus, applies a learned play probability and conformal bands, and writes the dashboard input. A hidden-data test proves the live path equals the training-table path (exact equality of every model input), and a replay harness ran the production path on 26 past weeks as if they were the future.
+- **A prospective record already started**: Week 13 of 2026 was archived before kickoff for two model versions (v1 sha `ed601d21...`, v2 sha `6c0e6cc6...`), and `configs/preregistration_2026_w13_w18.json` (+ its addendum) freezes stacker-v2 for weeks 13-18.
 - **A new, honest research finding**: combine athleticism adds nothing to rookie-year prediction beyond draft slot (`docs/results/prospects.md`).
-- **Calibrated uncertainty**: stack + conformal bands cover 50.3 / 80.0 / 89.1 / 94.2% at nominal 50 / 80 / 90 / 95.
+- **Calibrated uncertainty**: stack + conformal bands cover 50.5 / 80.1 / 89.2 / 94.2% at nominal 50 / 80 / 90 / 95.
 - **A front door you can show**: README (top-down, calibrated claims, honest limits), `docs/REPORT.md` with generated figures, a v2 dashboard (published artifact, same link as before), CI workflow, and `docs/application/FACTS.md` (third person, includes an accurate AI-assistance statement for you to adapt).
 
-## Headline numbers (walk-forward, annual refit; details in docs/REPORT.md)
+## Headline numbers (walk-forward, annual refit, deterministic reruns; details in docs/REPORT.md and docs/results/)
 | claim | number |
 |---|---|
-| stack vs calibrated consensus, MAE, 2024-2026, n = 9,662 | 4.473 vs 4.734 (-0.262 [-0.288, -0.234]); Spearman 0.640 vs 0.638 |
+| stack vs calibrated consensus, MAE, 2024-2026, n = 9,662 | 4.472 vs 4.734 (-0.262 [-0.288, -0.233]); Spearman 0.641 vs 0.638 |
 | simulator vs consensus, locked pre-registered test 2022-2025 | -0.207 [-0.265, -0.148] (about half is a stale consensus curve; recalibrated: -0.120 [-0.170, -0.070]) |
-| conformal bands (nominal 50 / 80 / 90 / 95) | 50.3 / 80.0 / 89.1 / 94.2% |
+| mock-live replay, 2024 / 2025 weeks 5-18 | stack beats consensus -0.243 [-0.289, -0.185] and -0.282 [-0.316, -0.255]; wins all 26 scored weeks |
+| conformal bands (nominal 50 / 80 / 90 / 95) | 50.5 / 80.1 / 89.2 / 94.2% |
 | P(active) AUC | 0.912 (appearance rate 0.776) |
-| unconditional expected-points MAE | 3.448 vs 3.821 (-0.374 [-0.418, -0.332]) |
-| athleticism beyond draft capital | no (RMSE +0.79 [-0.08, 1.67]; late picks +2.08 [0.68, 3.75]) |
-| lineup win-rate edge | none demonstrated |
+| unconditional expected-points MAE | 3.448 vs 3.822 (-0.374 [-0.415, -0.332]) |
+| athleticism beyond draft capital | no (RMSE +0.79 [-0.08, 1.67]; late picks +2.08 [0.68, 3.75]; unchanged after dropping 86 unmatched prospects) |
+| start/sit accuracy, stack vs consensus | 0.7699 vs 0.7688 (CI includes zero); lineup win rate 0.504 vs 0.500 (CI includes zero): no edge demonstrated |
 
-## Things that went wrong or were skipped (read these)
-- **T1 table, first build was dirty**: it ran while files were being edited, so its manifest said `git_dirty: true`. It was rebuilt at clean commit `57df1e5` after the QB fix; active-eval and stacker-v2-eval were rerun at clean `e5fa288` and reproduce.
-- **`prospects` and `qb-diag` result files** were produced at a dirty tree (before the final commits); their numbers are deterministic and were re-checked in the tests and docs but not re-stamped. Rerun both at a clean HEAD if you want clean stamps (`uv run nflml prospects`, `uv run nflml qb-diag`).
-- **The advisor caught two train/serve skews** (injury override leaking into P(active); live consensus curve fit on different data); both fixed and covered by a test before pre-registering.
-- **`/loop` was never started**, so no wakeups ran; the work ran in one interactive session. The sandbox clock showed the core tasks taking about an hour, so extra time went to the replay harness and the extras below.
-- **Not done, on purpose**: tight ends (touches every table and result; do it as a fresh phase), season-long projections, draft assistant.
+## What went wrong during the night (read these; all are fixed or disclosed)
+1. **A `.gitignore` rule (`data/`) had hidden `src/nflml/data/` and `dashboard/data/` from git.** Six source files were never committed, so the frozen tag `prereg-2026` could not run on a fresh clone (the clean-clone check caught it). Repair: tag `prereg-2026-r1` = the original tag plus exactly those files; the rule is now `/data/`; a test fails if an ignored file hides in a tracked tree. The v1 forecast file was first committed in `90853f5` (before the games), not `aadc709` as an early README line claimed (corrected).
+2. **Monte Carlo draws were not fully deterministic** (an unordered array fed `rng.choice`), so regenerated forecasts differed from archived ones by noise. Fixed (sorted array, bit-reproducibility test) in tag `prereg-2026-r2`. Consequence you can see: the four stacker designs are so tied that the pre-declared selection rule flipped from the linear design to the LightGBM design by 0.0004 MAE between builds; the pre-registered linear design (A) remains production, and the docs say so.
+3. **Two train/serve skews in the live path** (injury override leaking into P(active); live consensus curve fit on different rows) were fixed before the freeze and are guarded by a test that asserts exact equality of every model input against the training table.
+4. **The pre-registered procedure named the wrong day** for the consensus scrape (scrapes are Fridays). Corrected in the addendum: forecast Friday evening after the scrape, before Sunday kickoffs. Thursday games get no consensus and are outside the record by design.
+5. **Independent checker findings** (stale numbers in docs, a missing pooled scorer, a replay stamp earlier than the information it used, stale file names): all addressed. The pooled scorer is `uv run nflml live-status`.
+6. **The regeneration job was reported "killed for low memory" but its script had in fact run to completion**; the rebuilt table's manifest shows `git_sha: unknown` because git could not be spawned at that moment. Content is deterministic; `bash scripts/regen_all.sh` at a clean tree restamps everything (about 5 minutes).
+7. **Skipped on purpose**: tight ends (touches every table and result; start it as a fresh phase), season-long projections, draft assistant.
 
-## What YOU must do (the live holdout needs it)
-The pre-registered holdout (weeks 13-18) only exists if forecasts are archived before kickoff. Sunday 2026-12-06 games are already covered for Week 13. Then, each week:
-1. **Wednesday or Thursday** (after the injury report and the weekly consensus scrape, before the first kickoff of the week):
+## What YOU must do (the live holdout only exists if forecasts are archived before kickoff)
+Week 13 (Sunday 2026-12-06) is already covered. For each later week:
+1. **Friday evening after the new FantasyPros scrape** (check `uv run python -c "import polars as pl; print(pl.read_parquet(r'%LOCALAPPDATA%\nflml\raw\ff_rankings.parquet')['scrape_date'].max())"` shows that Friday), before the first Sunday kickoff:
    - `uv run nflml ingest`
    - `uv run nflml walkforward --seasons 2026 --force`
-   - confirm a clean tree on the frozen code: `git status --short` must be empty and `git rev-parse prereg-2026` must be an ancestor of HEAD with no changes under `src/`
-   - `uv run nflml forecast --archive`, then `git add forecasts dashboard/data && git commit -m "Archive 2026 week <w> forecast"` before kickoff.
-2. **After the games** (give nflverse a day to update): `uv run nflml ingest`, `uv run nflml score-week --season 2026 --week <w>` (and for the earlier model, `--model stacker-v1`), commit `forecasts/live/scores/`.
-3. Dec 7-10 matters most: Week 14 has a Thursday game (Dec 10); archive before it or that game is excluded from the record.
-4. After week 18, run the pooled comparison described in the pre-registration and report it whatever it shows.
+   - use the frozen forecasting code: `git checkout prereg-2026-r2` (clean tree, no edits under `src/`), then `uv run nflml forecast --archive`; copy the new files in `forecasts/live/` back to your main branch and commit before kickoff.
+2. **After the games** (give nflverse a day): `uv run nflml ingest`, `uv run nflml score-week --season 2026 --week <w>` (earlier model: `--model stacker-v1`), then `uv run nflml live-status` for the pooled pre-registered comparison. Commit `forecasts/live/scores/`.
+3. Week 14's Thursday game (Dec 10) is excluded by design; archive the Sunday slate on Friday Dec 11.
+4. After week 18, run `live-status` and report the pooled result whatever it shows (the interval will be wide with six weeks).
 
 ## Decisions for you
 - **Next phase**: my recommendation is tight ends (completes the standard lineup), then feeding the learned play probability into the simulator's roster draws (teammate effects when a star is out), then rookies/new players on rosters via prospect priors, then season-long projections and a draft assistant for August 2027.
 - **Application writing**: `docs/application/FACTS.md` is facts only. The personal narrative, your role, and how to disclose AI assistance are yours to write; programs differ on disclosure.
-- **Repo visibility**: nothing has been pushed anywhere. If you publish the repo, keep `forecasts/live/` intact (the archive is only credible if its history is untouched) and consider pinning the `prereg-2026` tag.
+- **Repo visibility**: nothing has been pushed anywhere. If you publish the repo, keep `forecasts/live/` intact (the archive is only credible if its history is untouched) and keep tags `prereg-2026`, `prereg-2026-r1`, `prereg-2026-r2`.
+- **Memory**: the machine ran short of free memory during the night (several large apps open). The full regeneration needs a few GB free.
 
 ## Where to look
-README.md, docs/REPORT.md, docs/LAB_NOTEBOOK.md (full chronology incl. superseded numbers), docs/results/*.md, configs/preregistration*.json, forecasts/live/, the dashboard artifact (same URL as before), `docs/overnight/LOG.md`.
+README.md, docs/REPORT.md, docs/LAB_NOTEBOOK.md (full chronology incl. superseded numbers), docs/results/*.md, configs/preregistration_2026_w13_w18.json + `.addendum.md`, forecasts/live/, scripts/regen_all.sh, the dashboard artifact (same URL as before), `docs/overnight/LOG.md`.

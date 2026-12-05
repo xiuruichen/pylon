@@ -26,8 +26,8 @@ If behind schedule drop in this order: T10, prospect view in T7, T4, then shrink
 - [x] T6 Front door (1.5 h). README top-down; history to docs/LAB_NOTEBOOK.md; docs/REPORT.md with figures from `nflml figures`; CI workflow (lint + data-free unit tests); docs/application/FACTS.md (factual third person; the user writes any first-person text).
 - [x] T7 Dashboard v2 (1 h). Calibrated band, track-record tab, how-it-works tab, prospect/comps view if T2 done, week selector; Playwright check at 1500 px and 400 px; republish artifact.
 - [ ] T8 Verify (0.8 h). Clean-clone reproducibility pass; one Sonnet checker over the night's diff; advisor call; fix real findings only.
-- [ ] T9 Pre-register and finish (0.4 h). `configs/preregistration_2026_w14_18.json` (model frozen); `nflml score-week`; MORNING.md; set DONE.
-- [ ] T10 Live-season test harness (stretch, 1.5 h box). `nflml replay` (pseudo-live replay of past weeks with archive + score), `nflml live-status`, one replayed example week for the dashboard.
+- [x] T9 Pre-register and finish (0.4 h). `configs/preregistration_2026_w13_w18.json` (+ addendum; model frozen at tag prereg-2026, runnable as prereg-2026-r1, forecasts from prereg-2026-r2); `nflml score-week`, `nflml live-status`; MORNING.md.
+- [x] T10 Live-season test harness (stretch, 1.5 h box). `nflml replay` (pseudo-live replay of past weeks with archive + score), `nflml live-status`, one replayed example week for the dashboard.
 
 ## T5 pre-declaration (written before any stacker-v2 result exists)
 Table: rebuilt walk-forward table (annual refit, clean HEAD 57df1e5). Conditional point target: `ppr_actual` on rows with `played`. Designs, per position:

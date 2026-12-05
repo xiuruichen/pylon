@@ -17,17 +17,17 @@ week-clustered bootstrap 95% intervals. Full tables and caveats: [`docs/REPORT.m
 | question | answer |
 |---|---|
 | Does the simulator beat consensus on point error? | **Yes, modestly.** Locked pre-registered test 2022-2025 (n = 13,592): MAE 4.776 vs 4.983, -0.207 [-0.265, -0.148]. About half of that margin is a stale consensus-to-points curve; against a fairly recalibrated consensus it is -0.120 [-0.170, -0.070]. |
-| Does a learned stack do better? | **Yes.** 2024-2026 (n = 9,662): MAE **4.473** vs 4.734 for calibrated consensus (**-0.262 [-0.288, -0.234]**); rank correlation 0.640 vs 0.638 (it matches consensus at ranking). |
-| Are the intervals honest? | **Yes.** Stack + conformal bands cover 50.3 / 80.0 / 89.1 / 94.2% at nominal 50 / 80 / 90 / 95. The simulator's raw 90% interval covered only 69%. |
-| Can we predict who plays? | **Yes.** Learned P(active): AUC 0.912 vs 0.776 for appearance rate; unconditional expected-points error (0 when inactive) 3.45 vs 3.82 (-0.374 [-0.418, -0.332]). |
+| Does a learned stack do better? | **Yes.** 2024-2026 (n = 9,662): MAE **4.472** vs 4.734 for calibrated consensus (**-0.262 [-0.288, -0.233]**); rank correlation 0.641 vs 0.638 (it matches consensus at ranking). The four stacker designs I compared are statistically tied; the simplest (linear) is used. |
+| Are the intervals honest? | **Yes.** Stack + conformal bands cover 50.5 / 80.1 / 89.2 / 94.2% at nominal 50 / 80 / 90 / 95. The simulator's raw 90% interval covered only 69%. |
+| Can we predict who plays? | **Yes.** Learned P(active): AUC 0.912 vs 0.776 for appearance rate; unconditional expected-points error (0 when inactive) 3.45 vs 3.82 (-0.374 [-0.415, -0.332]). |
 | Does athleticism (combine, physicals) predict rookie production beyond draft slot? | **No.** Walk-forward over 18 draft classes (n = 1,180): adding testing slightly *hurts* (RMSE +0.79 [-0.08, 1.67]); for picks after #100 it hurts (+2.08 [0.68, 3.75]). Draft slot alone explains ~38% of rookie-year variance. |
-| Does the production pipeline reproduce the backtest when the future is hidden? | **Yes.** Mock-live replay of 28 weeks (2024-2025 weeks 5-18, ~6,000 player-games): stack beats consensus -0.247 [-0.292, -0.195] and -0.280 [-0.315, -0.251], winning every scored week; 90% bands cover 89.0% / 88.5% ([`docs/results/replay.md`](docs/results/replay.md)). |
-| Does any of this win fantasy lineups? | **Not demonstrably.** No forecaster, including a win-probability-optimized lineup, shows a measurable lineup win-rate edge over consensus (start/sit accuracy: stack 0.7585 vs 0.7571). |
+| Does the production pipeline reproduce the backtest when the future is hidden? | **Yes.** Mock-live replay of 2024-2025 weeks 5-18 (26 weeks with a scored consensus comparison, ~6,000 player-games): stack beats consensus -0.243 [-0.289, -0.185] and -0.282 [-0.316, -0.255], winning every one of the 26 scored weeks; 90% bands cover 89.0% / 87.8% ([`docs/results/replay.md`](docs/results/replay.md)). |
+| Does any of this win fantasy lineups? | **Not demonstrably.** No forecaster, including a win-probability-optimized lineup, shows a measurable lineup win-rate edge over consensus (start/sit accuracy: stack 0.7699 vs 0.7688; lineup win rate 0.504 vs 0.500, CI includes zero). |
 
 ![accuracy](docs/img/error_ladder.png)
 
 ## What is novel
-1. **Emergent teammate correlation.** QB, WR and RB outcomes are linked only through a simulated game script and the identity "QB passing = receivers' receiving". Without fitting a correlation, the simulator reproduces the sign and ordering of realized role-pair correlations (QB1-WR1 0.27 simulated vs 0.41 realized) and ties (variogram score) a Gaussian copula whose correlations were fitted on realized data.
+1. **Emergent teammate correlation.** QB, WR and RB outcomes are linked only through a simulated game script and the identity "QB passing = receivers' receiving". Without fitting a correlation, the simulator reproduces the sign and ordering of realized role-pair correlations (QB1-WR1 0.28 simulated vs 0.41 realized) and ties (variogram score) a Gaussian copula whose correlations were fitted on realized data.
 2. **An error decomposition of fantasy scoring.** Replacing simulated stages with realized values shows where error lives: team script ~0.4 MAE, usage (who gets the ball) ~1.5, efficiency ~1.1, touchdown/fumble luck ~2.1 ([ablation figure](docs/img/ablation.png)). Learned usage models could not beat a simple EWMA prior, so most of "usage" is noise, not missed skill.
 3. **Evaluation infrastructure treated as a first-class result.** Perturbation leakage tests, run-once locked test seasons, a pre-registered live holdout (`configs/`), an immutable forecast archive with SHA-256 (`forecasts/live/`), result files stamped with git SHA and data hashes, and an audit trail of defects found by independent review (a roster leak that had created a fake edge over consensus, a join that double-counted traded players, and two train/serve skews in the live path).
 4. **Honest negatives.** Athleticism adds nothing beyond draft capital; extra stacker features and a gradient-boosted stacker add nothing; the simulator's lineup win probability optimizer does not win. These are reported, not buried.
@@ -61,7 +61,8 @@ uv run nflml ingest                                   # core nflverse tables to 
 uv run nflml ingest --tables combine,draft_picks,players,player_stats_early   # prospect-model tables
 uv run nflml walkforward                              # annual-refit prediction table, 2020-2026
 uv run nflml stacker-v2-eval                          # stack, conformal bands, unconditional forecast
-uv run pytest                                         # 30+ tests: leakage, golden scoring, live-vs-backtest consistency
+uv run pytest                                         # 40+ tests: leakage, golden scoring, determinism, live-vs-backtest consistency
+bash scripts/regen_all.sh                             # regenerate every simulation-dependent result and the figures (~5 min, clean tree)
 ```
 Other commands: `backtest`, `backtest-sim`, `ablate`, `joint`, `decisions`, `prospects`, `active-eval`, `qb-diag`, `forecast`, `score-week`, `figures`, `build-dashboard` (`uv run nflml --help`).
 Data and run files live outside the repo (default `%LOCALAPPDATA%\nflml`; set `NFLML_DATA_DIR`).
@@ -69,9 +70,9 @@ Data and run files live outside the repo (default `%LOCALAPPDATA%\nflml`; set `N
 ## Limits, stated plainly
 - Validation seasons were seen during development; only the 2022-2025 locked test and the 2026 weeks 13-18 holdout are confirmatory, and the former is spent.
 - QB/RB/WR only (TE, kicker and defense are not modeled); redraft PPR only.
-- The learned stack leans on free FantasyPros consensus; the simulator alone ranks players worse than consensus (Spearman 0.610 vs 0.638).
+- The learned stack leans on free FantasyPros consensus; the simulator alone ranks players worse than consensus (Spearman 0.609 vs 0.638).
 - No lineup or draft decision edge has been demonstrated; point-error gains did not translate into lineup win rate.
-- QB intervals are slightly narrow (90% band covers 84.7% for QBs).
+- QB intervals are slightly narrow (90% band covers 84.5% for QBs).
 
 ## Repository map
 `src/nflml/` data ingest and schemas, point-in-time features and rosters, simulator (`models/sim/`), stackers and P(active) (`models/`), backtest and evaluation

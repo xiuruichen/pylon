@@ -10,9 +10,9 @@ free FantasyPros consensus; a learned play-probability model adds injury and rol
 baselines, with locked test seasons, a pre-registered live holdout, an immutable SHA-256 forecast archive and provenance stamps on every result.
 
 ## Key results (all with 95% bootstrap intervals; see docs/REPORT.md)
-- Stack vs calibrated FantasyPros consensus, played players with a consensus rank, walk-forward 2024-2026 (n = 9,662): MAE 4.473 vs 4.734, difference -0.262 [-0.288, -0.234]; rank correlation 0.640 vs 0.638.
+- Stack vs calibrated FantasyPros consensus, played players with a consensus rank, walk-forward 2024-2026 (n = 9,662): MAE 4.472 vs 4.734, difference -0.262 [-0.288, -0.233]; rank correlation 0.641 vs 0.638.
 - Locked, pre-registered test 2022-2025 (n = 13,592): simulator MAE 4.776 vs 4.983 for consensus (-0.207 [-0.265, -0.148]); about half of that margin is a stale consensus-to-points curve (against a recalibrated consensus: -0.120 [-0.170, -0.070]).
-- Interval calibration: coverage 50.3 / 80.0 / 89.1 / 94.2% at nominal 50 / 80 / 90 / 95 (the simulator's raw 90% interval covered 69%).
+- Interval calibration: coverage 50.5 / 80.1 / 89.2 / 94.2% at nominal 50 / 80 / 90 / 95 (the simulator's raw 90% interval covered 69%).
 - Play probability: AUC 0.912 vs 0.776 for appearance rate; unconditional expected-points MAE 3.448 vs 3.821.
 - Prospects (pre-specified hypothesis): combine athletic testing adds no predictive value for rookie-year production beyond draft slot (RMSE +0.79 [-0.08, 1.67]; picks after #100 +2.08 [0.68, 3.75]).
 - Negative results reported: no demonstrable lineup win-rate edge; learned usage model and extra stacker features did not help.

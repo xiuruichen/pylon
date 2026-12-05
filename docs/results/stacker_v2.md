@@ -1,53 +1,55 @@
 # Stacker v2, calibrated intervals and the P(active)-weighted forecast (T1, T4, T5)
 
-Reproduce: `uv run nflml walkforward` (annual-refit table, built at clean commit `57df1e5`), `uv run nflml active-eval`, `uv run nflml stacker-v2-eval`.
-All results here are exploratory (seasons 2020-2026 were seen) but strictly walk-forward: season s is predicted by models trained on seasons < s only,
-and the simulator itself is refit every year (`train_end = s - 1`).
+Reproduce: `uv run nflml walkforward --force` (annual-refit table), `uv run nflml active-eval`, `uv run nflml stacker-v2-eval`. Numbers are from clean, deterministic runs: the table and P(active)
+at commit `98d497a`, the stacker evaluation at `b0d96ba`. All results are exploratory (seasons 2020-2026 were seen) but strictly walk-forward: season s is predicted by models trained on seasons < s
+only, and the simulator itself is refit every year (`train_end = s - 1`).
 
 ## The rebuilt foundation
-The earlier stacker was trained on predictions from a simulator frozen at 2021 while the live forecast used a fresher one. The walk-forward table
-removes that mismatch: 48,367 rostered QB/RB/WR player-games (2020-2026), including players who did not play, with the simulator's mean, standard
-deviation and quantiles, play flag (offense snaps > 0 or a stat line), consensus, Vegas-naive and rolling-form features.
-The QB fixes (see `qb_bias.md`) cut the simulator's held-out QB bias from -1.02 to -0.68 points; simulator MAE on played rows moved from 4.624 to 4.609.
+The first stacker was trained on predictions from a simulator frozen at 2021 while the live forecast used a fresher one. The walk-forward table removes that mismatch: 48,367 rostered QB/RB/WR
+player-games (2020-2026), including players who did not play, with the simulator's mean, standard deviation and quantiles, play flag, consensus, Vegas-naive and rolling-form features. The QB fixes
+(`qb_bias.md`) cut the simulator's held-out QB bias from -1.02 to -0.67 points; simulator MAE on played rows moved from 4.624 to 4.607.
+Simulation draws are now bit-reproducible (an earlier unordered array made reruns differ by Monte Carlo noise; see `configs/preregistration_2026_w13_w18.addendum.md`).
 
-## Designs were declared before results
-In `docs/overnight/PLAN.md`: A) linear [sim, calibrated consensus, consensus rank, rolling form] (stacker v1); B) A + simulator sd; C) LightGBM on
-nine features; D) B + Vegas-naive. Rule: lowest mean MAE on held-out 2024-2025; 2026 confirms. Mean 2024-2025 MAE: **A 4.4421**, B 4.4448, C 4.4443, D 4.4446.
-The four designs are indistinguishable, so the rule keeps the simplest (A). Honest reading: extra features and a gradient-boosted model do not help;
-the information is in the simulator, the consensus and recent form.
+## Designs were declared before results, and they are tied
+In `docs/overnight/PLAN.md`: A) linear [sim, calibrated consensus, consensus rank, rolling form]; B) A + simulator sd; C) LightGBM on nine features; D) B + Vegas-naive. Rule: lowest mean MAE on
+held-out 2024-2025, 2026 confirms. Mean 2024-2025 MAE: **A 4.4428**, B 4.4453, **C 4.4424**, D 4.4442. The four designs are indistinguishable (0.003 apart), and the rule's pick flips with Monte Carlo
+noise: the first build picked A, this deterministic build picks C by 0.0004. The production design is the pre-registered **A**, the simplest. Honest reading: extra features and a gradient-boosted model
+do not help; the information is in the simulator, the consensus and recent form.
 
-## Point accuracy (played players with a consensus rank, 2024-2026, n = 9,662)
+## Point accuracy (production design A; played players with a consensus rank, 2024-2026, n = 9,662)
 | forecast | MAE | RMSE | Spearman |
 |---|---|---|---|
 | rolling EWMA | 4.684 | 6.421 | 0.592 |
 | Vegas-naive | 4.745 | 6.374 | 0.599 |
 | calibrated consensus (walk-forward curve) | 4.734 | 6.306 | 0.638 |
-| simulator | 4.637 | 6.364 | 0.610 |
-| 50/50 simulator + consensus | 4.610 | 6.214 | 0.634 |
-| **stacker (design A)** | **4.473** | **6.149** | **0.640** |
+| simulator | 4.636 | 6.363 | 0.609 |
+| 50/50 simulator + consensus | 4.609 | 6.213 | 0.634 |
+| **stacker (design A)** | **4.472** | **6.149** | **0.641** |
 
-MAE differences (95% CI, week-clustered bootstrap): stacker vs calibrated consensus **-0.262 [-0.288, -0.234]**; vs 50/50 blend -0.138 [-0.160, -0.116];
-vs simulator -0.165 [-0.211, -0.120]. 2026 alone: stacker 4.477 vs consensus 4.733 vs simulator 4.640. The stacker ranks players at least as well as consensus.
+MAE differences (95% CI, week-clustered bootstrap): stacker vs calibrated consensus **-0.262 [-0.288, -0.233]**; vs 50/50 blend -0.137 [-0.159, -0.114]; vs simulator -0.164 [-0.209, -0.119].
+2026 alone: stacker 4.477 vs consensus 4.733 vs simulator 4.643. The stacker ranks players at least as well as consensus.
 
-## Calibrated intervals (conformal-style, residuals from earlier held-out seasons only; 2024-2026, n = 12,374)
+## Calibrated intervals (residual quantiles from earlier held-out seasons only; 2024-2026, n = 12,374)
 | band | 50% coverage | 80% | 90% | 95% | mean width (50% / 90%) | interval score (90%) |
 |---|---|---|---|---|---|---|
-| raw simulator quantiles | 39.8% | n/a | 69.4% | n/a | 7.0 / 17.3 | 24.1 |
-| **stack + conformal residual bands** | **50.3%** | **80.0%** | **89.1%** | **94.2%** | 6.3 / 17.3 | **23.7** |
+| raw simulator quantiles | 39.8% | n/a | 69.4% | n/a | 7.0 / 17.3 | 24.2 |
+| **stack + conformal residual bands** | **50.5%** | **80.1%** | **89.2%** | **94.2%** | 6.4 / 17.4 | **23.6** |
 
-The raw simulator band is badly overconfident (its nominal 90% interval covers 69%); the conformal bands hit nominal at every level with narrower 50% and
-equal 90% width. 90% coverage by position: RB 89.8%, WR 89.7%, QB 84.7% (QB bands are a little tight).
+The raw simulator band is badly overconfident (its nominal 90% interval covers 69%); the conformal bands hit nominal at every level. 90% coverage by position: RB 89.7%, WR 90.0%, QB 84.5% (QB bands are a little tight).
 
-## Unconditional expected points (0 when inactive; what start/sit decisions face; 2022-2026, n = 34,009 rostered players)
+## Unconditional expected points (0 when inactive; 2022-2026, n = 34,009 rostered players)
 | forecast | MAE | RMSE | Spearman |
 |---|---|---|---|
-| stacker v1 x appearance rate | 3.821 | 5.818 | 0.658 |
-| **stacker x learned P(active)** | **3.448** | **5.371** | **0.734** |
+| stacker x appearance rate | 3.822 | 5.819 | 0.658 |
+| **stacker x learned P(active)** | **3.448** | **5.372** | **0.734** |
 | oracle (knows who plays) | 2.838 | 4.894 | 0.855 |
 
-Difference -0.374 [-0.418, -0.332]. The learned play probability (see `p_active.md`) recovers about 38% of the gap between the old appearance-rate
-forecast and the oracle.
+Difference -0.374 [-0.415, -0.332]. The learned play probability (`p_active.md`) recovers about 38% of the gap between the appearance-rate forecast and the oracle.
+
+## Decisions for this stacker (2024-2026; 504 team-weeks of 12-team leagues, lineups vs calibrated-consensus lineups)
+Start/sit accuracy (same-position pairs): stacker **0.7699** vs calibrated consensus **0.7688** (+0.0011, CI [-0.0002, 0.0024]); simulator alone 0.7569 (-0.0119 [-0.0159, -0.0081]); 50/50 blend 0.7676 (-0.0012 [-0.0037, 0.0011]).
+Lineup points: stacker 81.61 vs consensus 81.37 (+0.24, CI [-0.10, 0.59]); win rate 0.504 vs 0.500 (+0.004, CI [-0.004, 0.014]). **No demonstrable lineup edge**; head-to-head outcomes are dominated by luck at this sample size.
 
 ## Limits
-Linear stack weights are fit on a few seasons; QB intervals are slightly narrow; the 2026 season is partial; all of this is post-hoc relative to the
-locked test, so the confirmatory check is the pre-registered 2026 weeks 14-18 holdout (see `configs/preregistration_2026_w14_18.json`).
+Linear stack weights are fit on a few seasons; QB intervals are slightly narrow; the 2026 season is partial; all of this is post-hoc relative to the locked test, so the confirmatory check is the pre-registered 2026 weeks 13-18
+holdout (`configs/preregistration_2026_w13_w18.json` and its addendum).
