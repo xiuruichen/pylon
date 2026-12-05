@@ -66,6 +66,8 @@ uv run nflml stacker-v2-eval                          # stack, conformal bands, 
 uv run pytest                                         # 40+ tests: leakage, golden scoring, determinism, live-vs-backtest consistency
 bash scripts/regen_all.sh                             # regenerate every simulation-dependent result and the figures (~5 min, clean tree)
 ```
+**Game-result models.** `uv run nflml games-eval` (walk-forward, development 2018-2023, validation 2024, locked 2025 scored once) compares Elo and Model B (ridge and LightGBM on play-by-play team features, market-free and market-augmented) with the Vegas closing line: football features beat Elo but stay about 0.02 log loss behind Vegas, and adding the line never beats the line alone (`docs/results/games.md`). The live, pre-registered record (tag `prereg-games-2026`) is archived in `forecasts/games/` by `bash scripts/weekly_games.sh`; score it with `nflml score-games` and `nflml games-status`.
+
 **Drive simulator (dashboard "Field" tab).** `uv run nflml pbp` (play-by-play, kept outside the raw manifest), `uv run nflml drive-eval --season 2025` (held-out validation against real drives), `uv run nflml drives` (simulate drives for the newest live forecast; the dashboard replays one and shows the outcome distribution). Model, validation and its known misses (the untuned model scores about 11% low in 2024-25; plays, yards and third-down conversion match): `docs/results/drive_sim.md`.
 
 Other commands: `backtest`, `backtest-sim`, `ablate`, `joint`, `decisions`, `prospects`, `active-eval`, `qb-diag`, `forecast`, `score-week`, `figures`, `build-dashboard` (`uv run nflml --help`).

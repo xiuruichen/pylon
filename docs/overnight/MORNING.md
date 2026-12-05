@@ -37,7 +37,9 @@ Week 13 (Sunday 2026-12-06) is already covered. For each later week:
    - (the 2026 walk-forward rebuild now runs INSIDE `weekly_forecast.sh`, with the frozen code; do not run it from master)
    - `bash scripts/weekly_forecast.sh --dry-run` first if you like (forecasts into a scratch folder, archives nothing; it prints the latest consensus scrape date, which should be that Friday), then `bash scripts/weekly_forecast.sh`: it builds the `prereg-2026-r2` worktree, forecasts the next unplayed week, archives it with its SHA-256 into `forecasts/live/`, verifies `SHA256SUMS`, and commits. The dry run was already tested on this machine.
    - Then, for the dashboard (not part of the pre-registered record): `uv run nflml drives` (about 7 minutes; simulates drives for the newest live forecast) and `uv run nflml build-dashboard`. The dashboard opens on the Bengals' game that week (`MY` in `dashboard/index.html`; change the team code there).
-2. **After the games** (give nflverse a day): `uv run nflml ingest`, `uv run nflml score-week --season 2026 --week <w>` (earlier model: `--model stacker-v1`), then `uv run nflml live-status` for the pooled pre-registered comparison. Commit `forecasts/live/scores/`.
+   - **Game-result forecasts** (win probability, margin, total; frozen at tag `prereg-games-2026`): `bash scripts/weekly_games.sh` (add `--no-refresh` to skip the 4-minute play-by-play refresh, `--dry-run` to test). Week 13 was archived on Sat 2026-12-05 (sha256 `1b4d0628...`).
+2. **After the games**
+   - Game forecasts: `uv run nflml score-games --season 2026 --week <w>` then `uv run nflml games-status` (pooled log loss and CRPS against Vegas); commit `forecasts/games/scores/`. (give nflverse a day): `uv run nflml ingest`, `uv run nflml score-week --season 2026 --week <w>` (earlier model: `--model stacker-v1`), then `uv run nflml live-status` for the pooled pre-registered comparison. Commit `forecasts/live/scores/`.
 3. Week 14's Thursday game (Dec 10) is excluded by design; archive the Sunday slate on Friday Dec 11.
 4. After week 18, run `live-status` and report the pooled result whatever it shows (the interval will be wide with six weeks).
 
