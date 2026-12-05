@@ -10,7 +10,7 @@ margin = spread, total = total line); Model B, ridge or regularised LightGBM on 
 pace, points; quarterback form; rest, weather, division; Elo difference), **market-free**, and a **market-augmented** variant that also sees the Vegas line, total and implied probability.
 Choices made on development seasons only: team-form half-life 6 games and ridge strength 1000 (a 5x5 grid; the spread across the grid was 0.635 to 0.644 log loss).
 
-## Development, 2018-2023 (1,606 games; exploratory model selection)
+## Development, 2018-2023 (1,583 games; exploratory model selection)
 | model | log loss | Brier | accuracy | margin CRPS | total CRPS | log loss vs Vegas (95% CI) |
 |---|---|---|---|---|---|---|
 | Vegas | 0.6129 | 0.2113 | 65.6% | 7.180 | 7.421 | reference |
@@ -21,7 +21,7 @@ Choices made on development seasons only: team-form half-life 6 games and ridge 
 | Model B LightGBM + market | 0.6172 | 0.2131 | 64.9% | 7.243 | 7.533 | +0.0044 (-0.0023, +0.0109) |
 | constant home edge | 0.6909 | 0.2478 | 53.9% | 8.011 | 7.902 | +0.0780 |
 
-## Validation, 2024 (one season, 269 games; not used for any choice)
+## Validation, 2024 (one season, 272 games; not used for any choice)
 Vegas 0.5875; Elo 0.6128 (+0.0253, CI -0.0003 to +0.0516); ridge market-free 0.6072 (+0.0197, CI -0.0036 to +0.0421); LightGBM market-free 0.6084 (+0.0209);
 ridge + market 0.5910 (+0.0035, CI -0.0103 to +0.0167); LightGBM + market 0.5974 (+0.0099). One season is noisy; the ordering matches development.
 

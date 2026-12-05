@@ -100,7 +100,36 @@ canvas.dots{width:100%;height:170px;display:block}
 .orow span:last-child{text-align:right}
 .pv{display:grid;grid-template-columns:98px 1fr;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line);font-family:var(--mono);font-size:10.5px;line-height:1.45;color:var(--mut)}
 .pv b{font-size:9.5px;letter-spacing:.08em}
-.clean #v-field .tools,.clean #fticker{display:none}
+.clean #v-field .tools,.clean #fticker,.clean #v-forecast .tools,.clean #v-forecast>section:first-child,.clean #detail .note{display:none}
+.clean #v-forecast{grid-template-columns:minmax(0,1fr) 380px}
+.clean #v-field{grid-template-columns:minmax(0,1fr)}
+.clean #v-field>section:last-child{display:none}
+/* games tab */
+#v-games{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;padding:16px;align-content:start}
+#v-games .card{padding:16px}
+.grow{display:grid;grid-template-columns:.8fr 1fr 1fr 1fr 1.2fr 1.1fr;gap:10px;align-items:center;padding:7px 10px;border-radius:10px;font-family:var(--mono);font-size:11px;white-space:nowrap}
+.grow.mine{background:#15151f;box-shadow:inset 0 0 0 1px var(--line2)}
+.ghd{color:var(--dim);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.gp{display:flex;align-items:center;gap:6px}.gp b{width:22px;text-align:right;font-weight:500}
+.gb{flex:1;height:6px;border-radius:99px;background:#1b1b23;overflow:hidden}.gb i{display:block;height:100%;border-radius:99px}
+.gm{color:var(--mut)}.gm b{color:var(--ink);font-weight:500}
+.gtitle{margin:14px 0 6px;font-family:var(--mono);font-size:11px;color:var(--ink)}.gtitle span{color:var(--dim)}
+.erow{display:grid;grid-template-columns:140px 1fr 50px 52px;gap:10px;align-items:center;padding:4px 0;font-family:var(--mono);font-size:11px;color:var(--mut)}
+.eb{height:8px;border-radius:99px;background:#1b1b23;overflow:hidden}.eb i{display:block;height:100%;border-radius:99px}
+.erow b{color:var(--ink);font-weight:500}.erow em{font-style:normal;color:var(--dim)}
+/* rounded corners everywhere */
+.card{border-radius:16px}
+select,input[type=search]{border-radius:10px}
+.game{margin:6px 8px;border:1px solid var(--line);border-radius:14px}
+#ftip{border-radius:12px}
+#v-field>section:first-child{padding:10px;gap:10px}
+#fsb,#fdr{border:1px solid var(--line);border-radius:16px}
+.fwrap{border:1px solid var(--line);border-radius:16px}
+#fc{border-radius:16px}
+.frow{border-radius:12px;margin:2px 8px}
+.prow{border-radius:10px;margin:2px 8px}
+.orow{border-radius:8px}
+.tag,.pos{border-radius:6px}
 #fplays{position:relative;max-height:280px;overflow:auto}
 .prow{display:flex;flex-direction:column;padding:7px 14px;border-bottom:1px solid var(--line);cursor:pointer;font-family:var(--mono);font-size:11px;transition:background .15s,opacity .15s}
 .prow:hover{background:#13131a}.prow.on{background:#15151f;box-shadow:inset 2px 0 0 var(--purple)}.prow.done{opacity:.55}
@@ -140,7 +169,7 @@ canvas.dots{width:100%;height:170px;display:block}
   <div class="prov" id="prov"></div>
 </header>
 <nav id="nav">
-  <button data-v="forecast" class="on">Forecast</button><button data-v="field">Field</button><button data-v="prospects">Prospects</button>
+  <button data-v="forecast" class="on">Forecast</button><button data-v="games">Games</button><button data-v="field">Field</button><button data-v="prospects">Prospects</button>
   <button data-v="record">Track record</button><button data-v="how">How it works</button>
 </nav>
 <div class="view on" id="v-forecast">
@@ -161,6 +190,7 @@ canvas.dots{width:100%;height:170px;display:block}
     <div class="scroll"><div id="detail" class="detail"></div></div>
   </section>
 </div>
+<div class="view" id="v-games"><div class="card" id="g-table"></div><div class="card" id="g-eval"></div></div>
 <div class="view" id="v-field">
   <section>
     <div class="tools"><select id="fgame" aria-label="game"></select><button class="pill on" data-fs="away"></button><button class="pill" data-fs="home"></button><span class="sp"></span>
@@ -205,7 +235,7 @@ async function load(){
   $('#wk').innerHTML=ALL.forecasts.map((f,i)=>`<option value="${i}">${f.season} · week ${f.week} · ${f.model_version||'stacker-v1'}${f.replay?' · REPLAY (mock-live)':''}</option>`).join('');
   $('#wk').value=state.fi; $('#wk').onchange=e=>{state.fi=+e.target.value;setForecast()};
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
-  setForecast(); initProspects(); renderRecord(); renderHow();
+  setForecast(); initProspects(); renderRecord(); renderHow(); renderGames();
 }
 function showView(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
@@ -731,6 +761,25 @@ function renderProspect(){
    <div class="card"><h4>Closest earlier prospects</h4>${(p.comps||[]).map(k=>`<div class="comp"><b>${k.name}</b><span>${k.cls} · #${k.pick} · ${k.y1==null?'–':k.y1.toFixed(0)} / ${k.y2==null?'–':k.y2.toFixed(0)}</span></div>`).join('')||'<div class="note">no earlier classes</div>'}
    <div class="note" style="margin-top:8px">columns: rookie-year / second-year points. Similarity uses draft slot, age, size and athletic testing (position-specific).</div></div>
    <div class="note">Backtest finding (18 draft classes, walk-forward): athletic testing adds no predictive value for rookie production beyond draft slot; draft capital explains about 38% of the variance.</div>`;
+}
+/* ---------------- games: model vs the Vegas line ---------------- */
+const GNAME={vegas:['Vegas line','#ffc857'],ridge_market:['ridge + line','#8b7bff'],gbm_market:['GBM + line','#8b7bff'],gbm_free:['GBM, football only','#2ee6c2'],ridge_free:['ridge, football only','#2ee6c2'],elo:['Elo','#8b8b98'],home_edge:['home edge only','#5a5a66']};
+function renderGames(){
+  const G=ALL.games;if(!G){$('#g-table').innerHTML='<div class="empty">no game forecast in this build</div>';return}
+  const f=G.forecast,gs=[...f.games].sort((a,b)=>(+(b.home===MY||b.away===MY))-(+(a.home===MY||a.away===MY)));
+  const bar=(p,col)=>`<span class="gb"><i style="width:${(p*100).toFixed(0)}%;background:${col}"></i></span><b>${Math.round(p*100)}</b>`;
+  const sgn=v=>(v>=0?'+':'')+v.toFixed(1);
+  $('#g-table').innerHTML=`<h4>Week ${f.week} · home win probability, model vs Vegas</h4>
+    <div class="grow ghd"><span>game</span><span>Vegas</span><span>model</span><span>Elo</span><span>margin (home)</span><span>total</span></div>`+
+    gs.map(g=>{const m=g.models,mine=g.home===MY||g.away===MY;
+      return `<div class="grow${mine?' mine':''}"><span>${mine?'★ ':''}${g.away} @ ${g.home}</span><span class="gp">${bar(m.vegas.p_home,'#ffc857')}</span><span class="gp">${bar(m.ridge_free.p_home,'#2ee6c2')}</span><span class="gp">${bar(m.elo.p_home,'#8b8b98')}</span>
+      <span class="gm"><b>${sgn(m.vegas.mu_margin)}</b> / ${sgn(m.ridge_free.mu_margin)}</span><span class="gm"><b>${g.total_line}</b> / ${m.ridge_free.mu_total.toFixed(1)}</span></div>`}).join('')+
+    `<div class="note" style="margin-top:10px">model = ridge on play-by-play features, football only (no betting line). Archived ${f.generated_at.slice(0,16).replace('T',' ')} UTC, before kickoff · sha256 ${G.sha256.slice(0,10)}...</div>`;
+  const rows=(e,title)=>{if(!e)return '';const names=['vegas','ridge_market','gbm_market','gbm_free','ridge_free','elo','home_edge'].filter(n=>e.models[n]);
+    const lo=.6,hi=.7;return `<div class="gtitle">${title} <span>${e.n_games.toLocaleString()} games</span></div>`+names.map(n=>{const m=e.models[n],d=m.vs_vegas;
+      return `<div class="erow"><span>${GNAME[n][0]}</span><span class="eb"><i style="width:${Math.max(2,(m.logloss-lo)/(hi-lo)*100).toFixed(0)}%;background:${GNAME[n][1]}"></i></span><b>${m.logloss.toFixed(3)}</b><em>${d?(d[0]>=0?'+':'')+d[0].toFixed(3):''}</em></div>`}).join('')};
+  $('#g-eval').innerHTML=`<h4>Walk-forward log loss (lower is better)</h4>${rows(G.eval.dev,'Development 2018-'+(G.eval.dev?G.eval.dev.seasons.at(-1):''))}${rows(G.eval.locked,'Locked 2025, scored once')}
+    <div class="note" style="margin-top:10px">Football features beat Elo but trail the Vegas line; adding the line to them ties it and never beats it. Every number is walk-forward and leakage-tested.</div>`;
 }
 /* ---------------- record / how ---------------- */
 function renderRecord(){

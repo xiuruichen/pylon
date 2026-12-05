@@ -2,6 +2,7 @@
 
 The payload embeds every forecast in dashboard/data, the prospect comps, and a compact track record read from the saved result files.
 """
+import hashlib
 import json
 import re
 
@@ -69,6 +70,24 @@ def track_record() -> dict | None:
     }
 
 
+def games_view() -> dict | None:
+    """Newest archived game forecast plus the walk-forward scoreboard (development and the once-scored locked season) of the game-result models."""
+    files = sorted((ROOT / "forecasts" / "games").glob("games_*.json"))
+    if not files:
+        return None
+    fc = json.loads(files[-1].read_text(encoding="utf-8"))
+    ev = {}
+    for key, pattern in (("dev", "games_eval_dev_2*.json"), ("locked", "games_eval_LOCKED_2025_2*.json")):
+        try:
+            r = _latest(pattern)
+        except (IndexError, FileNotFoundError):
+            continue
+        ev[key] = {"seasons": r["seasons"], "n_games": r["n_games"],
+                   "models": {n: {"logloss": m["metrics"]["logloss"], "margin_crps": m["metrics"]["margin_crps"],
+                                  "vs_vegas": m["vs_vegas"].get("logloss")} for n, m in r["models"].items()}}
+    return {"forecast": fc, "eval": ev, "sha256": hashlib.sha256(files[-1].read_bytes()).hexdigest()}
+
+
 def payload() -> dict:
     data = ROOT / "dashboard" / "data"
     forecasts = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(data.glob("forecast_*.json"))]
@@ -79,7 +98,7 @@ def payload() -> dict:
         d = json.loads(p.read_text(encoding="utf-8"))
         drives[f"{d['season']}-{d['week']}-{d.get('model_version') or 'stacker-v1'}"] = d
     return {"forecasts": forecasts, "prospects": json.loads(pro.read_text(encoding="utf-8")) if pro.exists() else [], "record": track_record(),
-            "drives": drives}
+            "drives": drives, "games": games_view()}
 
 
 def build() -> str:

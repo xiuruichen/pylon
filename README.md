@@ -3,7 +3,7 @@
 <p align="center">Calibrated, pre-registered NFL forecasting.<br>
 Monte Carlo simulation, LightGBM and ridge stacking, conformal intervals, benchmarked against the Vegas line.</p>
 
-<p align="center"><img src="docs/img/snapshot.gif" alt="Pylon dashboard: projected score, win probability, expected drive points, formation" width="88%"></p>
+<p align="center"><img src="docs/img/snapshot.gif" alt="Pylon dashboard: player forecasts with conformal ranges and simulated distributions, game models vs Vegas, and a simulated drive" width="88%"></p>
 
 ## What it does
 - **Games.** Elo and ridge/LightGBM on play-by-play team features, scored against the Vegas closing line ([results](docs/results/games.md)).
