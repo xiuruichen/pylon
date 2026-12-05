@@ -52,7 +52,7 @@ def track_record() -> dict | None:
                        "diff": s["mae_diff_ci95"]["stack_minus_consensus"], "cov90": s["coverage_90"],
                        "uncond_stack": s["unconditional_mae"]["stack_x_p_active"], "uncond_consensus": s["unconditional_mae"]["consensus_x_appearance_rate"],
                        "weeks_won": sum(1 for w in s["per_week"] if "conditional_mae" in w and w["conditional_mae"]["stack_cond"] < w["conditional_mae"]["ecr_cond"]),
-                       "weeks_scored": s["weeks_scored"]})
+                       "weeks_scored": sum(1 for w in s["per_week"] if "conditional_mae" in w)})
     return {
         "replay": replay,
         "ladder": [{"name": NAMES[k], **{m: lb[k][m] for m in ("mae", "rmse", "spearman")}} for k in NAMES],
