@@ -206,6 +206,22 @@ def figures():
 
 
 @app.command()
+def replay(
+    season: int = 2025,
+    weeks: str = typer.Option("5-18", help="Week range like 5-18 or a single week"),
+    n_sims: int = 500,
+    demo_week: int = typer.Option(0, help="Copy this replayed week into dashboard/data as a labelled demo"),
+):
+    """Mock-live replay: run the production forecast on past weeks with the future hidden, archive, and score."""
+    from nflml.replay import run_replay
+
+    a, _, b = weeks.partition("-")
+    wk = list(range(int(a), int(b or a) + 1))
+    out = run_replay(season, wk, n_sims, demo_week or None)
+    typer.echo(json.dumps({k: v for k, v in out.items() if k != "per_week"}, indent=2, default=float))
+
+
+@app.command()
 def audit_ecr():
     """Report FantasyPros ECR coverage and point-in-time guarantees."""
     from nflml.data.ecr_audit import audit

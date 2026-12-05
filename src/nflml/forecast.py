@@ -104,13 +104,9 @@ def live_frame(season: int, week: int, n_sims: int = 1000, train: pl.DataFrame |
     return m.join(names, on="player_id", how="left").sort("_i"), meta
 
 
-def forecast_week(n_sims: int = 1000, season: int | None = None, week: int | None = None, out_dir=None,
-                  archive: bool = False, allow_blend: bool = False, archive_dir=ARCHIVE) -> dict:
-    season, week = (season, week) if season and week else next_week()
-    assert_not_archived(season, week, archive_dir)
-    stack_source = require_stacker_inputs(FINAL, allow_blend)
+def forecast_core(season: int, week: int, n_sims: int, train: pl.DataFrame | None, resid: pl.DataFrame | None, stack_source: str) -> dict:
+    """The whole forecast as a dict, with the training rows and residual pool passed in (so a replay can restrict both to the past)."""
     trained = stack_source == MODEL_VERSION
-    train = pl.read_parquet(FINAL) if trained else None
     status = injury_status(season, week)
     m, meta = live_frame(season, week, n_sims, train)
     S = meta.samples
@@ -118,7 +114,7 @@ def forecast_week(n_sims: int = 1000, season: int | None = None, week: int | Non
     if trained:
         stack = StackerV2(DESIGN).fit(train).predict(m)
         p_model = ActiveModel().fit(add_features(train.filter(pl.col("sim").is_not_null()))).predict(add_features(m))
-        rq = residual_quantiles(pl.read_parquet(RESIDUALS)) if RESIDUALS.exists() else None
+        rq = residual_quantiles(resid) if resid is not None and resid.height else None
         m = apply_bands(m, stack, rq) if rq else m.with_columns(pl.Series("stack_pred", stack))
     else:
         stack = np.where(m["ecr_wf"].is_null().to_numpy(), m["sim"].to_numpy(), (m["sim"].to_numpy() + m["ecr_wf"].fill_null(0).to_numpy()) / 2)
@@ -155,6 +151,18 @@ def forecast_week(n_sims: int = 1000, season: int | None = None, week: int | Non
            "notes": ["Points are PPR. 'stack' = per-position stack of simulator, calibrated consensus, consensus rank and rolling form (walk-forward MAE 4.47 vs 4.73 for calibrated consensus, 2024-2026, exploratory). 'band' = conformal intervals from earlier held-out residuals (coverage 50/80/90/95 -> 50.3/80.0/89.1/94.2%).",
                      "p_active is a learned probability (injury report, practice, role, consensus rank; AUC 0.91 walk-forward). 'expected' = stack x p_active. 'status' is the raw injury designation, shown for reference.",
                      "QB/RB/WR only. Forecasts condition on pre-game information only."]}
+    return out
+
+
+def forecast_week(n_sims: int = 1000, season: int | None = None, week: int | None = None, out_dir=None,
+                  archive: bool = False, allow_blend: bool = False, archive_dir=ARCHIVE) -> dict:
+    season, week = (season, week) if season and week else next_week()
+    assert_not_archived(season, week, archive_dir)
+    stack_source = require_stacker_inputs(FINAL, allow_blend)
+    trained = stack_source == MODEL_VERSION
+    train = pl.read_parquet(FINAL) if trained else None
+    resid = pl.read_parquet(RESIDUALS) if trained and RESIDUALS.exists() else None
+    out = forecast_core(season, week, n_sims, train, resid, stack_source)
     d = out_dir or ROOT / "dashboard" / "data"
     d.mkdir(parents=True, exist_ok=True)
     path = d / forecast_filename(season, week)
