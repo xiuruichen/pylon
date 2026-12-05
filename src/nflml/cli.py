@@ -6,11 +6,11 @@ app = typer.Typer(no_args_is_help=True)
 
 
 @app.command()
-def ingest():
-    """Pull nflverse core tables to raw parquet."""
+def ingest(tables: str = typer.Option("", help="Comma-separated table names (default: the core tables)")):
+    """Pull nflverse tables to raw parquet (core tables by default; extras such as combine, draft_picks, players)."""
     from nflml.data.ingest import ingest as run
 
-    typer.echo(json.dumps(run(), indent=2))
+    typer.echo(json.dumps(run(tables=[t for t in tables.split(",") if t] or None), indent=2))
 
 
 @app.command()
@@ -150,6 +150,14 @@ def walkforward(n_sims: int = 1000, force: bool = typer.Option(False, help="Rebu
     from nflml.backtest.walkforward import build_walkforward
 
     typer.echo(json.dumps(build_walkforward(n_sims=n_sims, force=force), indent=2, default=float))
+
+
+@app.command()
+def prospects():
+    """Prospect model: does athleticism add value beyond draft capital? Walk-forward by draft class; writes comps."""
+    from nflml.backtest.prospect_eval import run_prospect_eval
+
+    typer.echo(json.dumps(run_prospect_eval(), indent=2, default=float))
 
 
 @app.command()
