@@ -17,10 +17,13 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="NFLML_")
 
     data_dir: Path = _default_data_dir()
+    # Optional: read raw tables from another folder, so an experiment can use its own derived-output folder (data_dir)
+    # without copying raw data (set NFLML_DATA_DIR and NFLML_RAW_DIR together; the frozen v2 path never sets either).
+    raw_dir_override: Path | None = None
 
     @property
     def raw_dir(self) -> Path:
-        return self.data_dir / "raw"
+        return self.raw_dir_override or self.data_dir / "raw"
 
 
 settings = Settings()

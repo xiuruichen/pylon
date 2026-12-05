@@ -34,7 +34,7 @@ Written at the end of the overnight phase (2026-12-04 to 12-05, local). Everythi
 Week 13 (Sunday 2026-12-06) is already covered. For each later week:
 1. **Friday evening after the new FantasyPros scrape**, before the first Sunday kickoff (never switch branches in your main folder; the script uses a throwaway worktree of the frozen tag):
    - `uv run nflml ingest`
-   - `uv run nflml walkforward --seasons 2026 --force`
+   - (the 2026 walk-forward rebuild now runs INSIDE `weekly_forecast.sh`, with the frozen code; do not run it from master)
    - `bash scripts/weekly_forecast.sh --dry-run` first if you like (forecasts into a scratch folder, archives nothing; it prints the latest consensus scrape date, which should be that Friday), then `bash scripts/weekly_forecast.sh`: it builds the `prereg-2026-r2` worktree, forecasts the next unplayed week, archives it with its SHA-256 into `forecasts/live/`, verifies `SHA256SUMS`, and commits. The dry run was already tested on this machine.
 2. **After the games** (give nflverse a day): `uv run nflml ingest`, `uv run nflml score-week --season 2026 --week <w>` (earlier model: `--model stacker-v1`), then `uv run nflml live-status` for the pooled pre-registered comparison. Commit `forecasts/live/scores/`.
 3. Week 14's Thursday game (Dec 10) is excluded by design; archive the Sunday slate on Friday Dec 11.

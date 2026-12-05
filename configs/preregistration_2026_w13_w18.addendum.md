@@ -33,3 +33,6 @@ Also: pooled scoring over weeks 13-18 is `uv run nflml live-status` (persists pe
 Use tag **`prereg-2026-r2`** (the commit that adds the sort and the tests above and otherwise differs from `prereg-2026-r1` only in evaluation/replay/dashboard/scoring tooling and documentation, none of which feed
 a forecast; `docs/results/reproducibility.md` lists the diff of `src/` between r1 and r2). Model, features, designs, hyperparameters and the weekly procedure in the pre-registration are unchanged.
 The Week 13 v2 forecast already archived is the record for Week 13 and was produced by the r1 code state (nondeterministic draw order).
+
+## Addendum 2 (2026-12-05): walk-forward rebuild moved inside the frozen worktree
+The runbook previously ran `nflml walkforward --seasons 2026 --force` from the main folder (master code). Any later simulator change would then have fed the frozen v2 forecast through an unfrozen table. `scripts/weekly_forecast.sh` now runs that step inside the `prereg-2026-r2` worktree. Experimental work (tight ends, model v3) uses a separate derived-data folder (NFLML_DATA_DIR plus NFLML_RAW_DIR_OVERRIDE for the shared raw tables) and never writes to the v2 data folder.

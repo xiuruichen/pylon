@@ -5,7 +5,7 @@
 #   bash scripts/weekly_forecast.sh             # real run: forecasts the next unplayed week, archives it, appends its SHA-256, verifies, commits
 #
 # Do this on FRIDAY EVENING, after the new FantasyPros scrape (the script prints the latest scrape date) and before the Sunday kickoffs,
-# after `uv run nflml ingest` and `uv run nflml walkforward --seasons 2026 --force`. See configs/preregistration_2026_w13_w18.addendum.md.
+# after `uv run nflml ingest` (the 2026 walk-forward rebuild runs inside this script, with the frozen code). See configs/preregistration_2026_w13_w18.addendum.md.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 MAIN="$(pwd)"
@@ -38,6 +38,8 @@ print('dry run ok:', o['season'], 'week', o['week'], o['model_version'], len(o['
   exit 0
 fi
 
+# Rebuild the 2026 walk-forward rows with the FROZEN code (never with master), so the stacker trains on a table the frozen code produced.
+( cd "$WT" && uv run nflml walkforward --seasons 2026 --force )
 ( cd "$WT" && uv run nflml forecast --archive )
 NEW=0
 for f in "$WT"/forecasts/live/forecast_*.json; do
