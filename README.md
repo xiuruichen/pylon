@@ -4,13 +4,31 @@ Goal: predict QB/RB/WR fantasy outcomes with a **layered game simulator** (game 
 then efficiency) and prove it with a leak-proof walk-forward backtest against FantasyPros consensus (ECR).
 Redraft PPR. Backtest-only until the 2027 season. Free data only (`nflreadpy`).
 
-## Status: Phase 1 + Phase 2 (W1-W4) done: data, harness, baselines, and a working, calibrated, leak-checked layered simulator that does NOT yet beat consensus
+## Status: MVP complete and evaluated on the locked test: the layered simulator beats consensus on point error (2022-2025) but not on ranking or lineup decisions
 - Data ingest to parquet with a pull-date + sha256 manifest (`NFLML_DATA_DIR`, default `%LOCALAPPDATA%\nflml`, kept out of OneDrive).
 - PPR scorer that reproduces nflverse `fantasy_points_ppr` exactly (golden test).
 - Point-in-time features (`features/pit.py`) with a perturbation leakage test: scrambling player stats and expected-points data from week 10 of 2021 onward leaves the rolling-feature rungs (`l0`, `xfp_rung`) byte-identical for all earlier rows. Vegas/ECR fits are guarded by split design plus tests that ECR is scraped before gameday.
 - Baseline ladder: L0 rolling EWMA, xFP rolling (nflverse `ff_opportunity`), Vegas-naive (OLS on prior EWMA and implied team points), FantasyPros ECR (rank to points curve).
 - Metrics: MAE, RMSE, per-week Spearman, week-clustered paired bootstrap.
 - Splits: Vegas model fit 2013-2019, ECR curve fit 2020, **validation 2021**, **test 2022-2025 locked** (`--final`, run once).
+
+## Final locked-test results (pre-registered; 2022-2025, n=13,592 player-games, `nflml final`)
+Run once at commit `63bc99b` (clean tree) from the frozen `configs/preregistration.json`: simulator fit through 2021, no refit during the test years, 1000 sims per game. Raw output: `docs/results/final_test_2022_2025.json`.
+
+| forecast | MAE | RMSE | Spearman |
+|---|---|---|---|
+| FantasyPros ECR | 4.983 | 6.481 | **0.627** |
+| rolling EWMA | 4.826 | 6.556 | 0.577 |
+| Vegas-naive | 4.837 | 6.494 | 0.583 |
+| **Simulator** | **4.776** | 6.486 | 0.594 |
+| 50/50 simulator + ECR | 4.793 | **6.357** | 0.622 |
+| control: 50/50 Vegas-naive + ECR | 4.852 | 6.396 | 0.615 |
+
+Paired week-clustered bootstrap on MAE (95% CI): **simulator vs ECR -0.207 [-0.265, -0.148]**; simulator vs rolling EWMA -0.050 [-0.080, -0.022]; simulator vs Vegas-naive -0.061 [-0.086, -0.036]; 50/50 blend vs ECR -0.189 [-0.218, -0.163]; blend vs Vegas+ECR control -0.059 [-0.071, -0.046]; blend vs simulator alone +0.017 [-0.012, 0.047] (no gain from blending on the test). The simulator beats ECR on MAE in each of the four seasons (2022: 4.91 vs 5.03, 2023: 4.71 vs 4.87, 2024: 4.75 vs 5.03, 2025: 4.73 vs 5.00).
+
+**What the test supports:** on point error the simulator beats consensus and every simple baseline, with confidence intervals that exclude zero, on four held-out seasons. **What it does not support:** a ranking or decision edge. ECR ranks players better (Spearman 0.627 vs 0.594) and wins start/sit (0.752 vs simulator 0.739, CI of the difference -0.013 [-0.016, -0.010]; the blend 0.750, -0.002 [-0.004, -0.001]). Across 744 team-weeks of lineups against ECR-lineup opponents, nobody beats ECR: lineup points ECR 81.45, blend 81.33, simulator 80.93; the win-probability-optimized lineup is worse (-0.86 pts, CI [-1.51, -0.22]). Caveat on the MAE comparison: ECR is converted to points with a one-parameter-per-position rank-to-points curve fit on 2020, so part of ECR's higher MAE is calibration rather than information; the rank metrics (where ECR wins) are the cleaner comparison of information content.
+
+The test is now spent for model selection: any further model change must be confirmed on new data (see the 2026 forward holdout below).
 
 ## The simulator (Stages 1-3)
 - **Stage 1 (game script):** Gaussian copula over negative-binomial team scores, mean = alpha x Vegas implied points; plays and dropback share are conditioned on the SIMULATED margin and total, so game-script correlation is emergent. Team TDs from an empirical points-to-TD table.
