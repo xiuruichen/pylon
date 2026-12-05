@@ -48,9 +48,11 @@ A LightGBM usage model (pre-game features: three EWMA horizons of target/carry s
 |---|---|---|---|---|
 | EWMA prior | 0.0504 | 0.707 | 0.0515 | 0.823 |
 | LightGBM usage model | 0.0504 | 0.712 | 0.0518 | 0.824 |
-**Honest finding: no meaningful gain.** From the pre-game box-score and snap features available here, usage is close to saturated, so the -1.5 MAE "usage lever" in the ablation looks mostly like game-to-game noise rather than skill we are missing. Injury-report and depth-chart information was not tested. End to end on 2021 (uncommitted working tree at run time; rerun below) the model moves simulator MAE from 5.107 to 5.092 and Spearman from 0.521 to 0.528 (within noise), so the simpler EWMA prior stays the default.
+**Honest finding: no meaningful gain.** From the pre-game box-score and snap features available here, usage is close to saturated, so the -1.5 MAE "usage lever" in the ablation looks mostly like game-to-game noise rather than skill we are missing. Injury-report and depth-chart information was not tested. End to end on 2021 (clean tree, commit `1a9de01`) the model moves simulator MAE from 5.107 to 5.092 and Spearman from 0.521 to 0.528 (within noise), so the simpler EWMA prior stays the default.
 
 ## Blending with consensus (`nflml stack`)
+All blend, decision and usage tables below were reproduced at commit `1a9de01` with a clean working tree (result files record the SHA and data hashes).
+
 Simulator and ECR make partly independent errors. On 2021 (the fitted blend's weights come from 2020 with the simulator fit through 2019; the 50/50 average has no fitted parameters). Control blends average ECR with each *baseline* instead, to test whether the gain is specific to the simulator:
 | forecast | MAE | RMSE | Spearman |
 |---|---|---|---|
