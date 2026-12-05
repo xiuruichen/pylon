@@ -89,11 +89,11 @@ def decisions():
 
 
 @app.command()
-def final():
-    """ONE-SHOT pre-registered evaluation on the locked 2022-2025 test seasons."""
+def final(config: str = typer.Option(None, help="Alternate pre-registration, e.g. configs/preregistration_2026.json")):
+    """ONE-SHOT pre-registered evaluation on locked held-out seasons."""
     from nflml.backtest.final import run_final
 
-    typer.echo(json.dumps(run_final(), indent=2, default=float))
+    typer.echo(json.dumps(run_final(config=config), indent=2, default=float))
 
 
 @app.command()

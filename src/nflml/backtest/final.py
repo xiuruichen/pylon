@@ -25,13 +25,16 @@ def _git(*args: str) -> str:
     return subprocess.run(["git", *args], capture_output=True, text=True, cwd=ROOT).stdout.strip()
 
 
-def run_final(force: bool = False) -> dict:
-    cfg = json.loads(PREREG.read_text())
-    if LOCK.exists() and not force:
-        raise RuntimeError(f"FINAL test already run ({LOCK}). It is locked.")
+def run_final(force: bool = False, config: str | None = None) -> dict:
+    prereg = ROOT / config if config else PREREG
+    lock = LOCK if not config else LOCK.with_name(f"FINAL_{prereg.stem}.lock")
+    copy = RESULT_COPY if not config else RESULT_COPY.with_name(f"final_{prereg.stem}.json")
+    cfg = json.loads(prereg.read_text())
+    if lock.exists() and not force:
+        raise RuntimeError(f"FINAL test already run ({lock}). It is locked.")
     if _git("status", "--porcelain"):
         raise RuntimeError("Working tree is dirty: commit first so the result ties to a SHA.")
-    if _git("diff", "HEAD", "--", "configs/preregistration.json"):
+    if _git("diff", "HEAD", "--", str(prereg.relative_to(ROOT))):
         raise RuntimeError("Pre-registration modified after commit.")
     fc = cfg["frozen_choices"]
     seasons = cfg["locked_test_seasons"]
@@ -45,12 +48,12 @@ def run_final(force: bool = False) -> dict:
              ("stack_5050", "ecr_l0_5050"), ("stack_5050", "ecr_xfp_5050"), ("sim", "l0"), ("sim", "vegas_naive")]}
     per_season = {s: {c: mae(g["ppr_points"].to_numpy(), g[c].to_numpy()) for c in ("l0", "vegas_naive", "ecr", "sim", "stack_5050")}
                   for (s,), g in ev.group_by("season")}
-    out = {**stamp(), "preregistration_sha256": hashlib.sha256(PREREG.read_bytes()).hexdigest(), "seasons": seasons,
+    out = {**stamp(), "preregistration_sha256": hashlib.sha256(prereg.read_bytes()).hexdigest(), "seasons": seasons,
            "n_rows": ev.height, "leaderboard": board, "mae_diff_ci95": boot, "mae_by_season": per_season,
            "decisions": evaluate_decisions(ev, m, seasons), "run_at": datetime.now().isoformat()}
-    LOCK.parent.mkdir(parents=True, exist_ok=True)
-    LOCK.write_text(out["run_at"])
-    RESULT_COPY.parent.mkdir(parents=True, exist_ok=True)
-    RESULT_COPY.write_text(json.dumps(out, indent=2, default=float))
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.write_text(out["run_at"])
+    copy.parent.mkdir(parents=True, exist_ok=True)
+    copy.write_text(json.dumps(out, indent=2, default=float))
     (settings.data_dir / "runs" / f"FINAL_TEST_{datetime.now():%Y%m%d_%H%M%S}.json").write_text(json.dumps(out, indent=2, default=float))
     return out

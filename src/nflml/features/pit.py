@@ -28,8 +28,8 @@ def expanding_group_mean_prior(
         .agg(pl.col(value).sum().alias("_s"), pl.len().alias("_n"))
         .sort([group, *ORDER])
         .with_columns(
-            (pl.col("_s").cum_sum().over(group) - pl.col("_s")).alias("_cs"),
-            (pl.col("_n").cum_sum().over(group) - pl.col("_n")).alias("_cn"),
+            pl.col("_s").cum_sum().shift(1).over(group).fill_null(0).alias("_cs"),
+            pl.col("_n").cum_sum().shift(1).over(group).fill_null(0).alias("_cn"),
         )
         .with_columns(pl.when(pl.col("_cn") > 0).then(pl.col("_cs") / pl.col("_cn")).alias(name))
         .select([group, *ORDER, name])
