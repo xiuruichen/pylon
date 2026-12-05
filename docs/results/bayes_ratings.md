@@ -6,13 +6,13 @@ Status: exploratory, development seasons 2018 to 2024 only. The locked 2025 seas
 
 Each team-game gives two observations (home and away points). A linear-Gaussian state space holds a league scoring level mu, a home edge h, and an offense rating o_i and defense rating d_j per team. The mean for a team-game is mu + h*home + o_i + d_j, with noise sigma^2 divided by a weight. Ratings follow a weekly random walk (q_o, q_d; league level q_mu). At each new season ratings shrink by rho and gain extra spread tau. After every update the ratings are re-centred to sum to zero and the mean moves into mu. Only the Kalman filter is used, never a smoother, so each game's prediction uses results from earlier weeks only (proved by `tests/unit/test_bayes_ratings.py`: perturbing a game's result leaves all earlier and same-week predictions bit-identical).
 
-Hyperparameters (sigma, q_o, q_d, tau_o, tau_d, rho, q_mu, h) are fitted by type-II MAP with a Laplace approximation (L-BFGS plus Hessian), refitted each season on earlier seasons only, and 200 hyperparameter draws are mixed into the predictive distribution. Fits take 13 to 24 seconds per season. A NUTS run is kept as a slow reference (about 655 ms per gradient at league scale), not used in the walk-forward.
+Hyperparameters (sigma, q_o, q_d, tau_o, tau_d, rho, q_mu, h) are fitted by type-II MAP with a Laplace approximation (L-BFGS plus Hessian), refitted each season on earlier seasons only, and 200 hyperparameter draws are mixed into the predictive distribution. Each season's fit took roughly 15 to 25 seconds on this machine (observed, not logged). A NUTS fitter exists as a reference but was too slow for the walk-forward and has not been run on the real data.
 
 Deliberate change from the plan: models are compared by prequential (one-step-ahead) log predictive density instead of PSIS-LOO. For a state-space model with sequential data the one-step-ahead density is exact and is the quantity that matters for forecasting. PSIS-LOO would be approximate and does not respect time order.
 
 ## Variants (prequential log predictive density of the home and away points, seasons 2018 to 2024, 1855 games)
 
-| Variant | Mean log predictive density | Difference from dynamic (per game, standard error) |
+| Variant | Mean log predictive density | Difference from dynamic (per game, week-clustered CI, test) |
 |---|---|---|
 | dynamic (weekly random walk, season carry-over) | -7.336 | reference |
 | reset (ratings re-drawn each season, no carry-over) | -7.356 | dynamic better by 0.020, week-clustered 95% CI [0.012, 0.029], Diebold-Mariano p = 3e-5 |
@@ -38,7 +38,7 @@ The points-only filter is about equal to Elo and behind ridge and Vegas (Diebold
 - Posterior predictive check on 2018 to 2024 real games (1855): home points z sd 0.994, away points 0.975, margin 0.971; 90 percent coverage 0.901, 0.901, 0.898; 50 percent coverage 0.502, 0.520, 0.553 (the margin interval at 50 percent is slightly too wide). Games decided by more than 21 points: 14.2 percent actual, 15.2 percent predicted. The model puts 0.9 to 1.6 percent of mass below zero points, a Gaussian artefact.
 - Prior predictive (60 draws, league-size schedule): points per team-game have median 23.0 and a 1 to 99 percent range of -29 to 72, with 8.2 percent negative values. The priors, especially sigma (half-normal with scale 15), are wider than football warrants. They are weakly informative on purpose; the fitted hyperparameters (sigma about 9 to 10 on points) lie well inside them.
 
-Fitted hyperparameters are stable across seasons: sigma 8.9 to 9.8, home edge 1.9 to 2.4 points falling after 2020, rho about 0.78 (about 22 percent of rating spread is lost between seasons).
+Fitted hyperparameters of the dynamic variant (posterior means of the Laplace draws, cached in `runs/bayes_pts/hyper_<season>.json`) are stable across seasons 2018 to 2024: sigma 8.95 to 9.02, home edge 2.46 falling to about 1.9 from 2021, rho 0.54 to 0.56 (about 45 percent of rating deviation is lost between seasons, which is large and indicates strong regression to the mean), q_o about 0.6, q_d about 0.47 points per week, tau_o 2.4 to 2.8. The static and reset variants fit sigma 9.7 and 9.0 and rho about 0.78.
 
 ## Limits
 

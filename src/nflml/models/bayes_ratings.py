@@ -1,4 +1,4 @@
-"""Dynamic Bayesian team ratings: a linear-Gaussian state-space model fitted with a Kalman filter, hyperparameters sampled with NUTS (NumPyro).
+"""Dynamic Bayesian team ratings: a linear-Gaussian state-space model fitted with a Kalman filter, hyperparameters from a Laplace approximation (L-BFGS MAP plus Hessian; NUTS via NumPyro is available as a slow reference but is not used in the walk-forward).
 
 For one scoring component (points, EPA per pass...), the observation of team i's offense in a game against team j is
 
@@ -9,7 +9,7 @@ new season they shrink by rho and add extra variance tau^2 (roster turnover). Th
 every update (the mean moves into mu), so the predicted observations never change.
 
 Point-in-time by construction: a game's prediction is the state AFTER the time update and BEFORE that week's measurement update (the filter, never the smoother).
-Hyperparameters for an evaluation season come from seasons before it only. Hyperparameters are Bayesian (NUTS draws); the ratings given the hyperparameters are
+Hyperparameters for an evaluation season come from seasons before it only. Hyperparameters are Bayesian (Laplace draws); the ratings given the hyperparameters are
 exact Gaussian posteriors. This is a hierarchical Bayesian model, with the latent ratings marginalized analytically instead of sampled.
 
 Requires the optional `ml` extra (jax, numpyro).
