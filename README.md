@@ -32,14 +32,26 @@ Paired week-clustered bootstrap, MAE difference (95% CI): sim - L0 = -0.078 [-0.
 Priors (EWMA half-life 3, shrinkage strength 10) were tuned on 2019-2020 only with fit through 2018 (`nflml tune`); the gain was small (MAE 5.098 to 5.086 there), so priors are not the bottleneck.
 
 ## Where the error lives (oracle ablations, validation 2021, n=3620, `nflml ablate`)
-Replace simulated stages with realized values and see how much error disappears (pre-tuning defaults, 300 sims):
+Replace simulated stages with realized values and see how much error disappears (tuned defaults, 300 sims):
 | scenario | MAE | Spearman |
 |---|---|---|
-| full simulation | 5.14 | 0.513 |
-| + true team script (dropbacks, rushes, TDs) | 4.74 | 0.631 |
-| + true usage and who played (targets, carries) | 3.23 | 0.827 |
-| + true catches and yards | 2.10 | 0.905 |
-Reading it: the game script explains only about 0.4 of the 5.1 points of error; **usage (who gets the ball) is the largest single lever (-1.5)**, then efficiency (-1.1); the remaining 2.1 is touchdown and fumble luck plus allocation noise. Next gains must come from better usage prediction (roles, injuries, matchup-conditioned shares), not tuning.
+| full simulation | 5.10 | 0.526 |
+| + true team script (dropbacks, rushes, TDs) | 4.70 | 0.643 |
+| + true roster (who played) | 4.69 | 0.678 |
+| + true usage (targets, carries) | 3.21 | 0.828 |
+| + true catches and yards | 2.08 | 0.910 |
+Reading it: the game script explains about 0.4 of the 5.1 points of error and knowing who plays almost nothing on MAE (the universe is already conditioned on players who played); **usage (how the ball is split among players) is by far the largest lever (-1.5)**, then efficiency (-1.1); the remaining 2.1 is touchdown and fumble luck plus allocation noise. Next gains must come from better usage prediction (roles, matchup-conditioned shares), not tuning.
+
+## Joint structure (validation 2021, `nflml joint`)
+Do teammates' outcomes co-move the way real ones do, without any correlation fitted by hand? Residual correlations (actual minus forecast mean, pooled across games; simulated side taken within game across sims):
+| pair | simulated | realized (95% CI) |
+|---|---|---|
+| QB1-WR1 | 0.27 | 0.41 (0.31, 0.50) |
+| QB1-WR2 | 0.21 | 0.30 (0.21, 0.40) |
+| QB1-RB1 | 0.05 | 0.10 (-0.02, 0.21) |
+| WR1-WR2 | -0.04 | -0.01 (-0.09, 0.08) |
+| RB1-WR1 | -0.03 | 0.02 (-0.07, 0.13) |
+The sign and ordering emerge from the game script and the QB-from-receivers identity, but the QB-WR1 link is understated (0.27 vs 0.41). On 241 complete QB1/RB1/WR1/WR2 team-games, the simulator ties a Gaussian copula whose correlations were fitted on realized 2019-2020 data (variogram score diff -0.009, CI -0.062 to 0.049; energy score slightly worse, +0.050, CI 0.015 to 0.084). Versus the shuffle ablation (independent players, same marginals) the variogram difference is -0.046 (CI -0.131 to 0.040): directionally better, but not distinguishable from independence at this sample size. Honest read: the emergent structure is right-signed and competitive with a fitted copula, not yet a proven edge.
 
 **Audit trail (two defects caught by independent review, both fixed before these numbers):**
 1. An earlier version defined the simulated roster from who recorded a stat line in the target game, leaking an outcome (absent players' shares flowed to those who played). It produced an apparent edge over ECR (MAE 5.069 vs 5.112) that vanished once the roster was built from the team's previous 6 games with p_active = appearance rate.
@@ -57,10 +69,12 @@ uv run nflml backtest-stage1   # team-level game-script calibration
 uv run nflml backtest-sim      # full simulator vs the ladder
 uv run nflml ablate            # oracle-stage ablations
 uv run nflml tune              # tune priors on 2019-2020 only
+uv run nflml joint             # role-pair correlations, shuffle ablation, copula
 uv run pytest
 ```
 ## Known caveats
 - The evaluation universe is players who recorded a stat line AND appeared in the team's previous 6 games (pre-game roster), applied to every rung. P(active) is a crude appearance rate; an injury-report model is future work.
+- Copula rung uses the simulator's own marginals with a fitted dependence (not LightGBM marginals), to isolate dependence from marginal quality.
 - Simulated PPR omits 2-pt conversions and special-teams TDs (about 0.06 pts/row).
 - Efficiency shock sigma (0.12) is hand-set; the tuning sweep (0.06-0.2) showed no sensitivity.
 - Rush-yard Gamma shape hit its lower clip (0.41): rush yardage is likely too heavy-tailed.

@@ -1,12 +1,12 @@
 """Walk-forward ladder backtest. Test seasons stay locked unless final=True."""
 import json
-import subprocess
 from datetime import datetime, timezone
 
 import polars as pl
 
 from nflml.backtest.dataset import attach_ecr, build_dataset
 from nflml.config import settings
+from nflml.tracking.provenance import stamp
 from nflml.eval.metrics import mae, mean_spearman, paired_bootstrap_mae, rmse
 from nflml.models.baselines import fit_ecr_curve, fit_vegas, predict_ecr, predict_vegas
 
@@ -43,18 +43,8 @@ def run_ladder(final: bool = False, force: bool = False) -> dict:
     boot = {
         f"{r}_minus_ecr": paired_bootstrap_mae(ev, r, "ecr") for r in RUNGS if r != "ecr"
     }
-    try:
-        git_sha = subprocess.run(
-            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True
-        ).stdout.strip()
-        dirty = bool(subprocess.run(["git", "status", "--porcelain", "--", "src", "tests"], capture_output=True, text=True).stdout.strip())
-    except Exception:
-        git_sha, dirty = "unknown", True
-    manifest = settings.raw_dir / "manifest.json"
     result = {
-        "git_sha": git_sha,
-        "git_dirty": dirty,
-        "data_sha256": {k: v["sha256"] for k, v in json.loads(manifest.read_text()).items()} if manifest.exists() else {},
+        **stamp(),
         "run_at": datetime.now(timezone.utc).isoformat(),
         "split": "TEST" if final else "VALIDATION",
         "seasons": seasons,

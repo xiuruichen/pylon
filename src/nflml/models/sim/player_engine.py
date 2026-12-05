@@ -130,6 +130,9 @@ def simulate_team(P: EngineParams, rows: pl.DataFrame, oth: dict, dropbacks: np.
     if qb_i:
         none = ~active[:, qb_i].any(1)
         active[none, qb_i[int(np.argmax(rows["p_active"].to_numpy()[qb_i]))]] = True
+    lvl = oracle["level"] if oracle else 0
+    if lvl >= 2:  # ORACLE (diagnostic only): who actually played
+        active = np.tile(oracle["played"], (S, 1))
     act_ext = np.concatenate([active, np.ones((S, 1), dtype=bool)], axis=1)
 
     # ---- Stage 2: usage ----
@@ -141,11 +144,9 @@ def simulate_team(P: EngineParams, rows: pl.DataFrame, oth: dict, dropbacks: np.
     cw = np.array([max(v, 0.0) if v is not None else P.car_default[p] for v, p in zip(rows["carry_share_prior"], pos)])
     w_c = np.append(cw, oth["other_car_share_prior"]); w_c = w_c / w_c.sum()
     car = multinomial_rows(rushes, _dirichlet(w_c, P.kappa_car, act_ext, rng), rng)
-    lvl = oracle["level"] if oracle else 0
-    if lvl >= 2:  # ORACLE (diagnostic only): realized usage and who actually played
+    if lvl >= 3:  # ORACLE: realized usage (targets, carries)
         tgt = np.tile(oracle["tgt"], (S, 1)).astype(np.int64)
         car = np.tile(oracle["car"], (S, 1)).astype(np.int64)
-        active = np.tile(oracle["played"], (S, 1))
 
     # ---- Stage 3: efficiency (shared team shock couples all players of the offense) ----
     shock = np.exp(SIGMA_SHOCK * rng.standard_normal(S) - SIGMA_SHOCK**2 / 2)[:, None]
@@ -165,7 +166,7 @@ def simulate_team(P: EngineParams, rows: pl.DataFrame, oth: dict, dropbacks: np.
     recyd = _gamma_sum(rec, ypr[None, :] * shock, P.s_rec, rng)
     recyd_o = _gamma_sum(rec_o, np.array(P.ypr_other) * shock[:, 0], P.s_rec, rng)
     rushyd = _gamma_sum(car[:, :k], ypc[None, :] * shock, P.s_rush, rng)
-    if lvl >= 3:  # ORACLE: realized receptions and yards
+    if lvl >= 4:  # ORACLE: realized receptions and yards
         rec = np.tile(oracle["rec"], (S, 1)).astype(np.int64)
         recyd = np.tile(oracle["recyd"], (S, 1))
         recyd_o = np.full(S, oracle["recyd_o"], dtype=float)

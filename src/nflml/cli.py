@@ -57,6 +57,14 @@ def tune():
 
 
 @app.command()
+def joint():
+    """Role-pair correlations, shuffle ablation, copula comparison (validation 2021)."""
+    from nflml.backtest.joint import run_joint
+
+    typer.echo(json.dumps(run_joint(), indent=2, default=float))
+
+
+@app.command()
 def audit_ecr():
     """Report FantasyPros ECR coverage and point-in-time guarantees."""
     from nflml.data.ecr_audit import audit

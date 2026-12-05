@@ -7,6 +7,7 @@ import polars as pl
 
 from nflml.backtest.team_dataset import team_game_table
 from nflml.config import settings
+from nflml.tracking.provenance import stamp
 from nflml.eval.calibration import coverage, crps_empirical, randomized_pit
 from nflml.models.sim.stage1_script import fit_stage1, games_wide, simulate_games
 
@@ -69,6 +70,7 @@ def run_stage1(seasons: list[int] | None = None, n_sims: int = N_SIMS, seed: int
         "sim_mean_margin_minus_spread": float((sm.mean(0) - games["spread"].to_numpy()).mean()),
         "sim_mean_total_minus_line": float(((ph["pts"] + pa_["pts"]).mean(0) - games["total_line"].to_numpy()).mean()),
     }
+    res.update(stamp())
     res["run_at"] = datetime.now(timezone.utc).isoformat()
     out = settings.data_dir / "runs"
     out.mkdir(parents=True, exist_ok=True)

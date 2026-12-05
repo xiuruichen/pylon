@@ -8,6 +8,7 @@ import polars as pl
 from nflml.backtest.dataset import build_dataset
 from nflml.backtest.sim_ladder import simulate_season
 from nflml.config import settings
+from nflml.tracking.provenance import stamp
 from nflml.eval.metrics import mae, mean_spearman
 from nflml.models.sim import player_engine as pe
 
@@ -34,7 +35,7 @@ def run_tuning() -> dict:
     best = min(results, key=lambda r: r["mae"] - r["spearman"])
     results += [score(best["half_life"], best["k_shrink"], s) for s in (0.06, 0.2)]
     best = min(results, key=lambda r: r["mae"] - r["spearman"])
-    out = {"tuned_on": TUNE_SEASONS, "fit_through": TRAIN_END, "results": results, "best": best}
+    out = {**stamp(), "tuned_on": TUNE_SEASONS, "fit_through": TRAIN_END, "results": results, "best": best}
     d = settings.data_dir / "runs"
     (d / f"tune_{datetime.now():%Y%m%d_%H%M%S}.json").write_text(json.dumps(out, indent=2, default=float))
     return out
