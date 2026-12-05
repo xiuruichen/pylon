@@ -533,6 +533,9 @@ function turfNum(x,num,pos,left,unit){
     const [px,py,sc]=proj(u,y);x.globalAlpha=.5;x.fillStyle='#b9bfce';x.beginPath();x.arc(px,py,1.15*sc*unit*1.3,0,7);x.fill()}}x.globalAlpha=1;
 }
 const pn=n=>n.p?n.p.name.split(' ').slice(-1)[0]:'TE / other';
+// keep everything inbounds: positions stay between the sidelines, and a cluster's own radius never spills over the line
+const U=u=>Math.max(.03,Math.min(.97,u));
+function clampX(px,pos,R){const l=proj(0,pos)[0],r=proj(1,pos)[0];return Math.max(l+R*.8,Math.min(r-R*.8,px))}
 // a word in LED dots lying on the turf (reads across the field, tops toward the far end zone)
 function turfWord(x,word,pos,col,unit){
   const s=String(word).toUpperCase(),cols=s.length*6-1,du=.024,dp=.95;
@@ -556,7 +559,7 @@ function pose(p,t){
   }
   if(p.kind==='run'){
     const rn=nodeFor(p),dir=sd<.5?-1:1,e=ease(clamp01((t-T.h1)/(T.run1-T.h1)));
-    const dy=e*(p.yds-rn.yd),du=e*dir*.05;o.off.set(rn.i,[du,dy]);o.carrier=rn;
+    const dy=e*(p.yds-rn.yd),du=U(rn.u+e*dir*.05)-rn.u;o.off.set(rn.i,[du,dy]);o.carrier=rn;
     if(t<T.h0)o.ball=t<T.snap1?snapBall():{u:qu,pos:los+qy,lift:0};
     else if(t<T.h1){const q=ease((t-T.h0)/(T.h1-T.h0));o.ball={u:lerp(qu,rn.u,q),pos:los+lerp(qy,rn.yd,q),lift:0}}
     else o.ball={u:rn.u+du,pos:los+rn.yd+dy,lift:0};
@@ -572,11 +575,12 @@ function pose(p,t){
   // pass: the target runs a route sized to the sampled air yards, the ball arcs to the catch point, yards after catch follow
   const tn=nodeFor(p),dir=tn.u<.5?-1:1,air=p.air||0;
   const r=tn.pos==='RB'||air<=3?{u1:tn.u+dir*.11,cu:tn.u+dir*.03,cy:-1}:air<=10?{u1:tn.u+(sd<.5?dir:-dir)*.1,cu:tn.u,cy:air*.9}:{u1:tn.u-dir*(sd<.5?.01:.1),cu:tn.u,cy:air*.75};
+  r.u1=U(r.u1);r.cu=U(r.cu);
   const pr=ease(clamp01((t-T.route0)/(T.thr1-T.route0)));
   let tu=qb2(tn.u,r.cu,r.u1,pr)-tn.u,ty=qb2(tn.yd,r.cy,air,pr)-tn.yd,catchU=r.u1;
   const caught=p.res==='comp'||p.res==='td'||p.res==='fum';
   if(caught&&t>T.thr1){const q=ease(clamp01((t-T.thr1)/(T.yac1-T.thr1)));ty=air+(p.yds-air)*q-tn.yd;tu=(r.u1-tn.u)+dir*.02*q}
-  o.off.set(tn.i,[tu,ty]);o.route={n:tn,r,air,los};
+  tu=U(tn.u+tu)-tn.u;o.off.set(tn.i,[tu,ty]);o.route={n:tn,r,air,los};
   const e=clamp01((t-T.thr0)/(T.thr1-T.thr0));
   if(t<T.snap1)o.ball=snapBall();
   else if(t<T.thr0)o.ball={u:qu,pos:los+qy,lift:0};
@@ -613,7 +617,7 @@ function fieldFrame(ts){
   // node / defense offsets chase their targets
   F.nodes.forEach(n=>{const tg=po.off.get(n.i)||[0,0];n.du+=(tg[0]-n.du)*(1-Math.exp(-dt*(still?100:12)));n.dyd+=(tg[1]-n.dyd)*(1-Math.exp(-dt*(still?100:12)))});
   F.def.forEach((d,k)=>{const tg=po.def.get(k)||[0,0];d.du+=(tg[0]-d.du)*(1-Math.exp(-dt*10));d.dy+=(tg[1]-d.dy)*(1-Math.exp(-dt*10))});
-  if(mouse){let best=null,bd=1e9;F.nodes.forEach(n=>{const [px,py]=proj(n.u+n.du,F.los+n.yd+n.dyd);const d=Math.hypot(px-mouse[0],py-mouse[1]),R=nodeR(n,unit)+12;if(d<R&&d<bd){bd=d;best=n}});F.hover=best}
+  if(mouse){let best=null,bd=1e9;F.nodes.forEach(n=>{const [px0,py]=proj(n.u+n.du,F.los+n.yd+n.dyd),R=nodeR(n,unit)+12,px=clampX(px0,F.los+n.yd+n.dyd,nodeR(n,unit)*.7);const d=Math.hypot(px-mouse[0],py-mouse[1]);if(d<R&&d<bd){bd=d;best=n}});F.hover=best}
   {const [gx,gy]=proj(.5,F.los),gg=x.createRadialGradient(gx,gy,10,gx,gy,F.h*.75);gg.addColorStop(0,cc+'26');gg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gg;x.fillRect(0,0,F.w,F.h)}   // team-colour stadium light on the line of scrimmage
   // ---- turf: dot lattice, 5-yard lines, hashes, team-colour sidelines and end zones ----
   const p0=Math.max(-10,Math.floor(F.cam+YD0)),p1=Math.min(110,Math.ceil(F.cam+YD1));
@@ -645,7 +649,8 @@ function fieldFrame(ts){
   F.ol.forEach(o=>{const [px,py,sc]=proj(o.u,F.los);x.globalAlpha=.7;x.fillStyle=cc;x.beginPath();x.arc(px,py,3.3*sc*unit*1.3,0,7);x.fill()});
   // ---- skill players: size = usage, brightness = chance he plays, white flash = just touched the ball ----
   F.nodes.forEach(n=>{const hov=F.hover===n;n.hv+=((hov?1:0)-n.hv)*(1-Math.exp(-dt*10));n.pulse*=Math.exp(-dt*2.2);
-    const [cx,cy,sc]=proj(n.u+n.du,F.los+n.yd+n.dyd),R=nodeR(n,unit)*(1+.12*n.hv)*sc,cnt=Math.round(12+90*Math.sqrt(Math.min(.4,n.share)/.4)),dim=F.hover&&!hov?.5:1;
+    let [cx,cy,sc]=proj(n.u+n.du,F.los+n.yd+n.dyd);const R=nodeR(n,unit)*(1+.12*n.hv)*sc,cnt=Math.round(12+90*Math.sqrt(Math.min(.4,n.share)/.4)),dim=F.hover&&!hov?.5:1;
+    cx=clampX(cx,F.los+n.yd+n.dyd,R);
     // motion trail: fading dots where this cluster just was
     n.h=n.h||[];const lh=n.h[n.h.length-1];if(!lh||Math.hypot(lh[0]-cx,lh[1]-cy)>1.5){n.h.push([cx,cy]);if(n.h.length>18)n.h.shift()}else if(n.h.length>1)n.h.shift();
     n.h.forEach(([hx,hy],k)=>{x.globalAlpha=(k/n.h.length)*.28*dim;x.fillStyle=cc;x.beginPath();x.arc(hx,hy,Math.max(1,R*.16),0,7);x.fill()});
@@ -658,7 +663,7 @@ function fieldFrame(ts){
   x.globalAlpha=1;
   // pre-snap: each receiver's share of this team's targets (data: recent-usage priors); backs also show their carry share
   const pre=1-clamp01((pt-.15)/.7);
-  if(pre>0.01&&(p.kind==='pass'||p.kind==='run'||p.kind==='sack'))F.nodes.forEach(n=>{if(n.qb)return;const [cx,cy,sc]=proj(n.u+n.du,F.los+n.yd+n.dyd),R=nodeR(n,unit)*sc;
+  if(pre>0.01&&(p.kind==='pass'||p.kind==='run'||p.kind==='sack'))F.nodes.forEach(n=>{if(n.qb)return;let [cx,cy,sc]=proj(n.u+n.du,F.los+n.yd+n.dyd);const R=nodeR(n,unit)*sc;cx=clampX(cx,F.los+n.yd+n.dyd,R);
     x.globalAlpha=.8*pre;x.fillStyle='#ececf1';x.font=`${Math.round(9*Math.max(.9,unit))}px ui-monospace,monospace`;x.textAlign='center';
     const tg=n.p?(n.p.tgt_share||0):n.share;x.fillText(`${pct(tg)}${n.pos==='RB'?' · '+pct(n.p.carry_share||0)+'c':''}`,cx,cy-R*.66-6*sc)});
   // chalk route of the target, drawn as the play develops, with that player's target probability
@@ -668,7 +673,7 @@ function fieldFrame(ts){
     if(tip2&&q>.2){const tg=n.p?(n.p.tgt_share||0):n.share;x.globalAlpha=.95;x.fillStyle='#f4f1ea';x.font=`600 ${Math.round(9.5*Math.max(.9,unit))}px ui-monospace,monospace`;x.textAlign='left';
       x.fillText(`${n.p?n.p.name.split(' ').slice(-1)[0].toUpperCase():'TE/OTHER'} ${pct(tg)}`,tip2[0]+8,tip2[1]-8)}x.globalAlpha=1}
   // ---- the ball, with a ground shadow ----
-  if(po.ball){const b=po.ball,[bx,byy,sc]=proj(b.u,b.pos);
+  if(po.ball){const b=po.ball,[bx,byy,sc]=proj(U(b.u),b.pos);
     F.btrail=F.btrail||[];const lb=F.btrail[F.btrail.length-1],by2=byy-(b.lift||0)*unit-3;if(!lb||Math.hypot(lb[0]-bx,lb[1]-by2)>2){F.btrail.push([bx,by2]);if(F.btrail.length>26)F.btrail.shift()}else if(F.btrail.length>1)F.btrail.shift();
     F.btrail.forEach(([hx,hy],k)=>{x.globalAlpha=(k/F.btrail.length)*.55;x.fillStyle='#f4f1ea';x.beginPath();x.arc(hx,hy,1.4*unit*1.2,0,7);x.fill()});
     x.globalAlpha=.3;x.fillStyle='#000';x.beginPath();x.ellipse(bx,byy+2,5*sc*unit*1.2,2*sc*unit*1.2,0,0,7);x.fill();
