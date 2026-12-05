@@ -89,6 +89,8 @@ canvas.dots{width:100%;height:170px;display:block}
 #v-field{grid-template-columns:minmax(0,1fr) 340px}
 .fwrap{position:relative;min-height:0;flex:1;overflow:hidden}
 #fc{width:100%;height:100%;min-height:460px;display:block}
+#fsb{width:100%;height:92px;display:block;border-bottom:1px solid var(--line);background:#07070a}
+#fticker{position:absolute;left:14px;bottom:10px;font-family:var(--mono);font-size:11px;line-height:1.6;color:var(--ink);pointer-events:none;text-shadow:0 0 6px #09090b}
 #ftip{position:absolute;pointer-events:none;opacity:0;transition:opacity .15s;background:rgba(16,16,19,.92);border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font-family:var(--mono);font-size:11px;line-height:1.55;white-space:nowrap;backdrop-filter:blur(4px)}
 .frow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:background .15s}
 .frow:hover,.frow.on{background:#13131a}
@@ -149,8 +151,9 @@ canvas.dots{width:100%;height:170px;display:block}
 <div class="view" id="v-field">
   <section>
     <div class="tools"><select id="fgame" aria-label="game"></select><button class="pill on" data-fs="away"></button><button class="pill" data-fs="home"></button>
-      <span class="sub" id="fnote">dots stream from the quarterback in proportion to target and carry share; a cluster's size is usage, its brightness is the chance he plays</span></div>
-    <div class="fwrap"><canvas id="fc"></canvas><div id="ftip"></div></div>
+      <span class="sub" id="fnote">each snap samples who gets the ball from the model's target and carry shares · cluster size = usage · brightness = chance he plays</span></div>
+    <canvas id="fsb"></canvas>
+    <div class="fwrap"><canvas id="fc"></canvas><div id="ftip"></div><div id="fticker"></div></div>
   </section>
   <section><div class="hd">Offense <span class="sp"></span><span id="fhead"></span></div><div class="scroll" id="flist"></div></section>
 </div>
@@ -290,8 +293,22 @@ function renderDetail(){
   document.querySelectorAll('tr.row').forEach(tr=>tr.classList.toggle('cmp',state.cmp&&D.players[+tr.dataset.i]===state.cmp));
 }
 /* ---------------- field ---------------- */
-const F={game:0,side:'away',nodes:[],streams:[],parts:[],mouse:null,hover:null,w:0,h:0,dpr:1,raf:0,last:0,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches};
-const COLS_G=46,ROWS_G=31;               // dot grid; row 15 (v = 0.5) is the line of scrimmage
+// Team colours chosen to read on a dark field (glow variants of each club's primary/secondary).
+const TEAMC={ARI:'#d6455f',ATL:'#e0334a',BAL:'#8a6bff',BUF:'#2f86ff',CAR:'#1aa7e8',CHI:'#e8651f',CIN:'#ff6a1a',CLE:'#ff6a2b',DAL:'#9fb3cf',DEN:'#ff7a2a',DET:'#2aa4e6',GB:'#ffc21a',HOU:'#e0485f',IND:'#6fa8ff',JAX:'#e0ac2e',KC:'#f0334a',LV:'#c4cad0',LAC:'#2ab0f0',LA:'#ffb11a',MIA:'#18bfc7',MIN:'#9a6bf5',NE:'#e8465f',NO:'#dcc58f',NYG:'#4a78f5',NYJ:'#25b377',PHI:'#2fb0a0',PIT:'#ffc21a',SF:'#e04040',SEA:'#6fcf2e',TB:'#ee4a3a',TEN:'#5aa0e8',WAS:'#ffb81a'};
+const tcol=t=>TEAMC[t]||'#9a9aa8';
+// 5x5 LED glyphs (rows top to bottom, 5 bits each) for the scoreboard and the yard numerals.
+const GL={' ':[0,0,0,0,0],A:[14,17,31,17,17],B:[30,17,30,17,30],C:[15,16,16,16,15],D:[30,17,17,17,30],E:[31,16,30,16,31],F:[31,16,30,16,16],G:[15,16,19,17,15],H:[17,17,31,17,17],I:[31,4,4,4,31],J:[7,2,2,18,12],K:[17,18,28,18,17],L:[16,16,16,16,31],M:[17,27,21,17,17],N:[17,25,21,19,17],O:[14,17,17,17,14],P:[30,17,30,16,16],Q:[14,17,21,18,13],R:[30,17,30,18,17],S:[15,16,14,1,30],T:[31,4,4,4,4],U:[17,17,17,17,14],V:[17,17,17,10,4],W:[17,17,21,27,17],X:[17,10,4,10,17],Y:[17,10,4,4,4],Z:[31,2,4,8,31],
+ 0:[14,19,21,25,14],1:[4,12,4,4,14],2:[14,17,6,8,31],3:[30,1,6,1,30],4:[6,10,18,31,2],5:[31,16,30,1,30],6:[14,16,30,17,14],7:[31,1,2,4,4],8:[14,17,14,17,14],9:[14,17,15,1,14],'-':[0,0,31,0,0],'.':[0,0,0,0,4],':':[0,4,0,4,0],'/':[1,2,4,8,16],'%':[25,2,4,8,19]};
+function dotText(x,str,px,py,c,col,unlit,align){
+  const s=String(str).toUpperCase(),w=s.length*6*c-c;let sx=align==='right'?px-w:align==='center'?px-w/2:px;
+  for(let i=0;i<s.length;i++){const g=GL[s[i]]||GL[' '];
+    for(let r=0;r<5;r++)for(let k=0;k<5;k++){const lit=(g[r]>>(4-k))&1;if(!lit&&!unlit)continue;
+      x.globalAlpha=lit?1:unlit;x.fillStyle=lit?col:'#2c2c36';x.beginPath();x.arc(sx+i*6*c+k*c+c/2,py+r*c+c/2,c*.4,0,7);x.fill()}}
+  x.globalAlpha=1;
+}
+const F={game:0,side:'away',nodes:[],ol:[],def:[],mouse:null,hover:null,w:0,h:0,dpr:1,raf:0,last:0,play:null,plays:0,passN:0,rushN:0,log:[],pass:.5,team:'',opp:'',reduce:matchMedia('(prefers-reduced-motion: reduce)').matches};
+const YD0=-14,YD1=28;   // yards behind / ahead of the line of scrimmage that the view covers
+function proj(u,yd){const d=(YD1-yd)/(YD1-YD0),sc=.6+.4*d;return [F.w/2+(u-.5)*F.w*.9*sc, F.h*.06+d*F.h*.86, sc]}
 function initField(){
   F.game=0;F.side='away';
   $('#fgame').innerHTML=D.games.map((g,i)=>`<option value="${i}">${g.away} @ ${g.home}</option>`).join('');
@@ -303,10 +320,9 @@ function initField(){
   c.onclick=()=>{if(F.hover&&F.hover.p){select(F.hover.p);showView('forecast')}};
   buildField();
 }
-// the view starts a little behind the line of scrimmage (v = 0.3), since the offense lives in v 0.5 to 1
-function proj(u,v){const d=Math.max(0,(v-.3)/.7),sc=.62+.38*d;return [F.w/2+(u-.5)*F.w*.9*sc, F.h*.07+d*F.h*.84, sc]}
 function buildField(){
   const g=D.games[F.game], team=F.side==='home'?g.home:g.away, opp=F.side==='home'?g.away:g.home;
+  F.team=team;F.opp=opp;
   document.querySelector('.pill[data-fs=away]').textContent=g.away+(F.side==='away'?' offense':'');
   document.querySelector('.pill[data-fs=home]').textContent=g.home+(F.side==='home'?' offense':'');
   document.querySelectorAll('.pill[data-fs]').forEach(b=>b.classList.toggle('on',b.dataset.fs===F.side));
@@ -314,79 +330,168 @@ function buildField(){
   const qb=ps.filter(p=>p.pos==='QB').sort((a,b)=>b.expected-a.expected)[0];
   const rbs=ps.filter(p=>p.pos==='RB').sort((a,b)=>(b.carry_share||0)-(a.carry_share||0)).slice(0,2);
   const wrs=ps.filter(p=>p.pos==='WR').sort((a,b)=>(b.tgt_share||0)-(a.tgt_share||0)).slice(0,4);
-  const listed=[qb,...rbs,...wrs].filter(Boolean);
-  const tgtSum=ps.reduce((s,p)=>s+(p.pos==='QB'?0:p.tgt_share||0),0);
-  const other=Math.max(0,1-tgtSum);                            // targets that go to players this model does not list (TE, FB, deep depth)
-  const slotsWR=[[.07,.5],[.93,.5],[.23,.585],[.77,.585]], slotsRB=[[.37,.86],[.63,.86]];
+  const tgtSum=ps.reduce((s,p)=>s+(p.pos==='QB'?0:p.tgt_share||0),0), other=Math.max(0,1-tgtSum);
+  const slotsWR=[[.07,0],[.93,0],[.25,-1],[.75,-1]], slotsRB=[[.585,-6],[.415,-6.5]];
   const N=[];
-  if(qb)N.push({p:qb,u:.5,v:.74,share:.12,col:COL.QB,label:qb.name,qb:true});
-  rbs.forEach((p,i)=>N.push({p,u:slotsRB[i][0],v:slotsRB[i][1],share:Math.max(p.carry_share||0,p.tgt_share||0),col:COL.RB,label:p.name}));
-  wrs.forEach((p,i)=>N.push({p,u:slotsWR[i][0],v:slotsWR[i][1],share:p.tgt_share||0,col:COL.WR,label:p.name}));
-  N.push({p:null,u:.68,v:.53,share:other,col:'#8b8b98',label:'TE / other',other:true});
-  N.forEach(n=>{n.hv=0;n.pulse=0;n.pa=n.p?Math.max(.18,n.p.p_active):1});
-  F.nodes=N;F.parts=[];
-  const q=N.find(n=>n.qb);
-  const pass=g[F.side==='home'?'pass_rate_home':'pass_rate_away'];
-  F.streams=[];
-  if(q){
-    const rec=N.filter(n=>!n.qb), tot=rec.reduce((s,n)=>s+(n.p&&n.p.pos==='RB'?(n.p.tgt_share||0):n.share),0)||1;
-    rec.forEach(n=>{const s=(n.p&&n.p.pos==='RB'?(n.p.tgt_share||0):n.share)/tot;if(s>0)F.streams.push({a:q,b:n,rate:34*pass*s,kind:'pass',col:n.col,acc:Math.random()})});
-    const rb=N.filter(n=>n.p&&n.p.pos==='RB'), cs=rb.reduce((s,n)=>s+(n.p.carry_share||0),0)||1;
-    rb.forEach(n=>F.streams.push({a:q,b:n,rate:34*(1-pass)*(n.p.carry_share||0)/cs,kind:'rush',col:COL.RB,acc:Math.random()}));
-  }
-  const tags=(n)=>n.p?`${n.p.pos} · ${pct(n.p.p_active)} play`:'unlisted receivers';
-  $('#fhead').textContent=`${team} vs ${opp} · pass ${pct(pass)} · ${g[F.side==='home'?'plays_home':'plays_away'].toFixed(0)} plays`;
-  const mx=Math.max(...N.map(n=>n.p?n.p.stack:0),1);
-  $('#flist').innerHTML=N.map((n,i)=>`<div class="frow" data-i="${i}"><span><span class="pos ${n.p?n.p.pos:''}" style="${n.p?'':'background:#8b8b98'}">${n.p?n.p.pos:'—'}</span>${n.label}</span>
+  if(qb)N.push({p:qb,u:.5,yd:-5,share:.13,pos:'QB',label:qb.name,qb:true});
+  rbs.forEach((p,i)=>N.push({p,u:slotsRB[i][0],yd:slotsRB[i][1],share:Math.max(p.carry_share||0,p.tgt_share||0),pos:'RB',label:p.name}));
+  wrs.forEach((p,i)=>N.push({p,u:slotsWR[i][0],yd:slotsWR[i][1],share:p.tgt_share||0,pos:'WR',label:p.name}));
+  N.push({p:null,u:.66,yd:0,share:other,pos:'TE',label:'TE / other',other:true});
+  N.forEach((n,i)=>{n.i=i;n.hv=0;n.pulse=0;n.du=0;n.dyd=0;n.pa=n.p?Math.max(.2,n.p.p_active):1;n.tgt=0;n.car=0});
+  F.nodes=N;
+  F.ol=[.41,.455,.5,.545,.59].map(u=>({u,yd:0}));
+  F.def=[[.42,1.2],[.47,1.2],[.53,1.2],[.58,1.2],[.38,4.5],[.5,4.5],[.62,4.5],[.07,4],[.93,4],[.32,12],[.68,12]].map(([u,yd])=>({u,yd,u0:u,y0:yd}));
+  F.pass=g[F.side==='home'?'pass_rate_home':'pass_rate_away'];
+  F.play=null;F.plays=0;F.passN=0;F.rushN=0;F.log=[];newPlay();
+  const mx=Math.max(...N.map(n=>n.p?n.p.stack:0),1), cc=tcol(team);
+  $('#fhead').textContent=`${team} vs ${opp} · ${pct(F.pass)} pass · ${g[F.side==='home'?'plays_home':'plays_away'].toFixed(0)} plays`;
+  $('#flist').innerHTML=N.map(n=>`<div class="frow" data-i="${n.i}"><span><span class="pos ${n.p?n.p.pos:''}" style="${n.p?'':'background:#8b8b98'}">${n.pos}</span>${n.label}${n.p&&n.p.status?` <span class="st">${n.p.status}</span>`:''}</span>
     <span style="font-family:var(--mono)">${n.p?f1(n.p.expected):'–'}</span>
-    <span class="bar"><b style="width:${n.p?n.p.stack/mx*100:0}%;background:${n.col};opacity:${n.pa}"></b></span>
-    <span class="sub" style="grid-column:1/3">${tags(n)}${n.p&&n.p.pos==='QB'?'':` · tgt ${n.p?pct(n.p.tgt_share||0):pct(n.share)}`}${n.p&&n.p.pos==='RB'?' · carry '+pct(n.p.carry_share||0):''}</span></div>`).join('');
+    <span class="bar"><b style="width:${n.p?n.p.stack/mx*100:0}%;background:${cc};opacity:${n.pa}"></b></span>
+    <span class="sub" style="grid-column:1/3">${n.p?pct(n.p.p_active)+' play':'unlisted receivers'}${n.p&&n.p.pos==='QB'?'':' · tgt '+pct(n.p?n.p.tgt_share||0:n.share)}${n.pos==='RB'?' · carry '+pct(n.p.carry_share||0):''}<span class="tl" id="tl${n.i}" style="float:right;color:${cc}"></span></span></div>`).join('');
   document.querySelectorAll('.frow').forEach(r=>{const n=F.nodes[+r.dataset.i];
     r.onmouseenter=()=>{F.hover=n};r.onmouseleave=()=>{F.hover=null};r.onclick=()=>{if(n.p){select(n.p);showView('forecast')}}});
-  fieldSize();
+  fieldSize();drawBoard();ticker();
 }
 function fieldSize(){
   const c=$('#fc');if(!c)return;const w=c.clientWidth||700,h=c.clientHeight||480,dpr=devicePixelRatio||1;
   if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
-  F.w=w;F.h=h;F.dpr=dpr;
+  F.w=w;F.h=h;F.dpr=dpr;drawBoard();
 }
+// stadium scoreboard: projected score from the simulator, line and total from Vegas
+function drawBoard(){
+  const c=$('#fsb');if(!c||!D)return;const w=c.clientWidth||700,h=c.clientHeight||92,dpr=devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;
+  const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+  const g=D.games[F.game],cell=Math.max(3,Math.min(6,w/130)),y0=(h-5*cell)/2;
+  const side=(team,pts,left,on)=>{const col=tcol(team),al=on?1:.5;x.globalAlpha=al;
+    if(left){dotText(x,team,16,y0,cell,col,.18,'left');dotText(x,pts.toFixed(1),16+(team.length*6+2)*cell,y0,cell,col,.18,'left')}
+    else{dotText(x,team,w-16,y0,cell,col,.18,'right');dotText(x,pts.toFixed(1),w-16-(team.length*6+2)*cell,y0,cell,col,.18,'right')}x.globalAlpha=1};
+  side(g.away,g.pts_away,true,F.side==='away');side(g.home,g.pts_home,false,F.side==='home');
+  const fav=g.spread>0?g.home:g.spread<0?g.away:'PK',c2=Math.max(2.4,cell*.62);
+  dotText(x,`WK ${D.week}`,w/2,y0-c2*.5,c2,'#8b8b98',.12,'center');
+  dotText(x,`${fav==='PK'?'PK':fav+' -'+Math.abs(g.spread)}  O/U ${g.total}`,w/2,y0+c2*7.2,c2,'#ececf1',.12,'center');
+}
+function ticker(){
+  const L=F.log.slice(-4);$('#fticker').innerHTML=`<span style="color:var(--dim)">SAMPLED DRIVE · ${F.team} · ${F.passN} pass / ${F.rushN} rush (model ${pct(F.pass)} pass)</span>`+
+    L.map((l,i)=>`<div style="opacity:${.35+.65*(i+1)/L.length}">${l}</div>`).join('');
+  F.nodes.forEach(n=>{const e=$('#tl'+n.i);if(e)e.textContent=(n.tgt||n.car)?`${n.tgt?n.tgt+' tgt':''}${n.tgt&&n.car?' · ':''}${n.car?n.car+' car':''}`:''});
+}
+// ----- plays: each snap samples who gets the ball from the model's shares (illustrative; no yardage is claimed) -----
+const T={snap0:.9,snap1:1.35,route0:1.45,throw0:1.95,throw1:2.6,hand0:1.7,hand1:1.95,end:3.3,reset:3.9};
+function pick(items,w){let s=w.reduce((a,b)=>a+b,0),r=Math.random()*s;for(let i=0;i<items.length;i++){r-=w[i];if(r<=0)return items[i]}return items[items.length-1]}
+function newPlay(){
+  const qb=F.nodes.find(n=>n.qb),rbs=F.nodes.filter(n=>n.pos==='RB'),rec=F.nodes.filter(n=>!n.qb);
+  if(!qb){F.play=null;return}
+  const isPass=Math.random()<F.pass||!rbs.length;
+  const w=n=>n.pos==='RB'?(n.p.tgt_share||.01):Math.max(n.share,.01);
+  let p;
+  if(isPass){const tgt=pick(rec,rec.map(w)),dir=tgt.u<.5?-1:1,k=Math.random();
+    // route family: seam/go, out, in; endpoints in (u, yards past the line)
+    let r;if(tgt.pos==='RB')r={u1:tgt.u+dir*.13,y1:2.5,cu:tgt.u+dir*.04,cy:-1};
+    else if(tgt.other)r={u1:tgt.u+.02,y1:13,cu:tgt.u,cy:9};
+    else if(k<.34)r={u1:tgt.u-dir*.015,y1:20,cu:tgt.u,cy:14};
+    else if(k<.67)r={u1:tgt.u+dir*.10,y1:9,cu:tgt.u,cy:9};
+    else r={u1:tgt.u-dir*.2,y1:9,cu:tgt.u,cy:9};
+    p={type:'pass',tgt,r,comp:Math.random()<.66,t:0}}
+  else{const rb=pick(rbs,rbs.map(n=>Math.max(n.p.carry_share||.01,.01)));const dir=Math.random()<.5?-1:1;
+    p={type:'rush',tgt:rb,r:{u1:rb.u+dir*.05,y1:6,cu:rb.u+dir*.02,cy:1},t:0}}
+  F.play=p;
+}
+function lastName(n){return n.p?n.p.name.split(' ').slice(-1)[0]:'TE/other'}
+function finishPlay(){
+  const p=F.play,qb=F.nodes.find(n=>n.qb);F.plays++;
+  if(p.type==='pass'){F.passN++;p.tgt.tgt++;if(p.comp)p.tgt.pulse=1;F.log.push(`${qb?lastName(qb):'QB'} pass to ${lastName(p.tgt)}: ${p.comp?'complete':'incomplete'}`)}
+  else{F.rushN++;p.tgt.car++;p.tgt.pulse=1;F.log.push(`${lastName(p.tgt)} rush`)}
+  ticker();
+}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2, clamp01=v=>Math.max(0,Math.min(1,v)), lerp=(a,b,t)=>a+(b-a)*t;
+function qbq(a,b,c,t){return (1-t)*(1-t)*a+2*(1-t)*t*b+t*t*c}
 function fieldStart(){cancelAnimationFrame(F.raf);fieldSize();F.last=performance.now();const loop=ts=>{if(!$('#v-field').classList.contains('on')||document.hidden){F.raf=0;return}
   fieldFrame(ts);F.raf=requestAnimationFrame(loop)};F.raf=requestAnimationFrame(loop)}
 function fieldStop(){cancelAnimationFrame(F.raf);F.raf=0}
-const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function nodeR(n,unit){return (9+38*Math.sqrt(Math.min(.4,n.share)/.4))*unit*(n.qb?.85:1)}
+// digits painted on the turf, rotated so their tops face the nearest sideline, like the real field
+function turfNum(x,num,yd,left,unit){
+  const s=String(num),cols=s.length*6-1,du=.0105,dy=.5;
+  for(let i=0;i<s.length;i++){const g=GL[s[i]];for(let r=0;r<5;r++)for(let k=0;k<5;k++){if(!((g[r]>>(4-k))&1))continue;
+    const kk=i*6+k,u=left?.15+(r-2)*du:.85-(r-2)*du,y=left?yd+(kk-cols/2)*dy:yd-(kk-cols/2)*dy;
+    const [px,py,sc]=proj(u,y);x.globalAlpha=.55;x.fillStyle='#b9bfce';x.beginPath();x.arc(px,py,1.15*sc*unit*1.3,0,7);x.fill()}}x.globalAlpha=1;
+}
+let x;   // field 2d context (module-level so turfNum can draw)
+function nodePos(n){return [n.u+n.du,n.yd+n.dyd]}
 function fieldFrame(ts){
-  const dt=Math.min(.05,(ts-F.last)/1000);F.last=ts;const t=ts/1000;
-  const c=$('#fc'),x=c.getContext('2d');x.setTransform(F.dpr,0,0,F.dpr,0,0);x.clearRect(0,0,F.w,F.h);
-  const mouse=F.mouse, still=F.reduce, unit=Math.min(F.w,F.h*1.35)/700;
-  // hover: nearest node (when the pointer drives it)
-  if(mouse){let best=null,bd=1e9;F.nodes.forEach(n=>{const [px,py]=proj(n.u,n.v);const d=Math.hypot(px-mouse[0],py-mouse[1]);const R=nodeR(n,unit)+14;if(d<R&&d<bd){bd=d;best=n}});F.hover=best}
-  // background dot field: yard lines, line of scrimmage, ripple under the cursor
-  for(let j=9;j<ROWS_G;j++){const v=j/(ROWS_G-1);for(let i=0;i<COLS_G;i++){const u=i/(COLS_G-1);let [px,py,sc]=proj(u,v);
-    const wave=still?0:Math.sin(t*.7+i*.33+j*.21)*.9*sc;let r=.8*sc*unit*1.3,a=j%5===0?.42:.2;if(j===15)a=.7;
-    if(mouse){const d=Math.hypot(px-mouse[0],py-mouse[1]),k=Math.exp(-(d/90)*(d/90));r+=k*1.8*unit;a+=k*.5;py-=k*7*unit}
-    x.globalAlpha=Math.min(1,a);x.fillStyle=j===15?'#8b7bff':'#9a9aa8';x.beginPath();x.arc(px,py+wave,r,0,7);x.fill()}}
-  // flow: dots travel QB -> receiver / back along an arc; arrival pulses the receiver
-  if(!still)F.streams.forEach(s=>{s.acc+=s.rate*dt;while(s.acc>=1){s.acc-=1;F.parts.push({s,t:0,sp:.85+Math.random()*.3,j:(Math.random()-.5)*.03})}});
-  const keep=[];F.parts.forEach(p=>{p.t+=dt*p.sp;if(p.t>=1){p.s.b.pulse=Math.min(1,p.s.b.pulse+.28);return}keep.push(p);
-    const a=p.s.a,b=p.s.b,e=ease(p.t),u=a.u+(b.u-a.u)*e+p.j,vm=(a.v+b.v)/2-(p.s.kind==='pass'?.16:.04),v=(1-e)*(1-e)*a.v+2*(1-e)*e*vm+e*e*b.v;
-    const [px,py,sc]=proj(u,v);x.globalAlpha=Math.sin(p.t*Math.PI)*.95;x.fillStyle=p.s.col;x.beginPath();x.arc(px,py,2.1*sc*unit*1.2,0,7);x.fill()});
-  F.parts=keep.slice(-260);
-  // player clusters: size = usage share, brightness = chance he plays, glow = just received
-  F.nodes.forEach(n=>{const hov=F.hover===n;n.hv+=((hov?1:0)-n.hv)*(1-Math.exp(-dt*10));n.pulse*=Math.exp(-dt*3.2);
-    const [cx,cy,sc]=proj(n.u,n.v),R=nodeR(n,unit)*(1+.1*n.hv),cnt=Math.round(14+120*Math.sqrt(Math.min(.4,n.share)/.4)),dim=F.hover&&!hov?.5:1;
-    for(let k=0;k<cnt;k++){const rr=R*Math.sqrt((k+.5)/cnt),th=k*2.39996+(still?0:t*.25*(k%2?1:-1)*.5),w=still?0:Math.sin(t*1.1+k)*.8;
-      const dx=Math.cos(th)*(rr+w),dy=Math.sin(th)*(rr+w)*.62;
-      x.globalAlpha=Math.min(1,(.35+.65*n.pa)*dim*(.55+.45*n.hv+.4*n.pulse+.35));x.fillStyle=n.col;x.beginPath();x.arc(cx+dx,cy+dy,(1.05+n.pulse*.7+n.hv*.5)*sc*unit*1.35,0,7);x.fill()}
-    x.globalAlpha=(.55+.45*n.hv)*dim;x.fillStyle='#ececf1';x.font=`${Math.round(10*Math.max(.9,unit))}px ui-monospace,monospace`;x.textAlign='center';
-    x.fillText(n.p?n.p.name.split(' ').slice(-1)[0]:'TE / other',cx,cy+R*.62+14*sc);
-    x.globalAlpha=.55*dim;x.fillStyle='#8b8b98';x.fillText(n.p?f1(n.p.expected):pct(n.share),cx,cy+R*.62+26*sc)});
+  const dt=Math.min(.05,(ts-F.last)/1000);F.last=ts;const t=ts/1000,still=F.reduce,unit=Math.min(F.w,F.h*1.35)/700;
+  const c=$('#fc');x=c.getContext('2d');x.setTransform(F.dpr,0,0,F.dpr,0,0);x.clearRect(0,0,F.w,F.h);
+  const mouse=F.mouse,cc=tcol(F.team),oc=tcol(F.opp),P=F.play;
+  // ---- play clock: set, snap, develop, result, reset ----
+  if(P&&!still){P.t+=dt;if(!P.done&&P.t>=T.end){P.done=true;finishPlay()}if(P.t>=T.reset)newPlay()}
+  const pt=P?P.t:0;
+  // route / run progress moves the target's cluster (and returns it after the play)
+  F.nodes.forEach(n=>{let du=0,dy=0;
+    if(P&&n===P.tgt){const st=P.type==='pass'?T.route0:T.hand1,len=P.type==='pass'?1.3:1.25,pr=ease(clamp01((pt-st)/len)),back=pt>T.end?ease(clamp01((pt-T.end)/(T.reset-T.end))):0;
+      const e=(1-back);const uu=qbq(n.u,P.r.cu,P.r.u1,pr),yy=qbq(n.yd,P.r.cy,P.r.y1,pr);du=(uu-n.u)*e;dy=(yy-n.yd)*e}
+    n.du+=(du-n.du)*(1-Math.exp(-dt*(still?100:14)));n.dyd+=(dy-n.dyd)*(1-Math.exp(-dt*(still?100:14)))});
+  if(mouse){let best=null,bd=1e9;F.nodes.forEach(n=>{const [px,py]=proj(...nodePos(n));const d=Math.hypot(px-mouse[0],py-mouse[1]),R=nodeR(n,unit)+12;if(d<R&&d<bd){bd=d;best=n}});F.hover=best}
+  // ---- turf: a dot lattice with 5-yard lines, hash marks, sidelines in team colour ----
+  for(let yd=YD0;yd<=YD1;yd++){const on5=yd%5===0;for(let i=0;i<=40;i++){const u=i/40,side=i===0||i===40,hash=i===9||i===31,inb=i===3||i===37;
+    if(!on5&&!side&&!hash&&!inb)continue;let [px,py,sc]=proj(u,yd);let r=.75*sc*unit*1.25,a=on5?.4:.28,col='#a4a9b8';
+    if(side){col=cc;a=.7}if(yd===0&&!side){col='#4aa8ff';a=.9;r*=1.2}if(yd===10&&!side){col='#ffc857';a=.9;r*=1.2}
+    if(mouse){const d=Math.hypot(px-mouse[0],py-mouse[1]),k=Math.exp(-(d/80)*(d/80));r+=k*1.5*unit;a+=k*.4;py-=k*5*unit}
+    if(!still)py+=Math.sin(t*.7+i*.4+yd*.3)*.5*sc;
+    x.globalAlpha=Math.min(1,a);x.fillStyle=col;x.beginPath();x.arc(px,py,r,0,7);x.fill()}}
+  // turf between lines: faint dots so the field reads as grass-texture, not just lines
+  x.fillStyle='#8c92a3';for(let yd=YD0;yd<=YD1;yd+=1)for(let i=2;i<=38;i+=2){if(yd%5===0)continue;const [px,py,sc]=proj(i/40,yd);x.globalAlpha=.07;x.beginPath();x.arc(px,py,.6*sc*unit*1.2,0,7);x.fill()}
   x.globalAlpha=1;
+  // yard numbers (LOS is the 35: numerals at 30, 40, 50, 40) and the markers' labels
+  [[-5,30],[5,40],[15,50],[25,40]].forEach(([yd,num])=>{turfNum(x,num,yd,true,unit);turfNum(x,num,yd,false,unit)});
+  x.font=`${Math.round(9*Math.max(.9,unit))}px ui-monospace,monospace`;x.textAlign='left';
+  let [lx,ly]=proj(.012,2.3);x.fillStyle='#4aa8ff';x.globalAlpha=.9;x.fillText('LOS',lx,ly);[lx,ly]=proj(.012,10);x.fillStyle='#ffc857';x.fillText('1ST DOWN',lx,ly-6);x.globalAlpha=1;
+  // ---- defense: hollow rings that react to the play ----
+  const dev=P?clamp01((pt-T.route0)/1.5)*(pt>T.end?1-clamp01((pt-T.end)/(T.reset-T.end)):1):0;
+  F.def.forEach((d,k)=>{let u=d.u0,yd=d.y0;
+    if(P&&P.type==='pass'){const tu=P.tgt.u;if(d.y0>=4)u+=(tu-u)*.18*dev;if(d.y0===4.5)yd+=1.8*dev;if(d.y0===12)yd+=-1.5*dev}
+    else if(P){if(d.y0<5)yd-=.9*dev}
+    d.u=u;d.yd=yd+(still?0:Math.sin(t*1.3+k)*.12);const [px,py,sc]=proj(d.u,d.yd);
+    x.globalAlpha=.55;x.strokeStyle=oc;x.lineWidth=1.2;x.beginPath();x.arc(px,py,4.2*sc*unit*1.3,0,7);x.stroke()});
+  x.globalAlpha=1;
+  // ---- offensive line (blockers; not forecast) ----
+  F.ol.forEach(o=>{const [px,py,sc]=proj(o.u,o.yd);x.globalAlpha=.7;x.fillStyle=cc;x.beginPath();x.arc(px,py,3.3*sc*unit*1.3,0,7);x.fill()});
+  // ---- skill players: cluster size = usage, brightness = chance he plays, glow = just received the ball ----
+  F.nodes.forEach(n=>{const hov=F.hover===n;n.hv+=((hov?1:0)-n.hv)*(1-Math.exp(-dt*10));n.pulse*=Math.exp(-dt*2.6);
+    const [cx,cy,sc]=proj(...nodePos(n)),R=nodeR(n,unit)*(1+.12*n.hv)*sc,cnt=Math.round(12+90*Math.sqrt(Math.min(.4,n.share)/.4)),dim=F.hover&&!hov?.5:1;
+    for(let k=0;k<cnt;k++){const rr=R*Math.sqrt((k+.5)/cnt),th=k*2.39996+(still?0:t*.18*(k%2?1:-1)),w=still?0:Math.sin(t*1.1+k)*.7;
+      x.globalAlpha=Math.min(1,(.3+.7*n.pa)*dim*(.6+.4*n.hv+.5*n.pulse));x.fillStyle=n.pulse>.5?'#ffffff':cc;
+      x.beginPath();x.arc(cx+Math.cos(th)*(rr+w),cy+Math.sin(th)*(rr+w)*.66,(1.1+n.pulse*.9+n.hv*.5)*sc*unit*1.35,0,7);x.fill()}
+    // jersey tag: position letter(s) in white at the cluster centre
+    x.globalAlpha=.85*dim;x.fillStyle='#ececf1';x.font=`600 ${Math.round(10*Math.max(.9,unit))}px ui-monospace,monospace`;x.textAlign='center';x.fillText(n.pos,cx,cy+3);
+    x.font=`${Math.round(9.5*Math.max(.9,unit))}px ui-monospace,monospace`;x.globalAlpha=(.6+.4*n.hv)*dim;
+    x.fillText(n.p?lastName(n):'TE / other',cx,cy+R*.66+13*sc);x.globalAlpha=.5*dim;x.fillStyle='#8b8b98';x.fillText(n.p?f1(n.p.expected)+' pts':pct(n.share)+' of tgts',cx,cy+R*.66+25*sc)});
+  x.globalAlpha=1;
+  // ---- the ball: snap, throw or hand-off, along real-looking arcs with a ground shadow ----
+  if(P){const qb=F.nodes.find(n=>n.qb);let bu=.5,by=0,lift=0,ang=0;
+    const qp=qb?[qb.u,qb.yd]:[.5,-5];
+    if(pt<T.snap0){bu=.5;by=0}
+    else if(pt<T.snap1){const e=ease((pt-T.snap0)/(T.snap1-T.snap0));bu=lerp(.5,qp[0],e);by=lerp(0,qp[1],e);lift=Math.sin(e*Math.PI)*5}
+    else if(P.type==='pass'){
+      if(pt<T.throw0){bu=qp[0];by=qp[1]}
+      else{const [tu,ty]=nodePos(P.tgt),e=clamp01((pt-T.throw0)/(T.throw1-T.throw0));
+        if(e<1){const ee=ease(e);bu=lerp(qp[0],P.r.u1,ee);by=lerp(qp[1],P.r.y1,ee);lift=Math.sin(ee*Math.PI)*(30+Math.abs(P.r.y1-qp[1])*1.3);ang=Math.atan2(-(P.r.y1-qp[1]),(P.r.u1-qp[0])*60)}
+        else if(P.comp){bu=tu;by=ty}else{const k=clamp01((pt-T.throw1)/.5);bu=P.r.u1+(P.r.u1<.5?-1:1)*.03*k;by=P.r.y1-2.5*k;lift=Math.sin(Math.min(1,k)*Math.PI)*6}}
+    }else{
+      if(pt<T.hand0){bu=qp[0];by=qp[1]}else if(pt<T.hand1){const e=ease((pt-T.hand0)/(T.hand1-T.hand0)),[ru,ry]=nodePos(P.tgt);bu=lerp(qp[0],ru,e);by=lerp(qp[1],ry,e)}
+      else{const [ru,ry]=nodePos(P.tgt);bu=ru;by=ry}}
+    const [bx,byy,sc]=proj(bu,by);
+    x.globalAlpha=.3;x.fillStyle='#000';x.beginPath();x.ellipse(bx,byy+2,5*sc*unit*1.2,2*sc*unit*1.2,0,0,7);x.fill();
+    x.save();x.translate(bx,byy-lift*unit-3);x.rotate(ang);x.globalAlpha=1;x.fillStyle='#b5651d';x.strokeStyle='#f4f1ea';x.lineWidth=1;
+    x.beginPath();x.ellipse(0,0,6*sc*unit*1.25,3.7*sc*unit*1.25,0,0,7);x.fill();x.beginPath();x.moveTo(-2.2*sc*unit,0);x.lineTo(2.2*sc*unit,0);x.stroke();x.restore();
+    // chalk route: dotted line for the target's route while the play develops
+    if(P.type==='pass'&&pt>T.route0&&pt<T.end){const n=P.tgt;for(let k=1;k<=14;k++){const q=ease(k/14)*ease(clamp01((pt-T.route0)/1.3)),uu=qbq(n.u,P.r.cu,P.r.u1,q),yy=qbq(n.yd,P.r.cy,P.r.y1,q),[px,py,s2]=proj(uu,yy);
+      x.globalAlpha=.55*(1-k/18);x.fillStyle='#f4f1ea';x.beginPath();x.arc(px,py,1.3*s2*unit*1.2,0,7);x.fill()}x.globalAlpha=1}}
   const tip=$('#ftip'),n=F.hover;
   if(n&&mouse){const p=n.p;tip.innerHTML=p?`<b>${p.name}</b> <span class="pos ${p.pos}" style="margin-left:4px">${p.pos}</span><br>stack ${f1(p.stack)} · expected ${f1(p.expected)}<br>plays ${pct(p.p_active)} · targets ${pct(p.tgt_share||0)}${p.pos==='RB'?' · carries '+pct(p.carry_share||0):''}`:`targets to players the model does not list<br>${pct(n.share)} of the team's targets (TE, FB, depth)`;
-    tip.style.left=Math.min(F.w-210,mouse[0]+16)+'px';tip.style.top=Math.max(8,mouse[1]-52)+'px';tip.style.opacity=1}else if(!mouse)tip.style.opacity=0;
+    tip.style.left=Math.min(F.w-230,mouse[0]+16)+'px';tip.style.top=Math.max(8,mouse[1]-56)+'px';tip.style.opacity=1}else if(!mouse)tip.style.opacity=0;
   document.querySelectorAll('.frow').forEach((r,i)=>r.classList.toggle('on',F.hover===F.nodes[i]));
 }
-function nodeR(n,unit){return (14+58*Math.sqrt(Math.min(.4,n.share)/.4))*unit*(n.qb?.9:1)}
 /* ---------------- prospects ---------------- */
 let PV=[];
 function initProspects(){
