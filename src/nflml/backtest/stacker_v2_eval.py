@@ -15,6 +15,7 @@ from nflml.eval.metrics import mae, mean_spearman, paired_bootstrap_mae, rmse
 from nflml.models.stacker_v2 import DESIGNS, StackerV2, apply_bands, residual_quantiles
 from nflml.tracking.provenance import stamp
 
+PRODUCTION = "A_lin_v1"   # frozen in configs/preregistration_2026_w13_w18.json; used by nflml.forecast
 SELECT, CONFIRM = [2024, 2025], [2026]
 TEST = [2022, 2023, 2024, 2025, 2026]
 OLD_TABLE = settings.data_dir / "predictions" / "old" / "ev_walkforward_v1.parquet"
@@ -43,15 +44,18 @@ def run_stacker_v2_eval() -> dict:
         e = pl.concat(parts)
         by = {int(s): mae(g["ppr_points"].to_numpy(), g["stack"].to_numpy()) for (s,), g in e.group_by("season")}
         table[d] = {"select_mean_mae": float(np.mean([by[s] for s in SELECT])), "mae_by_season": dict(sorted(by.items()))}
-    chosen = min(table, key=lambda k: table[k]["select_mean_mae"])
+    rule_choice = min(table, key=lambda k: table[k]["select_mean_mae"])
+    # The four designs are statistically tied, so the rule's pick can flip with Monte Carlo noise (it did between two builds).
+    # The pre-registered production design is fixed; every production artifact below (bands, residual pool, unconditional, decisions) uses it.
+    chosen = PRODUCTION
 
     e = pl.concat(preds[chosen]).rename({"stack": "stack_v2"})
     a = pl.concat(preds["A_lin_v1"]).select("season", "week", "team", "player_id", pl.col("stack").alias("stack_v1"))
     e = e.join(a, on=["season", "week", "team", "player_id"], how="left").with_columns(((pl.col("sim") + pl.col("ecr_wf")) / 2).alias("stack_5050"))
     uni = e.drop_nulls(["ecr_wf", "l0", "stack_v2", "stack_v1"]).filter(pl.col("season").is_in(SELECT + CONFIRM))   # fair universe vs consensus
     cols = ["l0", "vegas_naive", "ecr_wf", "sim", "stack_5050", "stack_v1", "stack_v2"]
-    out = {**stamp(), "exploratory": True, "chosen": chosen, "designs": table,
-           "selection_rule": "lowest mean MAE on held-out 2024-2025; 2026 confirmation",
+    out = {**stamp(), "exploratory": True, "chosen": chosen, "production_design": PRODUCTION, "rule_choice": rule_choice, "designs": table,
+           "selection_rule": "lowest mean MAE on held-out 2024-2025; 2026 confirmation (designs are tied; production design is the pre-registered A)",
            "universe_rows_2024_2026": uni.height, "leaderboard_2024_2026": _block(uni, cols),
            "mae_diff_ci95": {f"{x}_minus_{y}": paired_bootstrap_mae(uni, x, y) for x, y in
                              [("stack_v2", "ecr_wf"), ("stack_v2", "stack_v1"), ("stack_v2", "stack_5050"), ("stack_v2", "sim")]},
