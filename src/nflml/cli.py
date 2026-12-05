@@ -1,0 +1,52 @@
+import json
+
+import typer
+
+app = typer.Typer(no_args_is_help=True)
+
+
+@app.command()
+def ingest():
+    """Pull nflverse core tables to raw parquet."""
+    from nflml.data.ingest import ingest as run
+
+    typer.echo(json.dumps(run(), indent=2))
+
+
+@app.command()
+def backtest(
+    final: bool = typer.Option(False, help="Run the locked 2022-2025 TEST split (once!)"),
+    force: bool = typer.Option(False, help="Allow re-running an already-run TEST split"),
+):
+    """Run the baseline ladder walk-forward backtest."""
+    from nflml.backtest.runner import run_ladder
+
+    typer.echo(json.dumps(run_ladder(final=final, force=force), indent=2))
+
+
+@app.command()
+def backtest_stage1():
+    """Team-level backtest of the Stage 1 game-script simulator (validation season)."""
+    from nflml.backtest.stage1 import run_stage1
+
+    typer.echo(json.dumps(run_stage1(), indent=2))
+
+
+@app.command()
+def backtest_sim():
+    """Full layered simulator vs the baseline ladder (validation season)."""
+    from nflml.backtest.sim_ladder import run_sim_ladder
+
+    typer.echo(json.dumps(run_sim_ladder(), indent=2, default=float))
+
+
+@app.command()
+def audit_ecr():
+    """Report FantasyPros ECR coverage and point-in-time guarantees."""
+    from nflml.data.ecr_audit import audit
+
+    typer.echo(audit())
+
+
+if __name__ == "__main__":
+    app()

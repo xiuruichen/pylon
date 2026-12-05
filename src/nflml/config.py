@@ -1,0 +1,23 @@
+"""Runtime settings. Data lives outside OneDrive (file locks) under NFLML_DATA_DIR."""
+import os
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _default_data_dir() -> Path:
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home() / ".local" / "share")
+    return Path(base) / "nflml"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="NFLML_")
+
+    data_dir: Path = _default_data_dir()
+
+    @property
+    def raw_dir(self) -> Path:
+        return self.data_dir / "raw"
+
+
+settings = Settings()
