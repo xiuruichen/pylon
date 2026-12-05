@@ -94,62 +94,63 @@ def optimize_pwin(start: list, bench_by: dict, sims: dict, opp_total: np.ndarray
     return lu
 
 
-def run_decisions(n_sims: int = 1000) -> dict:
-    df, ev, m = validation_frame(n_sims)
-    # ---- 1. pairwise start/sit accuracy ----
-    cols = [*FORECASTERS, "l0"]
+def evaluate_decisions(ev: pl.DataFrame, m, seasons: list[int]) -> dict:
+    """Start/sit accuracy + lineup win rates for the given evaluated frame. Week keys are (season, week)."""
+    cols = list(dict.fromkeys([*FORECASTERS, "l0"]))
     acc = {}
     for gap, name in ((0.0, "all_pairs"), (5.0, "gap_ge_5")):
-        by = {c: pairwise_by_week(ev, c, min_gap=gap) for c in dict.fromkeys(cols)}
+        by = {c: pairwise_by_week(ev, c, min_gap=gap) for c in cols}
         acc[name] = {"accuracy": {c: accuracy(v) for c, v in by.items()},
                      "diff_vs_ecr_ci95": {c: paired_boot_acc(by[c], by["ecr"]) for c in by if c != "ecr"}}
-    # ---- 2. lineups vs ADP-drafted opponents ----
     rng = np.random.default_rng(0)
     pos_of = {r["player_id"]: r["position"] for r in ev.select("player_id", "position").unique().iter_rows(named=True)}
-    teams = preseason_draft(2021, set(pos_of), pos_of)
     sims = conditional_sims(m, ev, 500, rng)
-    evd = {(r["week"], r["player_id"]): r for r in ev.iter_rows(named=True)}
-    weeks = sorted(ev["week"].unique().to_list())
+    evd = {(r["season"], r["week"], r["player_id"]): r for r in ev.iter_rows(named=True)}
     res = {f: {"pts": [], "win": []} for f in [*FORECASTERS, "sim_pwin"]}
     wk_of = []
-    for w in weeks:
-        lineups = {}
-        for t, roster in enumerate(teams):
-            avail = [(p, pos_of[p]) for p in roster if (w, p) in evd]
-            for f in FORECASTERS:
-                lineups[(t, f)] = pick_lineup([(p, ps, evd[(w, p)][f]) for p, ps in avail])
-        real = lambda lu: sum(evd[(w, p)]["ppr_points"] for p in lu if p is not None)
-        for t in range(N_TEAMS):
-            o = (t + w) % N_TEAMS or (t + 1) % N_TEAMS
-            if o == t: o = (t + 1) % N_TEAMS
-            opp_lu = lineups[(o, "ecr")]
-            opp_real = real(opp_lu)
-            for f in FORECASTERS:
-                mine = real(lineups[(t, f)])
-                res[f]["pts"].append(mine); res[f]["win"].append(float(mine > opp_real) + 0.5 * float(mine == opp_real))
-            avail = [p for p in teams[t] if (w, p) in evd]
-            if avail and any(p is not None for p in lineups[(t, "sim")]):
-                opp_tot = sum((sims[int(evd[(w, p)]["_i"])] for p in opp_lu if p is not None), np.zeros(500))
-                simsd = {p: sims[int(evd[(w, p)]["_i"])] for p in avail}
-                lu = optimize_pwin(lineups[(t, "sim")], {p: 1 for p in avail}, simsd, opp_tot, pos_of)
-                mine = real(lu)
-            else:
-                mine = real(lineups[(t, "sim")])
-            res["sim_pwin"]["pts"].append(mine); res["sim_pwin"]["win"].append(float(mine > opp_real) + 0.5 * float(mine == opp_real))
-            wk_of.append(w)
+    for season in seasons:
+        teams = preseason_draft(season, {p for (s_, _, p) in evd if s_ == season}, pos_of)
+        for w in sorted({w for (s_, w, _) in evd if s_ == season}):
+            lineups = {}
+            for t, roster in enumerate(teams):
+                avail = [(p, pos_of[p]) for p in roster if (season, w, p) in evd]
+                for f in FORECASTERS:
+                    lineups[(t, f)] = pick_lineup([(p, ps, evd[(season, w, p)][f]) for p, ps in avail])
+            real = lambda lu: sum(evd[(season, w, p)]["ppr_points"] for p in lu if p is not None)
+            for t in range(N_TEAMS):
+                o = (t + w) % N_TEAMS
+                if o == t: o = (t + 1) % N_TEAMS
+                opp_lu = lineups[(o, "ecr")]
+                opp_real = real(opp_lu)
+                for f in FORECASTERS:
+                    mine = real(lineups[(t, f)])
+                    res[f]["pts"].append(mine); res[f]["win"].append(float(mine > opp_real) + 0.5 * float(mine == opp_real))
+                avail = [p for p in teams[t] if (season, w, p) in evd]
+                if avail and any(p is not None for p in lineups[(t, "sim")]):
+                    opp_tot = sum((sims[int(evd[(season, w, p)]["_i"])] for p in opp_lu if p is not None), np.zeros(500))
+                    simsd = {p: sims[int(evd[(season, w, p)]["_i"])] for p in avail}
+                    mine = real(optimize_pwin(lineups[(t, "sim")], {p: 1 for p in avail}, simsd, opp_tot, pos_of))
+                else:
+                    mine = real(lineups[(t, "sim")])
+                res["sim_pwin"]["pts"].append(mine); res["sim_pwin"]["win"].append(float(mine > opp_real) + 0.5 * float(mine == opp_real))
+                wk_of.append(season * 100 + w)
     wk = np.array(wk_of)
-    ub = np.unique(wk)
+    idxs = [np.where(wk == u)[0] for u in np.unique(wk)]
     brng = np.random.default_rng(1)
-    idxs = [np.where(wk == u)[0] for u in ub]
     def boot(a, b, key, n=2000):
         d = np.array(res[a][key]) - np.array(res[b][key])
         bs = [d[np.concatenate([idxs[i] for i in brng.integers(0, len(idxs), len(idxs))])].mean() for _ in range(n)]
         return [float(d.mean()), float(np.quantile(bs, .025)), float(np.quantile(bs, .975))]
-    lineup = {f: {"mean_points": float(np.mean(v["pts"])), "win_rate_vs_ecr_opponents": float(np.mean(v["win"]))} for f, v in res.items()}
-    out = {**stamp(), "n_matchups": len(wk), "pairwise_accuracy": acc, "lineups": lineup,
-           "lineup_points_diff_vs_ecr_ci95": {f: boot(f, "ecr", "pts") for f in res if f != "ecr"},
-           "lineup_win_diff_vs_ecr_ci95": {f: boot(f, "ecr", "win") for f in res if f != "ecr"},
-           "league": {"teams": N_TEAMS, "roster": ROSTER, "lineup": "1QB 2RB 2WR 1FLEX", "draft": "snake from preseason ECR redraft-overall"}}
+    return {"n_matchups": len(wk), "pairwise_accuracy": acc,
+            "lineups": {f: {"mean_points": float(np.mean(v["pts"])), "win_rate_vs_ecr_opponents": float(np.mean(v["win"]))} for f, v in res.items()},
+            "lineup_points_diff_vs_ecr_ci95": {f: boot(f, "ecr", "pts") for f in res if f != "ecr"},
+            "lineup_win_diff_vs_ecr_ci95": {f: boot(f, "ecr", "win") for f in res if f != "ecr"},
+            "league": {"teams": N_TEAMS, "roster": ROSTER, "lineup": "1QB 2RB 2WR 1FLEX", "draft": "snake from preseason ECR redraft-overall"}}
+
+
+def run_decisions(n_sims: int = 1000) -> dict:
+    df, ev, m = validation_frame(n_sims)
+    out = {**stamp(), **evaluate_decisions(ev, m, [2021])}
     d = settings.data_dir / "runs"
     (d / f"decisions_{datetime.now():%Y%m%d_%H%M%S}.json").write_text(json.dumps(out, indent=2, default=float))
     return out

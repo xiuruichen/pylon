@@ -10,6 +10,9 @@ def _default_data_dir() -> Path:
     return Path(base) / "nflml"
 
 
+ROOT = Path(__file__).resolve().parents[2]
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="NFLML_")
 

@@ -18,22 +18,25 @@ from nflml.tracking.provenance import stamp
 COMPONENTS = ["sim", "ecr", "vegas_naive", "l0"]
 
 
-def _frame(df: pl.DataFrame, meta: pl.DataFrame, season: int) -> pl.DataFrame:
+def _frame(df: pl.DataFrame, meta: pl.DataFrame, season) -> pl.DataFrame:
+    seasons = [season] if isinstance(season, int) else list(season)
     m = meta.with_row_index("_i").select("season", "week", "player_id", "team", "sim", "_i")
-    ev = df.filter(pl.col("season") == season).join(m, on=["season", "week", "player_id", "team"], how="inner")
+    ev = df.filter(pl.col("season").is_in(seasons)).join(m, on=["season", "week", "player_id", "team"], how="inner")
     ev = ev.drop_nulls([*COMPONENTS, "ppr_points"])
     assert ev.select("season", "week", "player_id").is_duplicated().sum() == 0
     return ev
 
 
-def validation_frame(n_sims: int = 1000, use_usage: bool = False):
+def validation_frame(n_sims: int = 1000, use_usage: bool = False, seasons: list[int] | None = None,
+                     train_end: int = 2020, allow_test: bool = False):
     """Validation-2021 rows with every forecaster (baselines, simulator, and blends) plus the simulator meta."""
     df = attach_ecr(build_dataset())
     vegas = fit_vegas(df.filter(pl.col("season").is_in(list(TRAIN))))
     curves = fit_ecr_curve(df.filter(pl.col("season").is_in(ECR_CURVE)))
     df = df.with_columns(predict_vegas(df, vegas), predict_ecr(df, curves))
-    m21, _ = simulate_season(VALIDATION, n_sims, train_end=2020, use_usage=use_usage)
-    ev = _frame(df, m21, 2021)
+    seasons = seasons or VALIDATION
+    m21, _ = simulate_season(seasons, n_sims, train_end=train_end, use_usage=use_usage, allow_test=allow_test)
+    ev = _frame(df, m21, seasons)
     ev = ev.with_columns(
         ((pl.col("sim") + pl.col("ecr")) / 2).alias("stack_5050"),
         ((pl.col("ecr") + pl.col("vegas_naive")) / 2).alias("ecr_vegas_5050"),

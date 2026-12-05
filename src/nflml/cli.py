@@ -89,6 +89,14 @@ def decisions():
 
 
 @app.command()
+def final():
+    """ONE-SHOT pre-registered evaluation on the locked 2022-2025 test seasons."""
+    from nflml.backtest.final import run_final
+
+    typer.echo(json.dumps(run_final(), indent=2, default=float))
+
+
+@app.command()
 def audit_ecr():
     """Report FantasyPros ECR coverage and point-in-time guarantees."""
     from nflml.data.ecr_audit import audit
