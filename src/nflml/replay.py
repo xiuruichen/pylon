@@ -56,8 +56,10 @@ def _before(df: pl.DataFrame, season: int, week: int) -> pl.DataFrame:
 
 def replay_week(season: int, week: int, n_sims: int, table: pl.DataFrame, resid: pl.DataFrame, out_dir=REPLAY_DIR) -> tuple[dict, pl.DataFrame | None]:
     sched = ds._raw("schedules").filter((pl.col("season") == season) & (pl.col("week") == week) & (pl.col("game_type") == "REG"))
-    first_day = min(datetime.strptime(g, "%Y-%m-%d") for g in sched["gameday"].to_list())
-    generated = (first_day - timedelta(days=1)).replace(hour=12, tzinfo=timezone.utc)
+    # stamped as issued the evening before the main (Sunday) slate: after the Friday consensus scrape and the injury reports it uses,
+    # so a Thursday game is excluded from scoring, exactly as in the live Friday procedure
+    modal_day = sched["gameday"].mode().sort()[0]
+    generated = (datetime.strptime(modal_day, "%Y-%m-%d") - timedelta(days=1)).replace(hour=23, tzinfo=timezone.utc)
     with hidden_from(season, week):
         f = fc.forecast_core(season, week, n_sims, _before(table, season, week), _before(resid, season, week), fc.MODEL_VERSION)
     f.update({"generated_at": generated.isoformat(), "replay": True})

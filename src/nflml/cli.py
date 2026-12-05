@@ -222,6 +222,16 @@ def replay(
 
 
 @app.command()
+def live_status(season: int = 2026, model: str = "stacker-v2"):
+    """Archived live forecasts, which weeks are scored, and the pooled pre-registered comparison so far."""
+    from nflml.backtest.live_score import ARCHIVE, SCORES, pool_scores
+
+    arch = sorted(p.name for p in ARCHIVE.glob(f"forecast_{season}_w*.json"))
+    scored = sorted(p.name for p in SCORES.glob(f"score_{season}_w*.json")) if SCORES.exists() else []
+    typer.echo(json.dumps({"archived": arch, "scored": scored, "pooled": pool_scores(season, model)}, indent=2, default=float))
+
+
+@app.command()
 def audit_ecr():
     """Report FantasyPros ECR coverage and point-in-time guarantees."""
     from nflml.data.ecr_audit import audit

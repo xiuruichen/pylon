@@ -17,6 +17,13 @@ noise (regenerating the v2 Week 13 forecast moved individual stack values by up 
 and the headline numbers in the documents are one Monte Carlo draw of the evaluation, reproducible to within a few thousandths of MAE (see `docs/results/reproducibility.md`).
 The archive files and their SHA-256 values are the record. Repair: the array is sorted, and a test asserts bit-identical repeated simulations. This is a draw-order change only, not a model change.
 
+## 3. The weekly procedure named the wrong day for the consensus scrape
+Step 1 of the pre-registered procedure says to forecast "Wednesday or Thursday (after the weekly consensus scrape)". Every FantasyPros scrape in the archive is dated a **Friday**, and the consensus join
+only accepts a scrape at most four days before gameday, so a Wednesday or Thursday run for Sunday games would find only the previous Friday's scrape (about eight days old), produce no consensus, and fall back to the
+no-consensus model, which is not the configuration that was validated. Corrected procedure: forecast on **Friday evening after the new scrape (or Saturday) and before the first Sunday kickoff**; verify the latest `ff_rankings`
+scrape date is that Friday. Consequence by design: Thursday-night games (which kick off before the Friday scrape exists) get no consensus and are outside the record. Week 13 was archived on a Friday night and is unaffected.
+Also: pooled scoring over weeks 13-18 is `uv run nflml live-status` (persists per-week player rows and computes the pre-registered week-clustered bootstrap); this scoring tool was added after the freeze and does not feed any forecast.
+
 ## What is frozen for weeks 14-18 (and what is not)
 Use tag **`prereg-2026-r2`** (the commit that adds the sort and the tests above and otherwise differs from `prereg-2026-r1` only in evaluation/replay/dashboard/scoring tooling and documentation, none of which feed
 a forecast; `docs/results/reproducibility.md` lists the diff of `src/` between r1 and r2). Model, features, designs, hyperparameters and the weekly procedure in the pre-registration are unchanged.

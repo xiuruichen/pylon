@@ -59,7 +59,6 @@ def score_forecast(f: dict, season: int, week: int, model: str) -> tuple[dict, p
            "n_games_eligible": eligible.height, "n_players_scored_conditional": cond.height, "n_players_scored_unconditional": d.height}
     if cond.height:
         out["conditional_mae"] = {c: float(np.mean(np.abs(cond[c].to_numpy() - y))) for c in ("stack_cond", "ecr_cond", "sim_cond")}
-        out["conditional_mae_diff_stack_minus_ecr"] = list(paired_bootstrap_mae(cond, "stack_cond", "ecr_cond")) if cond.height > 20 else None
         out["coverage_90"] = float(((cond["ppr_points"] >= cond["lo90"]) & (cond["ppr_points"] <= cond["hi90"])).mean())
     u = d.filter(pl.col("ecr_cond").is_not_null())
     yu = u["ppr_points"].to_numpy()
@@ -68,8 +67,37 @@ def score_forecast(f: dict, season: int, week: int, model: str) -> tuple[dict, p
     return out, d
 
 
+ROW_COLS = ["season", "week", "player_id", "team", "pos", "played", "ppr_points", "stack_cond", "ecr_cond", "sim_cond", "lo90", "hi90", "stack_unc", "ecr_unc"]
+
+
 def score_week(season: int, week: int, model: str = "stacker-v2") -> dict:
-    out, _ = score_forecast(load_forecast(season, week, model), season, week, model)
+    out, rows = score_forecast(load_forecast(season, week, model), season, week, model)
     SCORES.mkdir(parents=True, exist_ok=True)
     (SCORES / f"score_{season}_w{week:02d}_{model}.json").write_text(json.dumps(out, indent=2, default=float), encoding="utf-8")
+    if rows is not None:   # persisted so the pre-registered POOLED comparison can be computed later without re-deriving anything
+        (SCORES / f"rows_{season}_w{week:02d}_{model}.json").write_text(json.dumps(rows.select(ROW_COLS).to_dicts(), default=float), encoding="utf-8")
+    return out
+
+
+def pool_scores(season: int = 2026, model: str = "stacker-v2", weeks: tuple[int, int] = (13, 18)) -> dict:
+    """The pre-registered primary comparison: pooled over scored holdout weeks, paired bootstrap with whole weeks as blocks."""
+    files = sorted(SCORES.glob(f"rows_{season}_w*_{model}.json"))
+    files = [f for f in files if weeks[0] <= int(f.stem.split("_w")[1].split("_")[0]) <= weeks[1]]
+    if not files:
+        return {"season": season, "model": model, "weeks_scored": 0, "status": "no scored weeks yet"}
+    d = pl.concat([pl.DataFrame(json.loads(f.read_text(encoding="utf-8")), infer_schema_length=None) for f in files], how="diagonal_relaxed")
+    cond = d.filter(pl.col("played") & pl.col("ecr_cond").is_not_null())
+    y = cond["ppr_points"].to_numpy()
+    unc = d.filter(pl.col("ecr_cond").is_not_null())
+    yu = unc["ppr_points"].to_numpy()
+    out = {"season": season, "model": model, "weeks_scored": len(files), "weeks": sorted(d["week"].unique().to_list()),
+           "conditional_rows": cond.height,
+           "conditional_mae": {c: float(np.mean(np.abs(cond[c].to_numpy() - y))) for c in ("stack_cond", "ecr_cond", "sim_cond")},
+           "mae_diff_ci95": {"stack_minus_consensus": list(paired_bootstrap_mae(cond, "stack_cond", "ecr_cond")),
+                             "stack_minus_simulator": list(paired_bootstrap_mae(cond, "stack_cond", "sim_cond"))},
+           "coverage_90": float(((cond["ppr_points"] >= cond["lo90"]) & (cond["ppr_points"] <= cond["hi90"])).mean()),
+           "unconditional_mae": {"stack_x_p_active": float(np.mean(np.abs(unc["stack_unc"].to_numpy() - yu))),
+                                 "consensus_x_appearance_rate": float(np.mean(np.abs(unc["ecr_unc"].to_numpy() - yu)))},
+           "note": "with only a few weeks the week-clustered interval is wide; report whatever it shows (pre-registration decision rule)"}
+    (SCORES / f"pooled_{season}_{model}.json").write_text(json.dumps(out, indent=2, default=float), encoding="utf-8")
     return out

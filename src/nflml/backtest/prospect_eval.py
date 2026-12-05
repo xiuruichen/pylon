@@ -100,7 +100,10 @@ def run_prospect_eval() -> dict:
            "by_position": {p: _block(w.filter(pl.col("position") == p)) for p in ("QB", "RB", "WR")},
            "late_picks_gt100": _block(w.filter(pl.col("pick") > 100)),
            "round1": _block(w.filter(pl.col("pick") <= 32)),
-           "alpha_sensitivity": alpha_sensitivity(t)}
+           "alpha_sensitivity": alpha_sensitivity(t),
+           # prospects whose draft record could not be joined to a weekly-stats id were scored as 0 points; check that this is not driving the result
+           "unmatched_ids": {"n_unmatched_through_2025": athletic_present.filter(pl.col("player_id").is_null()).height,
+                             "excluding_unmatched": _block(walk_forward(t.filter(pl.col("player_id").is_not_null() | (pl.col("cls") > 2025))))}}
     rows = comps(t)
     d = settings.data_dir / "prospects"
     d.mkdir(parents=True, exist_ok=True)

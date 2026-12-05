@@ -58,6 +58,11 @@ def run_stacker_v2_eval() -> dict:
            "confirm_2026_mae": {c: mae(g["ppr_points"].to_numpy(), g[c].to_numpy()) for c in cols for g in [uni.filter(pl.col("season") == 2026)]},
            "all_played_2024_2026": _block(e.filter(pl.col("season").is_in(SELECT + CONFIRM)).drop_nulls(["l0", "stack_v2"]), ["l0", "sim", "stack_v2"])}
 
+    # decisions for THIS stacker (start/sit accuracy; lineups vs calibrated-consensus lineups), same fair universe, 2024-2026
+    from nflml.backtest.decisions import evaluate_decisions
+
+    out["decisions"] = evaluate_decisions(uni, None, SELECT + CONFIRM, forecasters=["ecr_wf", "stack_v2", "stack_5050", "sim"], baseline="ecr_wf")
+
     # held-out evidence that the QB fixes worked: simulator bias by position, old table vs rebuilt table
     if OLD_TABLE.exists():
         old = pl.read_parquet(OLD_TABLE).filter(pl.col("played") & pl.col("sim").is_not_null() & pl.col("season").is_in(TEST))
