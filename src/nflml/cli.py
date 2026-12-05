@@ -145,11 +145,24 @@ def build_dashboard():
 
 
 @app.command()
-def walkforward(n_sims: int = 1000, force: bool = typer.Option(False, help="Rebuild seasons that already exist")):
+def walkforward(
+    n_sims: int = 1000,
+    force: bool = typer.Option(False, help="Rebuild seasons that already exist"),
+    seasons: str = typer.Option("", help="Comma-separated seasons to (re)build, e.g. 2026; default all of 2020-2026"),
+):
     """Build the walk-forward prediction table (annual refit) for 2020-2026; resumable per season."""
     from nflml.backtest.walkforward import build_walkforward
 
-    typer.echo(json.dumps(build_walkforward(n_sims=n_sims, force=force), indent=2, default=float))
+    chosen = [int(s) for s in seasons.split(",") if s] or None
+    typer.echo(json.dumps(build_walkforward(seasons=chosen, n_sims=n_sims, force=force), indent=2, default=float))
+
+
+@app.command()
+def score_week(season: int = 2026, week: int = 13, model: str = "stacker-v2"):
+    """Score an archived forecast against realized results (only games that kicked off after the archive date)."""
+    from nflml.backtest.live_score import score_week as run
+
+    typer.echo(json.dumps(run(season, week, model), indent=2, default=float))
 
 
 @app.command()

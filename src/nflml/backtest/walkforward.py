@@ -101,7 +101,8 @@ def build_walkforward(seasons: list[int] | None = None, n_sims: int = 1000, forc
         t0 = time.time()
         season_table(s, n_sims).write_parquet(path)
         timing[s] = round(time.time() - t0)
-    df = pl.concat([pl.read_parquet(OUT_DIR / f"season={s}.parquet") for s in seasons if (OUT_DIR / f"season={s}.parquet").exists()], how="diagonal_relaxed")
+    # the final table always covers every season that has been built, not only the ones rebuilt in this call
+    df = pl.concat([pl.read_parquet(OUT_DIR / f"season={s}.parquet") for s in SEASONS if (OUT_DIR / f"season={s}.parquet").exists()], how="diagonal_relaxed")
     # walk-forward calibrated consensus: curve for season s fit ONLY on ECR-era rows of earlier seasons
     parts = []
     for s in sorted(df["season"].unique().to_list()):
