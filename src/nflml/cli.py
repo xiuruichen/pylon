@@ -134,7 +134,10 @@ def build_dashboard():
     """Inline the newest forecast into a standalone dashboard/dist/index.html."""
     from nflml.dashboard_build import build
 
+    from nflml.dashboard_build import build_artifact
+
     typer.echo(build())
+    typer.echo(build_artifact())
 
 
 @app.command()
