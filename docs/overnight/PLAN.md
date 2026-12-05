@@ -21,13 +21,19 @@ If behind schedule drop in this order: T10, prospect view in T7, T4, then shrink
 - [x] T1 Foundation table (0.5 h write + ~2 h background compute). Walk-forward predictions with annual refit (train_end = s-1) for 2020-2026; save per-row sim mean/sd/quantiles, p_active, played flag (offense_snaps > 0), rows for rostered non-players. Output `predictions/ev_walkforward.parquet` + manifest. Skip: restrict to 2023-2026 if compute > 3 h.
 - [x] T2 Prospect model (2.5 h). Combine + draft + age to rookie-year PPR/usage; walk-forward by draft class; baselines: position mean, draft capital only, preseason ECR; does athleticism add beyond draft capital (CIs). Comps arrays for the dashboard. Done: walk-forward table, bootstrap CIs, join unit test, README section. Skip: report coverage honestly if joins < 80%.
 - [x] T3 P(active) model (1.5 h). Label offense_snaps > 0; pre-gameday injury/practice features; Brier and log-loss vs appearance-rate baseline; unconditional expected-points metric. Done: leakage test on report dates; calibration table. Skip: negative result if gain < noise.
-- [ ] T4 QB root cause (1 h hard box). Oracle comparison of simulated vs realized QB components on 2021; fix inside simulator if a clear cause exists. Skip: log findings.
+- [x] T4 QB root cause (1 h hard box). Oracle comparison of simulated vs realized QB components on 2021; fix inside simulator if a clear cause exists. Skip: log findings.
 - [ ] T5 Stacker v2 + calibrated intervals (1.5 h). Designs declared here before running; selection by fixed rule (lowest mean MAE on the held-out middle seasons); conformal intervals by position and sim spread; coverage and CRPS vs raw sim band. Done: coverage near 50/80/95 on held-out seasons.
 - [ ] T6 Front door (1.5 h). README top-down; history to docs/LAB_NOTEBOOK.md; docs/REPORT.md with figures from `nflml figures`; CI workflow (lint + data-free unit tests); docs/application/FACTS.md (factual third person; the user writes any first-person text).
 - [ ] T7 Dashboard v2 (1 h). Calibrated band, track-record tab, how-it-works tab, prospect/comps view if T2 done, week selector; Playwright check at 1500 px and 400 px; republish artifact.
 - [ ] T8 Verify (0.8 h). Clean-clone reproducibility pass; one Sonnet checker over the night's diff; advisor call; fix real findings only.
 - [ ] T9 Pre-register and finish (0.4 h). `configs/preregistration_2026_w14_18.json` (model frozen); `nflml score-week`; MORNING.md; set DONE.
 - [ ] T10 Live-season test harness (stretch, 1.5 h box). `nflml replay` (pseudo-live replay of past weeks with archive + score), `nflml live-status`, one replayed example week for the dashboard.
+
+## T5 pre-declaration (written before any stacker-v2 result exists)
+Table: rebuilt walk-forward table (annual refit, clean HEAD 57df1e5). Conditional point target: `ppr_actual` on rows with `played`. Designs, per position:
+A = linear [sim, ecr_wf, ecr_rank, l0] (reproduces stacker v1); B = A + sim_sd; C = LightGBM on [sim, sim_sd, ecr_wf, ecr_rank, l0, vegas_naive, pos, implied_pts, team_spread]; D = B + vegas_naive. Linear designs use a no-consensus fallback model (same features minus ecr) for the ~30% of rows without a consensus rank.
+Selection rule (fixed now): lowest mean MAE over held-out 2024 and 2025 (each season predicted from earlier seasons only); 2026 is confirmation. Unconditional product: chosen stacker x P(active) model (T3) vs stacker v1 x appearance rate vs oracle.
+Calibrated intervals: pooled walk-forward residuals of earlier held-out seasons, by position and sim_sd tercile, quantiles at 2.5/10/25/75/90/97.5; evaluate coverage and pinball loss vs the raw simulator band on 2024-2026.
 
 ## DONE marker
 (not set)

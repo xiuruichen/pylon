@@ -177,6 +177,14 @@ def qb_diag():
 
 
 @app.command()
+def stacker_v2_eval():
+    """T5: walk-forward stacker v2 designs, conformal bands, and the P(active)-weighted unconditional product."""
+    from nflml.backtest.stacker_v2_eval import run_stacker_v2_eval
+
+    typer.echo(json.dumps(run_stacker_v2_eval(), indent=2, default=float))
+
+
+@app.command()
 def audit_ecr():
     """Report FantasyPros ECR coverage and point-in-time guarantees."""
     from nflml.data.ecr_audit import audit
