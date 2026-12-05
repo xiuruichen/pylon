@@ -58,7 +58,7 @@ def player_game_table(half_life: float = HALF_LIFE) -> pl.DataFrame:
     return base.join(idx, on=["season", "week", "team"], how="left").sort("season", "week", "team", "player_id")
 
 
-def team_other_shares(half_life: float = HALF_LIFE) -> pl.DataFrame:
+def team_other_shares(half_life: float = HALF_LIFE, future: pl.DataFrame | None = None) -> pl.DataFrame:
     """Per team-game share of targets/carries going to players OUTSIDE QB/RB/WR (TEs, FBs, ...), with EWMA prior."""
     ps = (
         _raw("player_stats").filter((pl.col("season_type") == "REG") & pl.col("position").is_in(POSITIONS))
@@ -79,6 +79,9 @@ def team_other_shares(half_life: float = HALF_LIFE) -> pl.DataFrame:
         (pl.col("t_rec") - pl.col("l_rec").fill_null(0)).alias("o_rec"),
         (pl.col("t_yds") - pl.col("l_yds").fill_null(0)).alias("o_yds"),
     )
+    if future is not None and future.height:  # unplayed team-games: null outcomes, priors from history
+        fut = future.select("season", "week", "team").with_columns(pl.col("season").cast(d.schema["season"]), pl.col("week").cast(d.schema["week"]))
+        d = pl.concat([d, fut], how="diagonal_relaxed")
     d = ewma_prior(d, "other_tgt_share", "team", half_life, "other_tgt_share_prior")
     d = ewma_prior(d, "other_car_share", "team", half_life, "other_car_share_prior")
     return d.with_columns(

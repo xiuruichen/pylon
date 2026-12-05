@@ -25,26 +25,30 @@ ROSTER_WINDOW = 6
 
 
 def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11, oracle_level: int = 0,
-                    train_end: int = TRAIN_END, half_life: float = 3.0, use_usage: bool = False, allow_test: bool = False):
+                    train_end: int = TRAIN_END, half_life: float = 3.0, use_usage: bool = False, allow_test: bool = False,
+                    future: tuple[int, int] | None = None, p_active_override: dict | None = None):
     """Fit on <= train_end, simulate `seasons`. Returns per player-game summaries (+ aligned sims as attributes).
 
     use_usage=True replaces EWMA target/carry share priors with the learned UsageModel (fit <= train_end).
     """
     assert_not_test(seasons, allow_test)
-    tg = team_game_table()
+    tg = team_game_table(future)
+    fut_tg = tg.filter((pl.col('season') == future[0]) & (pl.col('week') == future[1]) & pl.col('pts').is_null()) if future else None
     s1 = fit_stage1(tg.filter((pl.col("season") >= 2013) & (pl.col("season") <= train_end)))
     games = games_wide(tg.filter(pl.col("season").is_in(seasons)))
+    if future:
+        games = games.filter((pl.col("week") == future[1]) & pl.col("h_pts").is_null())
     rng = np.random.default_rng(seed)
     sim = simulate_games(s1, games, n_sims, rng)
 
     players = player_game_table(half_life)
-    others = team_other_shares(half_life)
+    others = team_other_shares(half_life, fut_tg)
     tt = _raw("team_stats").filter(pl.col("season_type") == "REG").with_columns(_norm("team"))
     tr = lambda d: d.filter((pl.col("season") >= 2013) & (pl.col("season") <= train_end))
     eng = fit_engine(tr(players), tr(others), tr(tt))
 
     oth_idx = {(r["season"], r["week"], r["team"]): r for r in others.filter(pl.col("season").is_in(seasons)).iter_rows(named=True)}
-    ros = build_rosters(players, tg, sorted(set(range(2014, train_end + 1)) | set(seasons)))
+    ros = build_rosters(players, tg, sorted(set(range(2014, train_end + 1)) | set(seasons)), fut_tg)
     if use_usage:
         hold = ros.filter(pl.col("season") == train_end)
         um_k = UsageModel().fit(ros.filter((pl.col("season") < train_end)))
@@ -59,6 +63,9 @@ def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11, orac
             pl.col("tgt_share_model").alias("tgt_share_prior"), pl.col("carry_share_model").alias("carry_share_prior"))
     else:
         ev_ros = ros.filter(pl.col("season").is_in(seasons))
+    if p_active_override:
+        ev_ros = ev_ros.with_columns(pl.col("p_active").map_elements(lambda v: v, return_dtype=pl.Float64)) if False else ev_ros.with_columns(
+            pl.struct(["player_id", "p_active"]).map_elements(lambda r: p_active_override.get(r["player_id"], r["p_active"]), return_dtype=pl.Float64).alias("p_active"))
     by_key = {k: g.sort("player_id") for k, g in ev_ros.group_by(["season", "week", "team"])}
     real_tg = {(r["season"], r["week"], r["team"]): r for r in tg.filter(pl.col("season").is_in(seasons)).iter_rows(named=True)}
     real_pl = {k: g for k, g in players.filter(pl.col("season").is_in(seasons)).group_by(["season", "week", "team"])}
@@ -96,12 +103,22 @@ def simulate_season(seasons: list[int], n_sims: int = 1000, seed: int = 11, orac
                                     pl.lit(g["week"]).cast(pl.Int32).alias("week"), pl.lit(team).alias("team"),
                                     pl.lit(g["away"] if side == "h" else g["home"]).alias("opp"), "player_id", "position",
                                     "p_active", "tgt_share_prior", "carry_share_prior", "att_share_prior"))
+    ginfo = []
+    for gi, g in enumerate(games.iter_rows(named=True)):
+        h, a = sim["h"], sim["a"]
+        win = (h["pts"][:, gi] > a["pts"][:, gi]).mean() + 0.5 * (h["pts"][:, gi] == a["pts"][:, gi]).mean()
+        ginfo.append({"season": g["season"], "week": g["week"], "home": g["home"], "away": g["away"], "spread": g["spread"],
+                      "total": g["total_line"], "pts_home": float(h["pts"][:, gi].mean()), "pts_away": float(a["pts"][:, gi].mean()),
+                      "p_home_win": float(win), "pass_rate_home": float((h["dropbacks"][:, gi] / h["plays"][:, gi]).mean()),
+                      "pass_rate_away": float((a["dropbacks"][:, gi] / a["plays"][:, gi]).mean()),
+                      "plays_home": float(h["plays"][:, gi].mean()), "plays_away": float(a["plays"][:, gi].mean())})
     meta = pl.concat(recs)
     mat = np.concatenate(samples, axis=1)  # (S, n_player_games)
     meta = meta.with_columns(pl.Series("sim", np.nanmean(mat, axis=0))).with_columns(pl.col("sim").fill_nan(None))
     meta.samples = mat  # marginal-only: per-player resampled, NOT aligned across players
     meta.raw = np.concatenate(raws, axis=1)  # aligned sim index, zeros where inactive
     meta.active = np.concatenate(acts, axis=1)
+    meta.games = ginfo
     return meta, eng
 
 

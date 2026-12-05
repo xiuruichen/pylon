@@ -113,6 +113,23 @@ def paired_calib():
 
 
 @app.command()
+def forecast(n_sims: int = 1000):
+    """Live forecast for the next unplayed week; writes dashboard/data/forecast_<season>_w<week>.json."""
+    from nflml.forecast import forecast_week
+
+    out = forecast_week(n_sims)
+    typer.echo(f"season {out['season']} week {out['week']}: {len(out['games'])} games, {len(out['players'])} players")
+
+
+@app.command()
+def stacker_eval():
+    """Walk-forward comparison of stacker designs on saved 2022-2026 predictions."""
+    from nflml.backtest.stacker_eval import run_stacker_eval
+
+    typer.echo(json.dumps(run_stacker_eval(), indent=2, default=float))
+
+
+@app.command()
 def audit_ecr():
     """Report FantasyPros ECR coverage and point-in-time guarantees."""
     from nflml.data.ecr_audit import audit

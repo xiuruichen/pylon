@@ -12,22 +12,23 @@ WINDOW = 6
 LABELS = ["tgt_share", "carry_share", "att_share"]
 
 
-def team_index() -> pl.DataFrame:
-    return (
-        _raw("team_stats").filter(pl.col("season_type") == "REG").with_columns(_norm("team"))
-        .select("season", "week", "team").sort("team", "season", "week")
-        .with_columns(pl.int_range(pl.len()).over("team").alias("n"))
-    )
+def team_index(future: pl.DataFrame | None = None) -> pl.DataFrame:
+    """Per-team game counter. `future` (season, week, team) rows are appended as each team's next games."""
+    base = _raw("team_stats").filter(pl.col("season_type") == "REG").with_columns(_norm("team")).select("season", "week", "team")
+    if future is not None and future.height:
+        base = pl.concat([base, future.select("season", "week", "team").with_columns(
+            pl.col("season").cast(base.schema["season"]), pl.col("week").cast(base.schema["week"]))])
+    return base.sort("team", "season", "week").with_columns(pl.int_range(pl.len()).over("team").alias("n"))
 
 
-def build_rosters(players: pl.DataFrame, tg: pl.DataFrame, seasons: list[int]) -> pl.DataFrame:
+def build_rosters(players: pl.DataFrame, tg: pl.DataFrame, seasons: list[int], future: pl.DataFrame | None = None) -> pl.DataFrame:
     post = [c for c in players.columns if c.endswith("_post")]
     priors = [c.replace("_post", "_prior") for c in post]
     hist = (
         players.select(pl.col("tg_idx").alias("h_idx"), "team", "player_id", "position", *post)
         .drop_nulls("h_idx").rename(dict(zip(post, priors)))
     )
-    T = team_index().filter(pl.col("season").is_in(seasons))
+    T = team_index(future).filter(pl.col("season").is_in(seasons))
     j = T.join(hist, on="team").filter((pl.col("h_idx") < pl.col("n")) & (pl.col("h_idx") >= pl.col("n") - WINDOW))
     r = (
         j.sort("h_idx").group_by(["season", "week", "team", "n", "player_id"], maintain_order=True)

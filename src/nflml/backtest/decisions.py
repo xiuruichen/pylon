@@ -94,19 +94,20 @@ def optimize_pwin(start: list, bench_by: dict, sims: dict, opp_total: np.ndarray
     return lu
 
 
-def evaluate_decisions(ev: pl.DataFrame, m, seasons: list[int]) -> dict:
+def evaluate_decisions(ev: pl.DataFrame, m, seasons: list[int], forecasters: list[str] | None = None, baseline: str = "ecr") -> dict:
     """Start/sit accuracy + lineup win rates for the given evaluated frame. Week keys are (season, week)."""
-    cols = list(dict.fromkeys([*FORECASTERS, "l0"]))
+    forecasters = forecasters or FORECASTERS
+    cols = list(dict.fromkeys([*forecasters, "l0"]))
     acc = {}
     for gap, name in ((0.0, "all_pairs"), (5.0, "gap_ge_5")):
         by = {c: pairwise_by_week(ev, c, min_gap=gap) for c in cols}
         acc[name] = {"accuracy": {c: accuracy(v) for c, v in by.items()},
-                     "diff_vs_ecr_ci95": {c: paired_boot_acc(by[c], by["ecr"]) for c in by if c != "ecr"}}
+                     "diff_vs_ecr_ci95": {c: paired_boot_acc(by[c], by[baseline]) for c in by if c != baseline}}
     rng = np.random.default_rng(0)
     pos_of = {r["player_id"]: r["position"] for r in ev.select("player_id", "position").unique().iter_rows(named=True)}
-    sims = conditional_sims(m, ev, 500, rng)
+    sims = conditional_sims(m, ev, 500, rng) if m is not None else {}
     evd = {(r["season"], r["week"], r["player_id"]): r for r in ev.iter_rows(named=True)}
-    res = {f: {"pts": [], "win": []} for f in [*FORECASTERS, "sim_pwin"]}
+    res = {f: {"pts": [], "win": []} for f in [*forecasters, *(["sim_pwin"] if m is not None else [])]}
     wk_of = []
     for season in seasons:
         teams = preseason_draft(season, {p for (s_, _, p) in evd if s_ == season}, pos_of)
@@ -114,18 +115,21 @@ def evaluate_decisions(ev: pl.DataFrame, m, seasons: list[int]) -> dict:
             lineups = {}
             for t, roster in enumerate(teams):
                 avail = [(p, pos_of[p]) for p in roster if (season, w, p) in evd]
-                for f in FORECASTERS:
+                for f in forecasters:
                     lineups[(t, f)] = pick_lineup([(p, ps, evd[(season, w, p)][f]) for p, ps in avail])
             real = lambda lu: sum(evd[(season, w, p)]["ppr_points"] for p in lu if p is not None)
             for t in range(N_TEAMS):
                 o = (t + w) % N_TEAMS
                 if o == t: o = (t + 1) % N_TEAMS
-                opp_lu = lineups[(o, "ecr")]
+                opp_lu = lineups[(o, baseline)]
                 opp_real = real(opp_lu)
-                for f in FORECASTERS:
+                for f in forecasters:
                     mine = real(lineups[(t, f)])
                     res[f]["pts"].append(mine); res[f]["win"].append(float(mine > opp_real) + 0.5 * float(mine == opp_real))
                 avail = [p for p in teams[t] if (season, w, p) in evd]
+                if m is None:
+                    wk_of.append(season * 100 + w)
+                    continue
                 if avail and any(p is not None for p in lineups[(t, "sim")]):
                     opp_tot = sum((sims[int(evd[(season, w, p)]["_i"])] for p in opp_lu if p is not None), np.zeros(500))
                     simsd = {p: sims[int(evd[(season, w, p)]["_i"])] for p in avail}
@@ -143,8 +147,8 @@ def evaluate_decisions(ev: pl.DataFrame, m, seasons: list[int]) -> dict:
         return [float(d.mean()), float(np.quantile(bs, .025)), float(np.quantile(bs, .975))]
     return {"n_matchups": len(wk), "pairwise_accuracy": acc,
             "lineups": {f: {"mean_points": float(np.mean(v["pts"])), "win_rate_vs_ecr_opponents": float(np.mean(v["win"]))} for f, v in res.items()},
-            "lineup_points_diff_vs_ecr_ci95": {f: boot(f, "ecr", "pts") for f in res if f != "ecr"},
-            "lineup_win_diff_vs_ecr_ci95": {f: boot(f, "ecr", "win") for f in res if f != "ecr"},
+            "lineup_points_diff_vs_ecr_ci95": {f: boot(f, baseline, "pts") for f in res if f != baseline},
+            "lineup_win_diff_vs_ecr_ci95": {f: boot(f, baseline, "win") for f in res if f != baseline},
             "league": {"teams": N_TEAMS, "roster": ROSTER, "lineup": "1QB 2RB 2WR 1FLEX", "draft": "snake from preseason ECR redraft-overall"}}
 
 

@@ -52,6 +52,20 @@ The ECR rank-to-points curve in the pre-registered ladder was fit once, on 2020,
 | 50/50 simulator + walk-forward ECR | 4.748 | 6.345 | 0.622 |
 MAE differences (95% CI): **simulator vs calibrated ECR -0.120 [-0.170, -0.070]** (about half the fixed-curve gap of -0.228); simulator vs rolling EWMA -0.049 [-0.076, -0.023]; calibrated blend vs calibrated ECR -0.137 [-0.161, -0.111]; calibrated blend vs simulator alone -0.017 [-0.043, 0.009]. **Corrected reading:** roughly half of the headline MAE margin over ECR was an uncalibrated-baseline artifact. The simulator still beats a fairly calibrated ECR on MAE, and beats a rolling average by about 0.05 points, but ECR keeps a clear ranking lead (Spearman 0.627 vs 0.593) and wins start/sit. This analysis was run after seeing the test results and is exploratory.
 
+## Stacker v1: the production point forecast (exploratory, walk-forward on saved out-of-sample predictions, `nflml stacker-eval`)
+After the locked test, I saved the frozen simulator's row-level predictions for 2022-2026 and evaluated learned combinations walk-forward (each season's model is trained only on earlier seasons). Four designs were declared in advance with a fixed selection rule (lowest mean MAE on held-out 2024-2025), then confirmed on 2026: A) per-position linear on simulator + calibrated ECR; B) A + rolling form + Vegas-naive; C) LightGBM on those plus ECR rank and game lines; D) per-position linear on simulator, calibrated ECR, ECR rank and rolling form. Mean 2024-2025 MAE: A 4.661, B 4.657, C 4.622, **D 4.618 (selected)**.
+| forecast (2024-2026, n=9,137) | MAE | RMSE | Spearman |
+|---|---|---|---|
+| calibrated ECR (walk-forward curve) | 4.879 | 6.414 | 0.623 |
+| rolling EWMA | 4.772 | 6.529 | 0.579 |
+| simulator | 4.733 | 6.456 | 0.594 |
+| 50/50 simulator + calibrated ECR | 4.725 | 6.321 | 0.620 |
+| **stacker v1 (D)** | **4.610** | **6.268** | **0.627** |
+MAE differences (95% CI): stacker vs calibrated ECR **-0.268 [-0.295, -0.240]**; vs 50/50 blend -0.114 [-0.131, -0.097]; vs simulator -0.122 [-0.162, -0.083]; vs rolling EWMA -0.162 [-0.209, -0.117]. 2026 confirmation: stacker 4.600 vs blend 4.712, simulator 4.726, calibrated ECR 4.860. **The stacker ranks players at least as well as consensus (Spearman 0.627 vs 0.623) while cutting error.** Decisions (504 team-weeks vs calibrated-ECR lineups): start/sit accuracy 0.7585 vs 0.7571 for ECR (+0.0013, CI [-0.0001, 0.0027]); lineup points +0.18 (CI [-0.18, 0.59]); win rate 0.502 vs 0.504. **Still no demonstrable lineup win-rate edge**; head-to-head outcomes are dominated by luck at this sample size. Caveats: post-hoc and exploratory (2022-2026 were already seen); four designs were compared (selection rule fixed in advance, reported in full); the learned weights are only as stable as the saved predictions they were trained on.
+
+## Live forecasting (`nflml forecast`)
+`nflml forecast` simulates the next unplayed week from information available before kickoff: Vegas lines, recent usage, rosters from recent appearance rates, free FantasyPros consensus, and the stacker. It writes `dashboard/data/forecast_<season>_w<week>.json`, which the dashboard (`dashboard/index.html`) renders. The unplayed-game code path is verified by `tests/integration/test_live_consistency.py`: hiding every 2026 week-12 result and forecasting it live reproduces the backtest path (identical pre-game features; simulated means within Monte Carlo noise). Injury-report overrides (Out = 0, Doubtful = 0.1, Questionable = 0.75 chance of playing) are a live-only heuristic that is not backtested.
+
 ## The simulator (Stages 1-3)
 - **Stage 1 (game script):** Gaussian copula over negative-binomial team scores, mean = alpha x Vegas implied points; plays and dropback share are conditioned on the SIMULATED margin and total, so game-script correlation is emergent. Team TDs from an empirical points-to-TD table.
 - **Stage 2 (usage):** targets and carries allocated by Dirichlet-multinomial around EWMA shares, with an "other" bucket (TEs etc.); concentration kappa is solved from training data by moments.
@@ -151,6 +165,8 @@ uv run nflml decisions         # start/sit accuracy and lineup win rates
 uv run nflml final             # ONE-SHOT pre-registered evaluation (locked after first run)
 uv run nflml ecr-calib         # ECR curve-staleness diagnostic
 uv run nflml paired-calib      # frozen simulator vs walk-forward-calibrated ECR (exploratory)
+uv run nflml stacker-eval      # walk-forward stacker designs on saved predictions
+uv run nflml forecast          # live forecast for the next unplayed week
 uv run pytest
 ```
 ## Evaluation hygiene
