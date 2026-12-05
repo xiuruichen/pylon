@@ -28,7 +28,29 @@ Paired week-clustered bootstrap on MAE (95% CI): **simulator vs ECR -0.207 [-0.2
 
 **What the test supports:** on point error the simulator beats consensus and every simple baseline, with confidence intervals that exclude zero, on four held-out seasons. **What it does not support:** a ranking or decision edge. ECR ranks players better (Spearman 0.627 vs 0.594) and wins start/sit (0.752 vs simulator 0.739, CI of the difference -0.013 [-0.016, -0.010]; the blend 0.750, -0.002 [-0.004, -0.001]). Across 744 team-weeks of lineups against ECR-lineup opponents, nobody beats ECR: lineup points ECR 81.45, blend 81.33, simulator 80.93; the win-probability-optimized lineup is worse (-0.86 pts, CI [-1.51, -0.22]). Caveat on the MAE comparison: ECR is converted to points with a one-parameter-per-position rank-to-points curve fit on 2020, so part of ECR's higher MAE is calibration rather than information; the rank metrics (where ECR wins) are the cleaner comparison of information content.
 
-The test is now spent for model selection: any further model change must be confirmed on new data (see the 2026 forward holdout below).
+The test is now spent for model selection: any further model change must be confirmed on new data (see the 2026 forward holdout below). **Read the calibration caveat below before quoting the -0.207 figure: about half of it is ECR curve staleness.**
+
+## 2026 forward holdout (pre-registered; weeks 1-13 of the live 2026 season, n=2,509, `nflml final --config configs/preregistration_2026.json`)
+Same frozen model, run once at commit `96a17e0` (clean tree) from `configs/preregistration_2026.json`, committed before the run. Raw output: `docs/results/final_preregistration_2026.json`.
+| forecast | MAE | RMSE | Spearman | start/sit accuracy |
+|---|---|---|---|---|
+| FantasyPros ECR (2020-curve) | 5.050 | 6.483 | 0.627 | 0.759 |
+| rolling EWMA | 4.749 | 6.518 | 0.588 | 0.741 |
+| Vegas-naive | 4.790 | 6.471 | 0.599 | 0.742 |
+| Simulator | 4.732 | 6.487 | 0.594 | 0.749 |
+| 50/50 simulator + ECR | 4.793 | 6.344 | 0.628 | 0.759 |
+MAE differences (95% CI): simulator vs ECR -0.318 [-0.477, -0.155]; **simulator vs rolling EWMA -0.017 [-0.058, 0.023] (a tie in 2026)**; simulator vs Vegas-naive -0.058 [-0.106, -0.009]; blend vs simulator +0.061 [-0.021, 0.142] (blending no help). Start/sit: simulator vs ECR -0.010 [-0.019, -0.001]; blend ties ECR. 144 lineup matchups: no forecaster separates from ECR (win rates 0.49-0.53, wide intervals). The 2026 result replicates the 2022-2025 pattern: error edge over ECR, no ranking or decision edge, and a much smaller edge over simple baselines than over ECR.
+
+## Calibration caveat on the "beats consensus" MAE claim (exploratory, post-hoc; `nflml ecr-calib`, `nflml paired-calib`)
+The ECR rank-to-points curve in the pre-registered ladder was fit once, on 2020, and is biased high in later seasons (mean error +0.55 to +1.04 points, 2022-2026). Refitting it walk-forward (each season uses only earlier seasons' ECR) lowers pooled ECR MAE from 4.969 to 4.859, nearly the rolling-average baseline (4.828). Row-level predictions for the frozen simulator on 2022-2026 (n=16,101; saved to the data directory as parquet) against that calibrated ECR:
+| forecast | MAE | RMSE | Spearman |
+|---|---|---|---|
+| ECR, fixed 2020 curve | 4.993 | 6.481 | 0.627 |
+| ECR, walk-forward curve | 4.885 | 6.432 | 0.627 |
+| rolling EWMA | 4.814 | 6.550 | 0.578 |
+| Simulator | 4.765 | 6.482 | 0.593 |
+| 50/50 simulator + walk-forward ECR | 4.748 | 6.345 | 0.622 |
+MAE differences (95% CI): **simulator vs calibrated ECR -0.120 [-0.170, -0.070]** (about half the fixed-curve gap of -0.228); simulator vs rolling EWMA -0.049 [-0.076, -0.023]; calibrated blend vs calibrated ECR -0.137 [-0.161, -0.111]; calibrated blend vs simulator alone -0.017 [-0.043, 0.009]. **Corrected reading:** roughly half of the headline MAE margin over ECR was an uncalibrated-baseline artifact. The simulator still beats a fairly calibrated ECR on MAE, and beats a rolling average by about 0.05 points, but ECR keeps a clear ranking lead (Spearman 0.627 vs 0.593) and wins start/sit. This analysis was run after seeing the test results and is exploratory.
 
 ## The simulator (Stages 1-3)
 - **Stage 1 (game script):** Gaussian copula over negative-binomial team scores, mean = alpha x Vegas implied points; plays and dropback share are conditioned on the SIMULATED margin and total, so game-script correlation is emergent. Team TDs from an empirical points-to-TD table.
@@ -126,6 +148,9 @@ uv run nflml joint             # role-pair correlations, shuffle ablation, copul
 uv run nflml usage-eval        # learned usage model vs EWMA prior (share level)
 uv run nflml stack             # blend simulator with consensus, plus control blends
 uv run nflml decisions         # start/sit accuracy and lineup win rates
+uv run nflml final             # ONE-SHOT pre-registered evaluation (locked after first run)
+uv run nflml ecr-calib         # ECR curve-staleness diagnostic
+uv run nflml paired-calib      # frozen simulator vs walk-forward-calibrated ECR (exploratory)
 uv run pytest
 ```
 ## Evaluation hygiene
