@@ -1,0 +1,46 @@
+# Bayesian dynamic team ratings (chunk 3)
+
+Status: exploratory, development seasons 2018 to 2024 only. The locked 2025 season is not touched. No market input is used.
+
+## Model
+
+Each team-game gives two observations (home and away points). A linear-Gaussian state space holds a league scoring level mu, a home edge h, and an offense rating o_i and defense rating d_j per team. The mean for a team-game is mu + h*home + o_i + d_j, with noise sigma^2 divided by a weight. Ratings follow a weekly random walk (q_o, q_d; league level q_mu). At each new season ratings shrink by rho and gain extra spread tau. After every update the ratings are re-centred to sum to zero and the mean moves into mu. Only the Kalman filter is used, never a smoother, so each game's prediction uses results from earlier weeks only (proved by `tests/unit/test_bayes_ratings.py`: perturbing a game's result leaves all earlier and same-week predictions bit-identical).
+
+Hyperparameters (sigma, q_o, q_d, tau_o, tau_d, rho, q_mu, h) are fitted by type-II MAP with a Laplace approximation (L-BFGS plus Hessian), refitted each season on earlier seasons only, and 200 hyperparameter draws are mixed into the predictive distribution. Fits take 13 to 24 seconds per season. A NUTS run is kept as a slow reference (about 655 ms per gradient at league scale), not used in the walk-forward.
+
+Deliberate change from the plan: models are compared by prequential (one-step-ahead) log predictive density instead of PSIS-LOO. For a state-space model with sequential data the one-step-ahead density is exact and is the quantity that matters for forecasting. PSIS-LOO would be approximate and does not respect time order.
+
+## Variants (prequential log predictive density of the home and away points, seasons 2018 to 2024, 1855 games)
+
+| Variant | Mean log predictive density | Difference from dynamic (per game, standard error) |
+|---|---|---|
+| dynamic (weekly random walk, season carry-over) | -7.336 | reference |
+| reset (ratings re-drawn each season, no carry-over) | -7.356 | dynamic better by 0.020 (0.0045), t = 4.5 |
+| static (fixed ratings within season) | -7.426 | dynamic better by 0.090 (0.0108), t = 8.3 |
+
+The dynamic variant wins both comparisons. The differences are per-game means with a naive standard error; they are exploratory, not pre-registered.
+
+## Margin forecast against the game-model baselines (2018 to 2024, log loss on home win)
+
+| Model | Log loss |
+|---|---|
+| Vegas closing line | 0.6092 |
+| ridge (free features) | 0.6313 |
+| Elo | 0.6378 |
+| Bayesian dynamic, points only | 0.6381 |
+
+The points-only filter is about equal to Elo and behind ridge and Vegas (Diebold-Mariano against Vegas p near 0; Hansen SPA does not reject that no model beats the benchmark, p = 1.0). Calibration is good: the standardized margin errors have sd 0.971. This is an honest single-component result: points alone carry no more information than Elo does. More observed components (EPA by pass and run, sacks, turnovers, play counts, with observation variance scaled by plays) are the next step, and the opponent-aware simulation in chunk 4 is where the posterior is meant to pay off.
+
+## Workflow checks (`src/nflml/models/bayes_checks.py`)
+
+- Latent-state calibration on simulated leagues drawn from the model itself (20 leagues, 13,120 standardized one-step state errors): mean 0.003, sd 0.978, 90 percent interval coverage 0.904, 50 percent coverage 0.517. The filter is correct.
+- Hyperparameter simulation-based calibration (30 simulated leagues, truth drawn from the priors, 12 teams, 6 seasons): mean rank in the Laplace draws is near 0.5 for sigma (0.53), tau_d (0.51), rho (0.48), h (0.46), q_o (0.42), q_d (0.39). Uniformity is rejected for tau_o (mean rank 0.40, KS p = 0.009) and q_mu (mean rank 0.29, KS p = 0.001): the Laplace draws sit above the truth for these two weakly identified scales. Interpretation: with six seasons of simulated data the likelihood says little about them and the MAP-plus-Laplace approximation is biased upward there. Impact on forecasts is small because it only inflates the predictive spread slightly, and the real-data calibration above is good; a NUTS reference would remove the bias and is queued as optional.
+- Prior predictive (60 draws, league-size schedule): points per team-game have median 23.0 and a 1 to 99 percent range of -29 to 72, with 8.2 percent negative values. The priors, especially sigma (half-normal with scale 15), are wider than football warrants. They are weakly informative on purpose; the fitted hyperparameters (sigma about 9 to 10 on points) lie well inside them.
+
+Fitted hyperparameters are stable across seasons: sigma 8.9 to 9.8, home edge 1.9 to 2.4 points falling after 2020, rho about 0.78 (about 22 percent of rating spread is lost between seasons).
+
+## Limits
+
+- One observed component (points). Not yet competitive with ridge or the market.
+- Laplace instead of full NUTS for hyperparameters; two scales are biased in simulation.
+- Development seasons only; nothing here is pre-registered.

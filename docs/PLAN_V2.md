@@ -22,9 +22,9 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - [x] 1.4 optional dependency group `ml` (torch CPU, numpyro, jax); CI stays core-only
 - [x] 2.1 `data/extra.py`: participation, FTN charting, Next Gen Stats, depth charts, PFR advanced stats into `<data_dir>/extra/`
 - [x] 2.2 point-in-time feature builders + leakage tests; coverage report `docs/results/extra_data.md`
-- [ ] 3.1 `models/bayes_ratings.py` (NumPyro): hierarchical offense/defense/QB/home model, dynamic by week
-- [ ] 3.2 workflow checks: prior predictive, simulation-based calibration, posterior predictive, PSIS-LOO vs no-pooling and fixed effects
-- [ ] 3.3 walk-forward posterior draws, leakage test, `docs/results/bayes_ratings.md`; **GATE 1**
+- [x] 3.1 `models/bayes_ratings.py` (NumPyro): hierarchical offense/defense/QB/home model, dynamic by week
+- [x] 3.2 workflow checks: prior predictive, simulation-based calibration, posterior predictive, PSIS-LOO vs no-pooling and fixed effects
+- [x] 3.3 walk-forward posterior draws, leakage test, `docs/results/bayes_ratings.md`; **GATE 1**
 - [ ] 4.1 `game_sim.py`: posterior draws -> opponent-aware drive model -> full-game simulation (market-free)
 - [ ] 4.2 evaluation vs Vegas, Elo, ridge, LightGBM; stack; ablations; error decomposition; conformal
 - [ ] 4.3 freeze `games-v2` (config, tag, weekly script, archive) unless validation fails the skip rule; `docs/results/games_v2.md`
@@ -51,6 +51,8 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - 2026-12-05 chunk 1 done: stat_tests (DM, SPA, BH, power) and conformal (ACI, CQR) with 12 unit tests; wired into games_eval (DM p-values, SPA over 6 models: p = 1.00, no model beats Vegas; ACI holds 80.0% margin coverage); `ml` extra (torch 2.15 CPU, jax 0.12, numpyro 0.22) installs and runs NUTS on Windows. Suite: 54 passed + 18 skipped with no data, 72 passed with data.
 
 - 2026-12-05 chunk 2 done: extra sources downloaded (participation 2016-2025, FTN 2022-2026, NGS, depth, PFR; 43 MB under <data_dir>/extra); `team_game_extra` point-in-time team tendencies with staleness counter; leakage test; coverage doc. Participation has no 2026 data (priors stale, ex_gap = 12 by Week 13).
+
+- 2026-12-05 chunk 3 built: points-only dynamic Kalman rating filter, Laplace hyperparameters, variants static/reset/dynamic (dynamic wins prequential LPD), latent SBC passes (z sd 0.978), hyper SBC off for tau_o and q_mu, margin forecast about Elo not ridge or Vegas. Doc `docs/results/bayes_ratings.md`. Gate 1 pending.
 
 ## DONE marker
 (not set)
