@@ -200,8 +200,12 @@ def _scale(y: float, mult: float) -> int:
 
 
 def sim_drive(M: DriveModel, rng: random.Random, shift: float = 0.0, mult: float = 1.0, start: int | None = None,
-              down0: int = 1, ytg0: int | None = None) -> dict:
-    """One drive from a start state (default: a fresh series from a sampled spot). Plays: down, ytg, yl (yards to goal before the snap), kind, air, yds, res."""
+              down0: int = 1, ytg0: int | None = None, knobs: dict | None = None) -> dict:
+    """One drive from a start state (default: a fresh series from a sampled spot). Plays: down, ytg, yl (yards to goal before the snap), kind, air, yds, res.
+    knobs (optional, from game_sim): mult_pass and mult_run replace `mult` for completions and runs; sack, int and fum scale those rates. Defaults change nothing."""
+    kn = knobs or {}
+    m_pass, m_run = kn.get("mult_pass", mult), kn.get("mult_run", mult)
+    f_sack, f_int, f_fum = kn.get("sack", 1.0), kn.get("int", 1.0), kn.get("fum", 1.0)
     yl = start if start is not None else rng.choice(M.starts)
     yl = int(min(max(yl, 1), 99))
     yl0 = yl
@@ -244,27 +248,28 @@ def sim_drive(M: DriveModel, rng: random.Random, shift: float = 0.0, mult: float
         turnover = False
         if rng.random() < p_pass:
             sk, it, cp = _get(M.pass_outcome, dg, yc, rz, (.07, .025, .6))
+            sk, it = min(sk * f_sack, 0.5), min(it * f_int, 0.3)
             u = rng.random()
             if u < sk:
                 yds = int(rng.choice(M.sack_yards))
                 play.update(kind="sack", air=0, res="sack")
-                turnover = rng.random() < M.fum_sack
+                turnover = rng.random() < M.fum_sack * f_fum
             elif u < sk + it:
                 yds = 0
                 play.update(kind="pass", air=0, res="int")
                 turnover = True
             elif u < sk + it + cp:
                 air, yg = rng.choice(_get(M.comp_pool, dg, yc, rz))
-                yds = _scale(yg, mult)
+                yds = _scale(yg, m_pass)
                 play.update(kind="pass", air=int(min(air, max(yds, 0))), res="comp")
-                turnover = rng.random() < M.fum_comp
+                turnover = rng.random() < M.fum_comp * f_fum
             else:
                 yds = 0
                 play.update(kind="pass", air=int(max(rng.choice(_get(M.comp_pool, dg, yc, rz))[0], 0)), res="inc")
         else:
-            yds = _scale(rng.choice(_get(M.run_pool, dg, yc, rz)), mult)
+            yds = _scale(rng.choice(_get(M.run_pool, dg, yc, rz)), m_run)
             play.update(kind="run", air=0, res="run")
-            turnover = rng.random() < M.fum_run
+            turnover = rng.random() < M.fum_run * f_fum
         yds = min(yds, yl)
         play["yds"] = yds
         if turnover and play["res"] != "int":

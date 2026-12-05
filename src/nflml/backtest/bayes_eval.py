@@ -3,6 +3,7 @@
 Everything here is on development seasons (2018 to 2024). Variant differences use a week-clustered bootstrap (games in one week share filter state, so they are not
 independent) and the Diebold-Mariano test on week-summed differences, in time order.
 """
+import functools
 import json
 
 import numpy as np
@@ -84,3 +85,25 @@ def run(seasons: list[int] | None = None, checks: bool = True) -> dict:
         out["sbc_latent"] = bc.sbc_latent(20)
         out["sbc_hyper"] = bc.sbc_hyper(30)
     return out
+
+
+@functools.lru_cache(maxsize=4)
+def component_predictors(comps: tuple[str, ...] | None = None):
+    """One cached walk-forward filter per component (independent filters: correlation between a team's pass and run strength is ignored)."""
+    from nflml.backtest.components import COMPONENTS, component_obs, scale_constants, team_game_components
+    from nflml.data.pbp import load_pbp
+
+    tg = team_game_components(load_pbp())
+    const = scale_constants(tg)
+    out = {}
+    for c in comps or COMPONENTS:
+        out[c] = bayes_points_predictor(cache_dir=settings.data_dir / "runs" / "bayes_comp" / c, obs=component_obs(tg, c, const))
+    return out, const
+
+
+def run_components(seasons: list[int], comps: tuple[str, ...] | None = None) -> dict:
+    preds, const = component_predictors(comps)
+    for c, p in preds.items():
+        for s in seasons:
+            p.compute(s)
+    return const

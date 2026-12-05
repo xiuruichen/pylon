@@ -352,5 +352,14 @@ def bayes_eval(out: str = "docs/results/bayes_ratings.json", checks: bool = True
     typer.echo(json.dumps({k: res[k] for k in ("mean_lpd", "dynamic_minus")}, indent=2))
 
 
+@app.command("bayes-components")
+def bayes_components(first: int = 2018, last: int = 2024, comps: str = ""):
+    """Fit and cache the per-component rating filters (pass and rush yards, sack, interception, fumble, pass rate, drives) for the game simulator."""
+    from nflml.backtest.bayes_eval import run_components
+
+    const = run_components(list(range(first, last + 1)), tuple(c for c in comps.split(",") if c) or None)
+    typer.echo(json.dumps(const, indent=2))
+
+
 if __name__ == "__main__":
     app()

@@ -14,11 +14,16 @@ from nflml.backtest.team_games import schedule_rows
 
 
 def bayes_points_predictor(sched: pl.DataFrame | None = None, n_draws: int = 40, hyper_draws: int = 200, scale: float = 1.0, cache: dict | None = None,
-                           cache_dir: Path | None = None, variant: str = "dynamic"):
-    """Points-only filter (one component). `scale` widens or narrows the predictive sd (1.0 = as the model states it)."""
+                           cache_dir: Path | None = None, variant: str = "dynamic", obs: pl.DataFrame | None = None):
+    """One-component filter. Default component: points. `obs` supplies another component as rows (season, week, game_id, home_team, away_team, y_home, y_away and
+    optional w_home, w_away; see backtest/components.py). `scale` widens or narrows the predictive sd (1.0 = as the model states it)."""
     from nflml.models import bayes_ratings as br
 
-    s_all = schedule_rows(sched)
+    if obs is not None:
+        s_all = obs.with_columns(pl.col("y_home").alias("home_score"), pl.col("y_away").alias("away_score"))
+    else:
+        s_all = schedule_rows(sched)
+    wcols = [c for c in ("w_home", "w_away") if c in s_all.columns]
     teams = sorted(set(s_all["home_team"].to_list()) | set(s_all["away_team"].to_list()))
     store = cache if cache is not None else {}
 
@@ -26,7 +31,7 @@ def bayes_points_predictor(sched: pl.DataFrame | None = None, n_draws: int = 40,
         s = s_all.filter(pl.col("season") <= last)
         hide = pl.col("season") > observed_through
         return s.select("season", "week", "game_id", "home_team", "away_team",
-                        pl.when(hide).then(None).otherwise(pl.col("home_score")).alias("y_home"), pl.when(hide).then(None).otherwise(pl.col("away_score")).alias("y_away"))
+                        pl.when(hide).then(None).otherwise(pl.col("home_score")).alias("y_home"), pl.when(hide).then(None).otherwise(pl.col("away_score")).alias("y_away"), *wcols)
 
     def compute(s: int) -> dict:
         """Fit and predict one season, cached on disk (cache_dir) so seasons can run in separate processes and survive a crash."""

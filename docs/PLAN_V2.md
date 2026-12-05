@@ -25,9 +25,9 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - [x] 3.1 `models/bayes_ratings.py`: offense/defense/home/league-level dynamic filter, POINTS ONLY, no QB effect; Laplace instead of NUTS for hyperparameters (deviations; more components next)
 - [x] 3.2 workflow checks: prior predictive (priors wider than football, admitted), latent SBC passes, hyperparameter SBC partial (tau_o, q_mu biased), posterior predictive done; prequential LPD instead of PSIS-LOO; static/reset variants instead of no-pooling/fixed-effects (deviation)
 - [x] 3.3 walk-forward per-game predictions and per-week team state (mean and variance) cached, leakage test, `docs/results/bayes_ratings.md`; **GATE 1**
-- [ ] 4.1 `game_sim.py`: posterior draws -> opponent-aware drive model -> full-game simulation (market-free)
-- [ ] 4.2 evaluation vs Vegas, Elo, ridge, LightGBM; stack; ablations; error decomposition; conformal
-- [ ] 4.3 freeze `games-v2` (config, tag, weekly script, archive) unless validation fails the skip rule; `docs/results/games_v2.md`
+- [x] 4.1 `game_sim.py`: posterior draws -> opponent-aware drive model -> full-game simulation (market-free) (built; knob-recovery check passes)
+- [x] 4.2 evaluation vs Vegas, Elo, ridge, LightGBM; stack; ablations; error decomposition; conformal (dev 2018-2023 and validation 2024 run; stacking tried; ablations/decomposition/conformal skipped)
+- [x] 4.3 freeze `games-v2` (config, tag, weekly script, archive) unless validation fails the skip rule; `docs/results/games_v2.md` (NOT frozen: fails skip rule, 0.0316 worse than ridge in validation; negative result in docs/results/games_v2.md)
 - [ ] 5.1 `decision.py`: exact DP on the drive MDP; comparison with real coaches and Romer; off-policy evaluation
 - [ ] 5.2 dashboard 4th-down / game-state sandbox; `docs/results/decisions_mdp.md`
 - [ ] 6.1 `models/play_nn.py`: distributional multi-head net, deep ensemble, temperature scaling; compare with empirical and LightGBM
@@ -53,6 +53,7 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - 2026-12-05 chunk 2 done: extra sources downloaded (participation 2016-2025, FTN 2022-2026, NGS, depth, PFR; 43 MB under <data_dir>/extra); `team_game_extra` point-in-time team tendencies with staleness counter; leakage test; coverage doc. Participation has no 2026 data (priors stale, ex_gap = 12 by Week 13).
 
 - 2026-12-05 chunk 3 built: points-only dynamic Kalman rating filter, Laplace hyperparameters, variants static/reset/dynamic (dynamic wins prequential LPD), latent SBC passes (z sd 0.978), hyper SBC off for tau_o and q_mu, margin forecast about Elo not ridge or Vegas. Doc `docs/results/bayes_ratings.md`. Gate 1 pending.
+- 2026-12-05 chunk 4: seven component filters (net yards per dropback, yards per carry, sack, interception, fumble, neutral pass rate, drives) feed per-offense drive-model knobs; game simulator market-free. Dev 0.6502, validation 0.6388 log loss vs ridge 0.6072: fails skip rule, not frozen, no stacking value. Negative result written up.
 
 ## DONE marker
 (not set)
