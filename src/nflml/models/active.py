@@ -1,0 +1,75 @@
+"""P(active): probability a rostered QB/RB/WR plays (offense snaps > 0), from pre-gameday information only.
+
+Features: recent appearance rate, the final injury-report status and practice participation (dropped if the report is stamped on or
+after gameday), role (usage priors), recent form, position, game context, and whether consensus ranks him (experts already price
+injuries in). Walk-forward: test season s is predicted from seasons < s only.
+"""
+import lightgbm as lgb
+import numpy as np
+import polars as pl
+from sklearn.linear_model import LogisticRegression
+
+from nflml.backtest.dataset import _raw
+
+REPORT = {"Out": 4, "Doubtful": 3, "Questionable": 2, "Probable": 1}
+PRACTICE = {"Full Participation in Practice": 1, "Limited Participation in Practice": 2,
+            "Did Not Participate In Practice": 3, "Out (Definitely Will Not Play)": 4}
+FEATURES = ["p_active", "report_code", "practice_code", "listed", "tgt_share_prior", "carry_share_prior", "l0", "pos_code",
+            "implied_pts", "team_spread", "ecr_missing", "ecr_rank", "week"]
+
+
+def injury_table() -> pl.DataFrame:
+    """One row per (season, week, player): last report + practice status and the DATE the report was last modified."""
+    i = _raw("injuries").filter(pl.col("game_type") == "REG")
+    return i.select(
+        pl.col("season").cast(pl.Int32), pl.col("week").cast(pl.Int32), pl.col("gsis_id").alias("player_id"),
+        pl.col("report_status").replace_strict(REPORT, default=0, return_dtype=pl.Int32).alias("report_code"),
+        pl.col("practice_status").replace_strict(PRACTICE, default=0, return_dtype=pl.Int32).alias("practice_code"),
+        pl.col("date_modified").dt.date().alias("report_date"),
+    ).unique(["season", "week", "player_id"], keep="last")
+
+
+def add_features(ev: pl.DataFrame) -> pl.DataFrame:
+    inj = injury_table()
+    d = ev.join(inj, on=["season", "week", "player_id"], how="left")
+    # leakage guard: a report stamped on/after gameday is treated as unknown
+    late = pl.col("report_date").is_not_null() & (pl.col("report_date") >= pl.col("gameday"))
+    d = d.with_columns(
+        pl.when(late).then(None).otherwise(pl.col("report_code")).alias("report_code"),
+        pl.when(late).then(None).otherwise(pl.col("practice_code")).alias("practice_code"),
+        (pl.col("report_date").is_not_null() & ~late).alias("listed"),
+        late.alias("report_late"),
+        pl.col("position").replace_strict({"QB": 0, "RB": 1, "WR": 2}, default=-1).alias("pos_code"),
+        pl.col("ecr_rank").is_null().alias("ecr_missing"),
+    )
+    return d.with_columns(pl.col("report_code").fill_null(0), pl.col("practice_code").fill_null(0))
+
+
+INJURY_FEATURES = ["report_code", "practice_code", "listed"]
+ECR_FEATURES = ["ecr_missing", "ecr_rank"]
+
+
+def _X(d: pl.DataFrame, feats: list[str] | None = None) -> np.ndarray:
+    return np.column_stack([d[c].cast(pl.Float64).to_numpy() for c in (feats or FEATURES)])
+
+
+class ActiveModel:
+    def __init__(self, features: list[str] | None = None) -> None:
+        self.features = features or FEATURES
+        self.gbm = lgb.LGBMClassifier(n_estimators=250, learning_rate=0.03, num_leaves=8, min_child_samples=100, subsample=0.8,
+                                      subsample_freq=1, colsample_bytree=0.8, reg_lambda=10.0, verbose=-1, random_state=0)
+        self.platt = LogisticRegression(C=1e6)
+
+    def fit(self, d: pl.DataFrame) -> "ActiveModel":
+        y = d["played"].cast(pl.Int32).to_numpy()
+        self.gbm.fit(_X(d, self.features), y)
+        p = np.clip(d["p_active"].to_numpy(), 1e-3, 1 - 1e-3)
+        self.platt.fit(np.log(p / (1 - p))[:, None], y)  # stronger baseline: the appearance rate, recalibrated
+        return self
+
+    def predict(self, d: pl.DataFrame) -> np.ndarray:
+        return self.gbm.predict_proba(_X(d, self.features))[:, 1]
+
+    def predict_baseline_platt(self, d: pl.DataFrame) -> np.ndarray:
+        p = np.clip(d["p_active"].to_numpy(), 1e-3, 1 - 1e-3)
+        return self.platt.predict_proba(np.log(p / (1 - p))[:, None])[:, 1]
