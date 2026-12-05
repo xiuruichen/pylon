@@ -2,3 +2,4 @@ forecasts/live/* -text
 configs/*.json -text
 docs/results/*.json -text
 forecasts/replay/* -text
+*.sh text eol=lf
