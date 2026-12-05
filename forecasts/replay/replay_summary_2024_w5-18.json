@@ -1,0 +1,416 @@
+{
+  "git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+  "git_dirty": false,
+  "data_sha256": {
+    "player_stats": "3558bacef56c08dd2178bf3f37465b0a587e0cef418fedea79bdced8e24a88e9",
+    "schedules": "b225c63e0b35bef1125a528d4db365f572f8d50238b028b1f4edec4471b636c1",
+    "ff_opportunity": "e2712be6854fb2cf4e79f0abe1aa7dd13fe09ac4afe9e35d653d0a3beb901031",
+    "injuries": "7fe726047e71c67deec6e9c1b22b08426219558aca76c7a6c858d47dbce1f1bf",
+    "snap_counts": "3714639bc3de2a0fd32c57485b9ce7e7a7c1f993a0420fc8f15805e51cfb6666",
+    "team_stats": "386188850e92e1a8bd45af6d47fff6e6339e751fdc527eccc52082b417b535b7",
+    "ff_playerids": "46283af32d0d0be5134dd65d50694d623c921aaac0306702471a40c9742b79b5",
+    "ff_rankings": "417df4e93ad42be11ca03c0060f3af57d8599dc8377b2a7fdaac8706077d8192",
+    "combine": "31af28b59957427d40beac8921c155a144999868faa4f19e117e6b687cf36b0a",
+    "draft_picks": "9fbcb74058390f472a0fe681ba36bfb7fc39b58df4e34985c19a028ec465e2be",
+    "players": "04047766bf392f935d9a35081d9493103b0dc2a43d5b00ed57949741c731e621",
+    "player_stats_early": "f4c24d88c9637d74ac76fde7a669083808c738c69e2888abb3dcfd3d88d26cae"
+  },
+  "exploratory": true,
+  "season": 2024,
+  "weeks": [
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+  ],
+  "n_sims": 500,
+  "weeks_scored": 14,
+  "conditional_rows": 3029,
+  "conditional_mae": {
+    "stack_cond": 4.532215424574005,
+    "ecr_cond": 4.779238964220908,
+    "sim_cond": 4.641466679742782
+  },
+  "mae_diff_ci95": {
+    "stack_minus_consensus": [
+      -0.24702353964690263,
+      -0.291631768226947,
+      -0.19478907152857672
+    ],
+    "stack_minus_simulator": [
+      -0.1092512551687764,
+      -0.17051649565624294,
+      -0.03840743462439143
+    ]
+  },
+  "coverage_90": 0.8903928689336414,
+  "unconditional_mae": {
+    "stack_x_p_active": 4.106476038596704,
+    "consensus_x_appearance_rate": 4.449436946165123
+  },
+  "per_week": [
+    {
+      "season": 2024,
+      "week": 5,
+      "model": "stacker-v2",
+      "generated_at": "2024-10-02T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 14,
+      "n_players_scored_conditional": 217,
+      "n_players_scored_unconditional": 435,
+      "conditional_mae": {
+        "stack_cond": 4.752038693555406,
+        "ecr_cond": 5.074481402184756,
+        "sim_cond": 4.844340973861069
+      },
+      "conditional_mae_diff_stack_minus_ecr": [
+        -0.32244270862935176,
+        -0.32244270862935176,
+        -0.32244270862935176
+      ],
+      "coverage_90": 0.8894009216589862,
+      "unconditional_mae": {
+        "stack_x_p_active": 4.129134132714736,
+        "consensus_x_appearance_rate": 4.372080195847472
+      },
+      "sha256": "05b8e9b0f0d1de03aac2dff79596223ad586c7fb7dc50938951c550c3bab7d06"
+    },
+    {
+      "season": 2024,
+      "week": 6,
+      "model": "stacker-v2",
+      "generated_at": "2024-10-09T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 14,
+      "n_players_scored_conditional": 220,
+      "n_players_scored_unconditional": 422,
+      "conditional_mae": {
+        "stack_cond": 4.84166293260341,
+        "ecr_cond": 5.091778063602956,
+        "sim_cond": 4.961014255892824
+      },
+      "conditional_mae_diff_stack_minus_ecr": [
+        -0.2501151309995469,
+        -0.2501151309995469,
+        -0.2501151309995469
+      ],
+      "coverage_90": 0.8863636363636364,
+      "unconditional_mae": {
+        "stack_x_p_active": 4.462026045623585,
+        "consensus_x_appearance_rate": 4.64520962174631
+      },
+      "sha256": "b0152e5d2490f4595d62c14afa09e1adabf8ff0d65018132d1000fd3b4d38895"
+    },
+    {
+      "season": 2024,
+      "week": 7,
+      "model": "stacker-v2",
+      "generated_at": "2024-10-16T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 15,
+      "n_players_scored_conditional": 235,
+      "n_players_scored_unconditional": 390,
+      "conditional_mae": {
+        "stack_cond": 4.675523894071044,
+        "ecr_cond": 4.704877721399399,
+        "sim_cond": 4.990604145762451
+      },
+      "conditional_mae_diff_stack_minus_ecr": [
+        -0.029353827328354107,
+        -0.029353827328354107,
+        -0.029353827328354107
+      ],
+      "coverage_90": 0.8851063829787233,
+      "unconditional_mae": {
+        "stack_x_p_active": 4.195576243702707,
+        "consensus_x_appearance_rate": 4.254512515118796
+      },
+      "sha256": "2566b89c8374928e011beade2c4112ade3c8674fa988261af701f080d4ba5461"
+    },
+    {
+      "season": 2024,
+      "week": 8,
+      "model": "stacker-v2",
+      "generated_at": "2024-10-23T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 16,
+      "n_players_scored_conditional": 249,
+      "n_players_scored_unconditional": 394,
+      "conditional_mae": {
+        "stack_cond": 4.53741610429165,
+        "ecr_cond": 4.887155657304056,
+        "sim_cond": 4.689874278615157
+      },
+      "conditional_mae_diff_stack_minus_ecr": [
+        -0.3497395530124061,
+        -0.3497395530124061,
+        -0.3497395530124061
+      ],
+      "coverage_90": 0.8835341365461847,
+      "unconditional_mae": {
+        "stack_x_p_active": 4.1589592654365335,
+        "consensus_x_appearance_rate": 4.791402742151975
+      },
+      "sha256": "908d9caebfbd763b0f81e2f9951ac072a204e71c036b192a6204f1af679418fe"
+    },
+    {
+      "season": 2024,
+      "week": 9,
+      "model": "stacker-v2",
+      "generated_at": "2024-10-30T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 15,
+      "n_players_scored_conditional": 226,
+      "n_players_scored_unconditional": 370,
+      "conditional_mae": {
+        "stack_cond": 4.353946259190676,
+        "ecr_cond": 4.6056634176702795,
+        "sim_cond": 4.501715191903697
+      },
+      "conditional_mae_diff_stack_minus_ecr": [
+        -0.2517171584796044,
+        -0.2517171584796044,
+        -0.2517171584796044
+      ],
+      "coverage_90": 0.8849557522123894,
+      "unconditional_mae": {
+        "stack_x_p_active": 4.080670924621049,
+        "consensus_x_appearance_rate": 4.430880726010032
+      },
+      "sha256": "608eb538fd7f3bfa40c6b0c48633a92fcdc0b1c311dad9b8c66dc9c0b972d628"
+    },
+    {
+      "season": 2024,
+      "week": 10,
+      "model": "stacker-v2",
+      "generated_at": "2024-11-06T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 14,
+      "n_players_scored_conditional": 215,
+      "n_players_scored_unconditional": 347,
+      "conditional_mae": {
+        "stack_cond": 4.246558930748734,
+        "ecr_cond": 4.369142830279416,
+        "sim_cond": 4.256866767620278
+      },
+      "conditional_mae_diff_stack_minus_ecr": [
+        -0.12258389953068101,
+        -0.12258389953068101,
+        -0.12258389953068101
+      ],
+      "coverage_90": 0.9162790697674419,
+      "unconditional_mae": {
+        "stack_x_p_active": 3.754926660423473,
+        "consensus_x_appearance_rate": 4.121832698009759
+      },
+      "sha256": "4b893004256e90d220b7355b96cf5ff78dd905ac5d95bf19a7424a05d87555a2"
+    },
+    {
+      "season": 2024,
+      "week": 11,
+      "model": "stacker-v2",
+      "generated_at": "2024-11-13T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 14,
+      "n_players_scored_conditional": 225,
+      "n_players_scored_unconditional": 348,
+      "conditional_mae": {
+        "stack_cond": 4.712221888101571,
+        "ecr_cond": 4.94590619995476,
+        "sim_cond": 4.785809567262398
+      },
+      "conditional_mae_diff_stack_minus_ecr": [
+        -0.2336843118531892,
+        -0.2336843118531892,
+        -0.2336843118531892
+      ],
+      "coverage_90": 0.8888888888888888,
+      "unconditional_mae": {
+        "stack_x_p_active": 4.303357646054804,
+        "consensus_x_appearance_rate": 4.523535648782338
+      },
+      "sha256": "4de3d83ad241a91cd62a8b738f3dea290d62956221953a057ae9d054c82c1d27"
+    },
+    {
+      "season": 2024,
+      "week": 12,
+      "model": "stacker-v2",
+      "generated_at": "2024-11-20T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 13,
+      "n_players_scored_conditional": 213,
+      "n_players_scored_unconditional": 320,
+      "conditional_mae": {
+        "stack_cond": 4.38566971929235,
+        "ecr_cond": 4.756134246928464,
+        "sim_cond": 4.19616431541601
+      },
+      "conditional_mae_diff_stack_minus_ecr": [
+        -0.37046452763611404,
+        -0.37046452763611404,
+        -0.37046452763611404
+      ],
+      "coverage_90": 0.9014084507042254,
+      "unconditional_mae": {
+        "stack_x_p_active": 3.9611204223275944,
+        "consensus_x_appearance_rate": 4.310449779552131
+      },
+      "sha256": "7a7132dc750acdeab1b7d636ef9964565518b9be7c12e6bd2f0be933d47e5363"
+    },
+    {
+      "season": 2024,
+      "week": 13,
+      "model": "stacker-v2",
+      "generated_at": "2024-11-27T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 16,
+      "n_players_scored_conditional": 269,
+      "n_players_scored_unconditional": 389,
+      "conditional_mae": {
+        "stack_cond": 4.125102208069098,
+        "ecr_cond": 4.392454506772025,
+        "sim_cond": 4.400232954286731
+      },
+      "conditional_mae_diff_stack_minus_ecr": [
+        -0.2673522987029275,
+        -0.2673522987029275,
+        -0.2673522987029275
+      ],
+      "coverage_90": 0.9107806691449815,
+      "unconditional_mae": {
+        "stack_x_p_active": 3.7405458797841016,
+        "consensus_x_appearance_rate": 4.187766185368583
+      },
+      "sha256": "08160af809835a304b6585e80b22ae51da5f976d060d565054dfa49f55325500"
+    },
+    {
+      "season": 2024,
+      "week": 14,
+      "model": "stacker-v2",
+      "generated_at": "2024-12-04T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 13,
+      "n_players_scored_conditional": 200,
+      "n_players_scored_unconditional": 315,
+      "conditional_mae": {
+        "stack_cond": 4.988483386327735,
+        "ecr_cond": 5.194268017917583,
+        "sim_cond": 4.912599539034441
+      },
+      "conditional_mae_diff_stack_minus_ecr": [
+        -0.20578463158984847,
+        -0.20578463158984847,
+        -0.20578463158984847
+      ],
+      "coverage_90": 0.855,
+      "unconditional_mae": {
+        "stack_x_p_active": 4.480206289625949,
+        "consensus_x_appearance_rate": 4.712344842995625
+      },
+      "sha256": "cf2ba98b6fb36798868f4a9bd0140b4bc483395e345329a320b5e665fd401301"
+    },
+    {
+      "season": 2024,
+      "week": 15,
+      "model": "stacker-v2",
+      "generated_at": "2024-12-11T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 16,
+      "n_players_scored_conditional": 257,
+      "n_players_scored_unconditional": 389,
+      "conditional_mae": {
+        "stack_cond": 4.647854911877305,
+        "ecr_cond": 4.905276449926523,
+        "sim_cond": 4.786206722545948
+      },
+      "conditional_mae_diff_stack_minus_ecr": [
+        -0.25742153804921897,
+        -0.25742153804921897,
+        -0.25742153804921897
+      ],
+      "coverage_90": 0.8715953307392996,
+      "unconditional_mae": {
+        "stack_x_p_active": 4.018765690723925,
+        "consensus_x_appearance_rate": 4.452630842034025
+      },
+      "sha256": "b044fba0b2fa01a99920d13e973a1442cc346751c256961eb5f8b7f0a4a04e52"
+    },
+    {
+      "season": 2024,
+      "week": 16,
+      "model": "stacker-v2",
+      "generated_at": "2024-12-18T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 16,
+      "n_players_scored_conditional": 246,
+      "n_players_scored_unconditional": 381,
+      "conditional_mae": {
+        "stack_cond": 4.144594578477522,
+        "ecr_cond": 4.498342072130209,
+        "sim_cond": 4.328669535838127
+      },
+      "conditional_mae_diff_stack_minus_ecr": [
+        -0.3537474936526868,
+        -0.3537474936526868,
+        -0.3537474936526868
+      ],
+      "coverage_90": 0.9024390243902439,
+      "unconditional_mae": {
+        "stack_x_p_active": 3.701755288724483,
+        "consensus_x_appearance_rate": 4.113857691684239
+      },
+      "sha256": "0d434bffbcb5601a7b1ac7bc58d667612c751d54a5f3c0a386528bc4f3823dc1"
+    },
+    {
+      "season": 2024,
+      "week": 17,
+      "model": "stacker-v2",
+      "generated_at": "2024-12-24T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 16,
+      "n_players_scored_conditional": 257,
+      "n_players_scored_unconditional": 381,
+      "conditional_mae": {
+        "stack_cond": 4.631672391715201,
+        "ecr_cond": 4.819494036542163,
+        "sim_cond": 4.71397754646113
+      },
+      "conditional_mae_diff_stack_minus_ecr": [
+        -0.18782164482696204,
+        -0.18782164482696204,
+        -0.18782164482696204
+      ],
+      "coverage_90": 0.8949416342412452,
+      "unconditional_mae": {
+        "stack_x_p_active": 4.445929070612667,
+        "consensus_x_appearance_rate": 4.9269815764733425
+      },
+      "sha256": "ec095c640909812c246a2aacd5ec6da1ce56ac19d39b5f9a0b3e05580a3b756f"
+    },
+    {
+      "season": 2024,
+      "week": 18,
+      "model": "stacker-v2",
+      "generated_at": "2025-01-03T12:00:00+00:00",
+      "forecast_git_sha": "e4a0a8946931d88cc79f3df52aa849e2825a1fa1",
+      "n_games_eligible": 16,
+      "n_players_scored_conditional": 0,
+      "n_players_scored_unconditional": 388,
+      "unconditional_mae": {
+        "stack_x_p_active": NaN,
+        "consensus_x_appearance_rate": NaN
+      },
+      "sha256": "2b29a3769483becc35d5d7b9e0a0833766aeae98c68c0957d07289a3c2ba47b4"
+    }
+  ]
+}

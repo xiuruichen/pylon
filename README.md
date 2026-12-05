@@ -21,6 +21,7 @@ week-clustered bootstrap 95% intervals. Full tables and caveats: [`docs/REPORT.m
 | Are the intervals honest? | **Yes.** Stack + conformal bands cover 50.3 / 80.0 / 89.1 / 94.2% at nominal 50 / 80 / 90 / 95. The simulator's raw 90% interval covered only 69%. |
 | Can we predict who plays? | **Yes.** Learned P(active): AUC 0.912 vs 0.776 for appearance rate; unconditional expected-points error (0 when inactive) 3.45 vs 3.82 (-0.374 [-0.418, -0.332]). |
 | Does athleticism (combine, physicals) predict rookie production beyond draft slot? | **No.** Walk-forward over 18 draft classes (n = 1,180): adding testing slightly *hurts* (RMSE +0.79 [-0.08, 1.67]); for picks after #100 it hurts (+2.08 [0.68, 3.75]). Draft slot alone explains ~38% of rookie-year variance. |
+| Does the production pipeline reproduce the backtest when the future is hidden? | **Yes.** Mock-live replay of 28 weeks (2024-2025 weeks 5-18, ~6,000 player-games): stack beats consensus -0.247 [-0.292, -0.195] and -0.280 [-0.315, -0.251], winning every scored week; 90% bands cover 89.0% / 88.5% ([`docs/results/replay.md`](docs/results/replay.md)). |
 | Does any of this win fantasy lineups? | **Not demonstrably.** No forecaster, including a win-probability-optimized lineup, shows a measurable lineup win-rate edge over consensus (start/sit accuracy: stack 0.7585 vs 0.7571). |
 
 ![accuracy](docs/img/error_ladder.png)

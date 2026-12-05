@@ -20,7 +20,8 @@ SCORES = ARCHIVE / "scores"
 
 
 def load_forecast(season: int, week: int, model: str = "stacker-v2") -> dict:
-    return json.loads((ARCHIVE / f"forecast_{season}_w{week:02d}_{model}.json").read_text(encoding="utf-8"))
+    name = f"forecast_{season}_w{week:02d}.json" if model == "stacker-v1" else f"forecast_{season}_w{week:02d}_{model}.json"   # v1 predates model suffixes
+    return json.loads((ARCHIVE / name).read_text(encoding="utf-8"))
 
 
 def score_forecast(f: dict, season: int, week: int, model: str) -> tuple[dict, pl.DataFrame | None]:
@@ -37,8 +38,15 @@ def score_forecast(f: dict, season: int, week: int, model: str) -> tuple[dict, p
     played = played_table().filter((pl.col("season") == season) & (pl.col("week") == week)).select("team", "player_id", "played")
     stats = (_raw("player_stats").filter((pl.col("season") == season) & (pl.col("week") == week) & (pl.col("season_type") == "REG"))
              .with_columns(_norm("team")).select("team", "player_id", pl.col("fantasy_points_ppr").alias("actual")))
-    rows = pl.DataFrame(f["players"], infer_schema_length=None).with_columns(
-        pl.col("band").struct.field("lo90").alias("lo90"), pl.col("band").struct.field("hi90").alias("hi90"))
+    rows = pl.DataFrame(f["players"], infer_schema_length=None)
+    if "band" in rows.columns:
+        rows = rows.with_columns(pl.col("band").struct.field("lo90").alias("lo90"), pl.col("band").struct.field("hi90").alias("hi90"))
+    else:                                    # v1 had no calibrated bands; fall back to its raw simulator quantiles
+        rows = rows.with_columns(pl.col("q05").alias("lo90"), pl.col("q95").alias("hi90"))
+    if "p_active_rate" not in rows.columns:  # v1's p_active already was the appearance rate
+        rows = rows.with_columns(pl.col("p_active").alias("p_active_rate"))
+    if "expected" not in rows.columns:
+        rows = rows.with_columns((pl.col("stack") * pl.col("p_active")).alias("expected"))
     d = (rows.filter(pl.col("team").is_in(list(teams))).rename({"id": "player_id"})
          .join(played, on=["team", "player_id"], how="left").join(stats, on=["team", "player_id"], how="left")
          .with_columns(pl.col("played").fill_null(False), pl.lit(season).alias("season"), pl.lit(week).alias("week"),

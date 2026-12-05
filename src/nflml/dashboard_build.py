@@ -44,7 +44,17 @@ def track_record() -> dict | None:
                 scored = {"stack": s["conditional_mae"]["stack_cond"], "consensus": s["conditional_mae"]["ecr_cond"]}
         live.append({"season": f["season"], "week": f["week"], "model": f.get("model_version", "stacker-v1"), "generated_at": f["generated_at"],
                      "sha256": sums.get(p.name, ""), "scored": scored})
+    replay = []
+    for p in sorted((ROOT / "forecasts" / "replay").glob("replay_summary_*.json")):
+        s = json.loads(p.read_text(encoding="utf-8"))
+        replay.append({"season": s["season"], "weeks": f"{min(s['weeks'])}-{max(s['weeks'])}", "rows": s["conditional_rows"],
+                       "stack": s["conditional_mae"]["stack_cond"], "consensus": s["conditional_mae"]["ecr_cond"], "sim": s["conditional_mae"]["sim_cond"],
+                       "diff": s["mae_diff_ci95"]["stack_minus_consensus"], "cov90": s["coverage_90"],
+                       "uncond_stack": s["unconditional_mae"]["stack_x_p_active"], "uncond_consensus": s["unconditional_mae"]["consensus_x_appearance_rate"],
+                       "weeks_won": sum(1 for w in s["per_week"] if "conditional_mae" in w and w["conditional_mae"]["stack_cond"] < w["conditional_mae"]["ecr_cond"]),
+                       "weeks_scored": s["weeks_scored"]})
     return {
+        "replay": replay,
         "ladder": [{"name": NAMES[k], **{m: lb[k][m] for m in ("mae", "rmse", "spearman")}} for k in NAMES],
         "ladder_note": f"walk-forward 2024-2026, played QB/RB/WR with a consensus rank (n = {v2['universe_rows_2024_2026']:,})",
         "stack_vs_ecr": v2["mae_diff_ci95"]["stack_v2_minus_ecr_wf"],

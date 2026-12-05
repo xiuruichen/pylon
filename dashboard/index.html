@@ -168,7 +168,7 @@ async function load(){
   }
   ALL.forecasts.forEach(f=>f.players.forEach((p,i)=>{p._i=i;p.gkey=[p.team,p.opp].sort().join('-')}));
   state.fi=ALL.forecasts.length-1;
-  $('#wk').innerHTML=ALL.forecasts.map((f,i)=>`<option value="${i}">${f.season} · week ${f.week} · ${f.model_version||'stacker-v1'}</option>`).join('');
+  $('#wk').innerHTML=ALL.forecasts.map((f,i)=>`<option value="${i}">${f.season} · week ${f.week} · ${f.model_version||'stacker-v1'}${f.replay?' · REPLAY (mock-live)':''}</option>`).join('');
   $('#wk').value=state.fi; $('#wk').onchange=e=>{state.fi=+e.target.value;setForecast()};
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
   setForecast(); initProspects(); renderRecord(); renderHow();
@@ -324,6 +324,9 @@ function renderRecord(){
   <p>Stack vs calibrated consensus: MAE difference <b class="good">${R.stack_vs_ecr.map(v=>v.toFixed(3)).join(' · ')}</b> (point · 95% CI low · high).</p>
   <h3>Locked, pre-registered test · ${R.locked.seasons}</h3>
   <p>Simulator MAE <b>${f3(R.locked.sim_mae)}</b> vs consensus <b>${f3(R.locked.ecr_mae)}</b> (difference ${R.locked.diff.map(v=>v.toFixed(3)).join(' · ')}). Run once from a frozen config. About half of that margin is a stale consensus-to-points curve; against a recalibrated consensus the gap is -0.120 [-0.170, -0.070]. Consensus still ranks players better than the simulator alone (and the simulator alone does not win lineups).</p>
+  <h3>Mock-live replay <span class="tag">production path, future hidden</span></h3>
+  <p>The exact live forecast code was run on past weeks with every later result hidden, archived with a SHA-256, then scored. Exploratory (these seasons were seen in development).</p>
+  <table class="tbl"><tr><th>season · weeks</th><th>players</th><th>stack MAE</th><th>consensus MAE</th><th>difference (95% CI)</th><th>weeks won</th><th>90% cover</th></tr>${(R.replay||[]).map(r=>`<tr><td>${r.season} · ${r.weeks}</td><td>${r.rows}</td><td>${f3(r.stack)}</td><td>${f3(r.consensus)}</td><td class="good">${r.diff.map(v=>v.toFixed(3)).join(' · ')}</td><td>${r.weeks_won}/${r.weeks_scored}</td><td>${pct(r.cov90)}</td></tr>`).join('')||'<tr><td colspan=7>none</td></tr>'}</table>
   <h3>Calibration</h3>
   <p>Conformal bands cover <b class="good">${R.bands.conf.map(v=>pct(v)).join(' / ')}</b> at nominal 50 / 80 / 90 / 95%. The raw simulator interval covered ${pct(R.bands.raw50)} at nominal 50% and ${pct(R.bands.raw90)} at nominal 90%. Play probability: AUC ${f3(R.p_active.auc)} vs ${f3(R.p_active.auc_rate)} for appearance rate.</p>
   <h3>Prospects</h3><p>Combine athletic testing does not improve rookie-year predictions beyond draft slot: RMSE ${R.prospects.m1.toFixed(1)} (capital) vs ${R.prospects.m3.toFixed(1)} (capital + testing); difference ${R.prospects.delta.map(v=>v.toFixed(2)).join(' · ')}.</p>
