@@ -134,6 +134,14 @@ def stacker_eval():
 
 
 @app.command()
+def export_web():
+    """Copy forecast and prospect JSON into web/public/data for the Pylon web UI."""
+    from nflml.webexport import export_web as run
+
+    typer.echo(json.dumps(run(), indent=2))
+
+
+@app.command()
 def build_dashboard():
     """Inline the newest forecast into a standalone dashboard/dist/index.html."""
     from nflml.dashboard_build import build

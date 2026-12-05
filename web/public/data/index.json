@@ -1,0 +1,25 @@
+{
+  "forecasts": [
+    {
+      "file": "forecasts/forecast_2026_w13_stacker-v2.json",
+      "season": 2026,
+      "week": 13,
+      "model_version": "stacker-v2",
+      "replay": false,
+      "n_players": 336,
+      "sha256": "6c0e6cc64e0d2dc26e56abb9e65272d4207ce7d5f4bcff46146e15f4189b4d97",
+      "generated_at": "2026-12-05T03:43:38.728227+00:00"
+    },
+    {
+      "file": "forecasts/forecast_2025_w10_stacker-v2_replay.json",
+      "season": 2025,
+      "week": 10,
+      "model_version": "stacker-v2",
+      "replay": true,
+      "n_players": 356,
+      "sha256": "9e119ab33b31ac741d14a407b318540c8de458b01a5f3419a1c7824fbb3e1767",
+      "generated_at": "2025-11-08T23:00:00+00:00"
+    }
+  ],
+  "has_prospects": true
+}
