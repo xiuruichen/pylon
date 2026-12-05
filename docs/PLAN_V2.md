@@ -54,3 +54,4 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 
 ## DONE marker
 (not set)
+- 2026-12-05 audit of games-v1 live inputs: QB form and weather are null in all Week 13 live rows (training rows have them), so football-only models used a league-average QB (mean |dp| 0.034, max 0.086). Frozen files unchanged; disclosure in `docs/results/games_v1_addendum_live_inputs.md`. Rule for games-v2: pre-kickoff inputs only, same definition in training and live, null-rate check before every live run. Chunk 3 design notes from advisor: Kalman filter (never smoother) with NUTS on hyperparameters; prequential log predictive density, not PSIS-LOO, for model comparison (deliberate change from plan); league-level state; sum-to-zero identifiability; SBC on one component; outputs per team-game mean/sd plus weekly covariance for chunk 4.
