@@ -91,7 +91,7 @@ def build_artifact() -> str:
     full = (ROOT / "dashboard" / "dist" / "index.html").read_text(encoding="utf-8")
     style = re.search(r"<style>.*?</style>", full, re.S).group(0)
     body = re.search(r"<body>(.*)</body>", full, re.S).group(1)
-    head = "<title>NFLML Forecast</title>\n" + '<meta name="claude:viewport-fit-sides" content="cover">\n'
+    head = "<title>Pylon · forecasts</title>\n" + '<meta name="claude:viewport-fit-sides" content="cover">\n'
     out = ROOT / "dashboard" / "dist" / "artifact.html"
     out.write_text(head + style + "\n" + body, encoding="utf-8")
     return str(out)
