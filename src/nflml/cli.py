@@ -198,6 +198,14 @@ def stacker_v2_eval():
 
 
 @app.command()
+def figures():
+    """Generate the report figures (docs/img/*.png) from the saved result files."""
+    from nflml.figures import make_figures
+
+    typer.echo(json.dumps(make_figures(), indent=2))
+
+
+@app.command()
 def audit_ecr():
     """Report FantasyPros ECR coverage and point-in-time guarantees."""
     from nflml.data.ecr_audit import audit
