@@ -17,9 +17,10 @@ body{background-image:radial-gradient(circle at 1px 1px,#1a1a21 1px,transparent 
 .app{display:grid;grid-template-rows:auto auto 1fr;height:100%;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 4px 8px;background:rgba(9,9,11,.85);backdrop-filter:blur(6px)}
 .logo{display:flex;align-items:center;gap:10px;font-family:var(--mono);letter-spacing:.14em;font-weight:700}
-.logo i{width:22px;height:22px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:1px}
-.logo i b{background:var(--purple);display:block}
-.logo i b:nth-child(3n){background:var(--teal)} .logo i b:nth-child(5n){background:var(--yellow)} .logo i b:nth-child(7n){background:var(--pink)} .logo i b.o{background:transparent}
+.logo svg{display:block}
+.logo .cap{animation:capPulse 2.8s ease-in-out infinite}
+@keyframes capPulse{0%,100%{opacity:.45}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.logo .cap{animation:none}}
 .title{font-size:15px;font-weight:600}
 .sub{color:var(--mut);font-family:var(--mono);font-size:11px}
 .sp{flex:1}
@@ -131,7 +132,7 @@ canvas.dots{width:100%;height:170px;display:block}
 <body>
 <div class="app">
 <header>
-  <div class="logo"><i id="mark"></i><span>PYLON</span></div>
+  <div class="logo"><svg id="mark" width="24" height="24" viewBox="0 0 55 77" shape-rendering="crispEdges" aria-hidden="true"><rect class="cap" x="11" y="0" width="33" height="11" fill="#2ee6c2"/><rect x="11" y="11" width="33" height="22" fill="#8b7bff"/><rect x="11" y="33" width="33" height="11" fill="#ffc857"/><rect x="11" y="44" width="33" height="22" fill="#8b7bff"/><rect x="44" y="33" width="11" height="11" fill="#ff7ac6"/><rect x="0" y="66" width="55" height="11" fill="#3a3a45"/></svg><span>PYLON</span></div>
   <div><div class="title" id="ttl">Forecasts</div><div class="sub" id="sub"></div></div>
   <select id="wk" aria-label="forecast week"></select>
   <div class="sp"></div>
@@ -190,7 +191,6 @@ const $=s=>document.querySelector(s);
 const COL={purple:'#8b7bff',teal:'#2ee6c2',pink:'#ff7ac6',yellow:'#ffc857',blue:'#4aa8ff',ink:'#ececf1',dim:'#3a3a45',QB:'#ff7ac6',RB:'#2ee6c2',WR:'#4aa8ff'};
 let ALL=JSON.parse($('#data').textContent), D=null;
 const state={pos:'ALL',q:'',game:null,likely:false,sort:'expected',dir:-1,sel:null,cmp:null,fi:0,pp:'WR',pcls:'ALL',psel:null};
-(function(){const m=$('#mark');const on=[1,1,0,1,1,0,1,1,0,1,1,1,1,1,0,1];m.innerHTML=on.map(v=>`<b class="${v?'':'o'}"></b>`).join('')})();
 const f1=x=>x==null?'–':x.toFixed(1), pct=x=>Math.round(x*100)+'%', f2=x=>x==null?'–':x.toFixed(2), f3=x=>x==null?'–':x.toFixed(3);
 
 async function load(){
@@ -313,7 +313,7 @@ function renderDetail(){
 /* ---------------- field: a full simulated drive, replayed ---------------- */
 // Everything shown here comes from drives_*.json (nflml drives): a play-level model fitted on play-by-play, tuned per offense to the game
 // simulator's projected points. The replay is ONE sampled drive out of thousands; the panel on the right shows the whole distribution.
-const TEAMC={ARI:'#d6455f',ATL:'#e0334a',BAL:'#8a6bff',BUF:'#2f86ff',CAR:'#1aa7e8',CHI:'#e8651f',CIN:'#ff6a1a',CLE:'#ff6a2b',DAL:'#9fb3cf',DEN:'#ff7a2a',DET:'#2aa4e6',GB:'#ffc21a',HOU:'#e0485f',IND:'#6fa8ff',JAX:'#e0ac2e',KC:'#f0334a',LV:'#c4cad0',LAC:'#2ab0f0',LA:'#ffb11a',MIA:'#18bfc7',MIN:'#9a6bf5',NE:'#e8465f',NO:'#dcc58f',NYG:'#4a78f5',NYJ:'#25b377',PHI:'#2fb0a0',PIT:'#ffc21a',SF:'#e04040',SEA:'#6fcf2e',TB:'#ee4a3a',TEN:'#5aa0e8',WAS:'#ffb81a'};
+const TEAMC={ARI:'#d6455f',ATL:'#e0334a',BAL:'#8a6bff',BUF:'#2f86ff',CAR:'#1aa7e8',CHI:'#e8651f',CIN:'#ff6a1a',CLE:'#c9a27c',DAL:'#9fb3cf',DEN:'#ff7a2a',DET:'#2aa4e6',GB:'#ffc21a',HOU:'#e0485f',IND:'#6fa8ff',JAX:'#e0ac2e',KC:'#f0334a',LV:'#c4cad0',LAC:'#2ab0f0',LA:'#ffb11a',MIA:'#18bfc7',MIN:'#9a6bf5',NE:'#e8465f',NO:'#dcc58f',NYG:'#4a78f5',NYJ:'#25b377',PHI:'#2fb0a0',PIT:'#ffc21a',SF:'#e04040',SEA:'#6fcf2e',TB:'#ee4a3a',TEN:'#5aa0e8',WAS:'#ffb81a'};
 const tcol=t=>TEAMC[t]||'#9a9aa8';
 const RES_COL={TD:'#2ee6c2',FG:'#4aa8ff','Missed FG':'#8b7bff',Punt:'#8b8b98',Turnover:'#ff6b6b',Downs:'#ffc857'};
 const RES_NAME={TD:'Touchdown',FG:'Field goal','Missed FG':'Missed field goal',Punt:'Punt',Turnover:'Turnover (INT / fumble)',Downs:'Turnover on downs'};
