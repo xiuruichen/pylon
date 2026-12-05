@@ -12,3 +12,4 @@ mlruns/
 .env
 dashboard/dist/
 .playwright-mcp/
+.vite.log
