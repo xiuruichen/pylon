@@ -96,6 +96,8 @@ canvas.dots{width:100%;height:170px;display:block}
 .orow.on{color:var(--ink);background:#15151f;box-shadow:inset 2px 0 0 var(--ink)}
 .orow .dm{display:flex;gap:2px}.orow .dm i{flex:1;height:8px;border-radius:50%}
 .orow span:last-child{text-align:right}
+.pv{display:grid;grid-template-columns:98px 1fr;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line);font-family:var(--mono);font-size:10.5px;line-height:1.45;color:var(--mut)}
+.pv b{font-size:9.5px;letter-spacing:.08em}
 #fplays{position:relative;max-height:280px;overflow:auto}
 .prow{display:flex;flex-direction:column;padding:7px 14px;border-bottom:1px solid var(--line);cursor:pointer;font-family:var(--mono);font-size:11px;transition:background .15s,opacity .15s}
 .prow:hover{background:#13131a}.prow.on{background:#15151f;box-shadow:inset 2px 0 0 var(--purple)}.prow.done{opacity:.55}
@@ -214,7 +216,12 @@ function setForecast(){
   $('#sub').textContent=`${D.games.length} games · ${D.players.length} players · ${D.n_sims} sims/game · PPR`;
   $('#prov').innerHTML=`${D.model_version||'stacker-v1'} · commit ${D.git_sha.slice(0,7)}${D.git_dirty?'*':''} · ${D.generated_at.slice(0,16).replace('T',' ')} UTC<br>QB/RB/WR · pre-kickoff information only`;
   drawGames(); drawHead(); drawTable(); initField();
-  const first=[...D.players].sort((a,b)=>b.expected-a.expected)[0]; select(first);
+  const mine=D.games.find(g=>g.home===MY||g.away===MY);   // open on the user's team: its game filtered, its best player selected
+  if(mine){const k=[mine.home,mine.away].sort().join('-');state.game=k;
+    document.querySelectorAll('.game').forEach(x=>{const g=D.games[+x.dataset.i];x.classList.toggle('on',[g.home,g.away].sort().join('-')===k)});drawTable();
+    $('#sub').textContent+=` · ★ ${MY} ${mine.home===MY?'vs '+mine.away:'at '+mine.home}`}
+  const pool=D.players.filter(p=>p.team===MY);
+  const first=[...(pool.length?pool:D.players)].sort((a,b)=>b.expected-a.expected)[0]; select(first);
   document.querySelectorAll('.pill[data-pos]').forEach(b=>b.onclick=()=>{state.pos=b.dataset.pos;document.querySelectorAll('.pill[data-pos]').forEach(x=>x.classList.toggle('on',x===b));drawTable()});
   $('#q').oninput=e=>{state.q=e.target.value.toLowerCase();drawTable()};
   $('#likely').onclick=e=>{state.likely=!state.likely;e.target.classList.toggle('on',state.likely);drawTable()};
@@ -225,7 +232,7 @@ function drawGames(){
     const fav=g.p_home_win, dots=20, aw=Math.round((1-fav)*dots);
     const m=Array.from({length:dots},(_,k)=>`<b class="${k<aw?'a':'h'}"></b>`).join('');
     const sp=g.spread>0?`${g.home} -${g.spread}`:g.spread<0?`${g.away} -${-g.spread}`:'PK';
-    return `<div class="game" data-i="${i}"><div class="g1">${g.away} @ ${g.home}<span>${sp} · O/U ${g.total}</span></div>
+    return `<div class="game" data-i="${i}"><div class="g1">${g.home===MY||g.away===MY?'<b style="color:var(--yellow)">★</b> ':''}${g.away} @ ${g.home}<span>${sp} · O/U ${g.total}</span></div>
       <div class="meter" title="home win probability">${m}</div>
       <div class="g3"><span>${g.away} ${g.pts_away.toFixed(1)}</span><span>${pct(1-fav)} / ${pct(fav)}</span><span>${g.home} ${g.pts_home.toFixed(1)}</span></div>
       <div class="g3" style="margin-top:4px"><span>pass ${pct(g.pass_rate_away)}</span><span>${g.plays_away.toFixed(0)}+${g.plays_home.toFixed(0)} plays</span><span>pass ${pct(g.pass_rate_home)}</span></div></div>`}).join('');
@@ -324,10 +331,14 @@ const clamp01=v=>Math.max(0,Math.min(1,v)), lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t<.
 const qb2=(a,b,c,t)=>(1-t)*(1-t)*a+2*(1-t)*t*b+t*t*c;
 function drv(){return ALL.drives&&D?ALL.drives[`${D.season}-${D.week}-${D.model_version||'stacker-v1'}`]:null}
 function proj(u,pos){const rel=pos-F.cam,d=(YD1-rel)/(YD1-YD0),sc=.6+.4*d;return [F.w/2+(u-.5)*F.w*.9*sc,F.h*.06+d*F.h*.86,sc]}
+const MY='CIN';   // the user's team: the dashboard opens on its next game, and the Field starts on its offense against that opponent
+function mySide(gi){const g=D.games[gi];return g.home===MY?'home':g.away===MY?'away':'away'}
 function initField(){
-  F.game=0;F.side='away';
-  $('#fgame').innerHTML=D.games.map((g,i)=>`<option value="${i}">${g.away} @ ${g.home}</option>`).join('');
-  $('#fgame').onchange=e=>{F.game=+e.target.value;buildField()};
+  const mi=D.games.findIndex(g=>g.home===MY||g.away===MY);
+  F.game=mi>=0?mi:0;F.side=mySide(F.game);
+  $('#fgame').innerHTML=D.games.map((g,i)=>`<option value="${i}">${i===mi?'★ ':''}${g.away} @ ${g.home}</option>`).join('');
+  $('#fgame').value=F.game;
+  $('#fgame').onchange=e=>{F.game=+e.target.value;F.side=mySide(F.game);buildField()};
   document.querySelectorAll('.pill[data-fs]').forEach(b=>b.onclick=()=>{F.side=b.dataset.fs;buildField()});
   $('#fprev').onclick=()=>stepTo(F.i-1);$('#fnext').onclick=()=>stepTo(F.i+1);$('#fnew').onclick=()=>newDrive();
   $('#fplay').onclick=()=>{F.playing=!F.playing;$('#fplay').textContent=F.playing?'PAUSE':'PLAY';$('#fplay').classList.toggle('on',F.playing)};
@@ -353,10 +364,13 @@ function buildField(){
     $('#fticker').innerHTML='';fieldSize();drawBoard();return}
   const ps=D.players.filter(p=>p.team===team);
   const qb=ps.filter(p=>p.pos==='QB').sort((a,b)=>b.expected-a.expected)[0];
-  const rbs=ps.filter(p=>p.pos==='RB').sort((a,b)=>(b.carry_share||0)-(a.carry_share||0)).slice(0,2);
-  const wrs=ps.filter(p=>p.pos==='WR').sort((a,b)=>(b.tgt_share||0)-(a.tgt_share||0)).slice(0,4);
+  // every player the drive model hands the ball to gets a cluster (touches per drive >= 0.05); anyone rarer is folded into "TE / other"
+  const tchAll={};F.off.touches.forEach(t=>tchAll[t.id]=t);
+  const touchOf=p=>{const t=tchAll[p.id];return t?t.tgt+t.car:0};
+  const rbs=ps.filter(p=>p.pos==='RB'&&touchOf(p)>=.05).sort((a,b)=>touchOf(b)-touchOf(a)).slice(0,3);
+  const wrs=ps.filter(p=>p.pos==='WR'&&touchOf(p)>=.05).sort((a,b)=>touchOf(b)-touchOf(a)).slice(0,6);
   const other=Math.max(0,1-ps.reduce((s,p)=>s+(p.pos==='QB'?0:p.tgt_share||0),0));
-  const slotsWR=[[.07,0],[.93,0],[.25,-1],[.75,-1]],slotsRB=[[.585,-6],[.415,-6.5]];
+  const slotsWR=[[.07,0],[.93,0],[.25,-1],[.75,-1],[.37,-1.9],[.85,-1.9]],slotsRB=[[.585,-6],[.415,-6.5],[.5,-8.6]];
   const N=[];
   if(qb)N.push({p:qb,u:.5,yd:-5,share:.13,pos:'QB',label:qb.name,qb:true});
   rbs.forEach((p,i)=>N.push({p,u:slotsRB[i][0],yd:slotsRB[i][1],share:Math.max(p.carry_share||0,p.tgt_share||0),pos:'RB',label:p.name}));
@@ -427,6 +441,15 @@ function renderSide(){
     <div class="kv" style="margin-top:10px"><div><span>points / drive</span>${o.pts_per_drive.toFixed(2)}</div><div><span>plays / drive</span>${o.plays_per_drive.toFixed(1)}</div>
     <div><span>yards / drive</span>${o.yards_per_drive.toFixed(0)}</div><div><span>drives / game</span>${o.drives_per_game.toFixed(1)}</div></div>
     <div class="note" style="margin-top:8px">The scoring level (x${o.mult.toFixed(2)} on yardage) is tuned so these drives reproduce the game simulator's ${o.target_pts.toFixed(1)} projected points (drives imply ${imp.toFixed(1)}; the rest is noise and defensive/special-teams scoring). The play-level model itself was fitted on 2016-${ALL.drives?Object.values(ALL.drives)[0].fit_through:''} play-by-play and validated on held-out seasons (docs/results/drive_sim.md).</div></div>
+    <div class="card" style="margin:0 12px 12px"><h4>Agreement with the game simulator</h4><div class="note" style="margin-bottom:6px">drive model / game simulator</div><div class="kv">
+      <div><span>pass rate</span>${pct(o.pass_rate_sim)} / ${pct(o.pass_rate)}</div><div><span>points</span>${imp.toFixed(1)} / ${o.target_pts.toFixed(1)}</div>
+      <div><span>plays</span>${o.plays_per_game.toFixed(1)} / ${o.plays_target.toFixed(1)}</div><div><span>scoring level</span>x${o.mult.toFixed(2)}</div></div>
+      <div class="note" style="margin-top:6px">Pass rate and scoring level are tuned to the game simulator (calibration). Plays per game is NOT tuned: it is the drive model's own pace, so the gap is a real disagreement between the two models.</div></div>
+    <div class="card" style="margin:0 12px 12px"><h4>What is model, data and illustration</h4>
+      ${[['MODEL','projected score: layered game simulator anchored to Vegas lines'],['DATA','spread and total: Vegas'],['DATA','cluster size: share of team targets and carries (recent-usage priors)'],
+         ['MODEL','cluster brightness: P(active), LightGBM on injury report, practice, role, consensus (AUC 0.91 walk-forward)'],['MODEL','tooltip numbers: stack (simulator + calibrated consensus + form) x P(active)'],
+         ['MODEL','each play: play-level model fitted on play-by-play (see docs/results/drive_sim.md); the replayed drive is one draw'],['ILLUSTRATION','alignments, routes, defender rings, ball flight, punt distance'],
+         ['NOT MODELLED','clock, 2-point tries, defensive and special-teams scoring; the opponent defense enters only through the game simulator']].map(([t,s])=>`<div class="pv"><b style="color:${t==='MODEL'?'var(--teal)':t==='DATA'?'var(--blue)':t==='ILLUSTRATION'?'var(--yellow)':'var(--red)'}">${t}</b><span>${s}</span></div>`).join('')}</div>
     <div class="hd" style="border-top:1px solid var(--line)">This drive <span class="sp"></span><span style="color:${RES_COL[d.result]}">${RES_NAME[d.result]}${d.pts?' · +'+d.pts:''}</span></div><div id="fplays"></div>
     <div class="hd" style="border-top:1px solid var(--line)">Skill players <span class="sp"></span><span>per drive · this drive</span></div><div id="flist"></div>`;
   $('#fplays').innerHTML=d.plays.map((p,i)=>{const [a,b]=playText(p);return `<div class="prow" data-i="${i}"><span class="sub">${a}</span><span style="color:${p.res==='td'||p.conv?'var(--teal)':p.res==='int'||p.res==='fum'||p.res==='sack'?'var(--red)':p.kind==='pen'?'var(--yellow)':'var(--ink)'}">${b}</span></div>`}).join('');
@@ -457,8 +480,9 @@ function drawBoard(){
   const x=c.getContext('2d');x.setTransform(dpr,0,0,h?dpr:1,0,0);x.clearRect(0,0,w,h);
   const g=D.games[F.game],cell=Math.max(3,Math.min(6,w/130)),y0=(h-5*cell)/2;
   const side=(team,pts,left,on)=>{const col=tcol(team);x.globalAlpha=on?1:.5;
-    if(left){dotText(x,team,16,y0,cell,col,.18,'left');dotText(x,pts.toFixed(1),16+(team.length*6+2)*cell,y0,cell,col,.18,'left')}
-    else{dotText(x,team,w-16,y0,cell,col,.18,'right');dotText(x,pts.toFixed(1),w-16-(team.length*6+2)*cell,y0,cell,col,.18,'right')}x.globalAlpha=1};
+    const lab=Math.max(2,cell*.4),ly=y0+5*cell+lab*2;   // "PROJ": these are the simulator's projected points, not a live score
+    if(left){dotText(x,team,16,y0,cell,col,.18,'left');dotText(x,pts.toFixed(1),16+(team.length*6+2)*cell,y0,cell,col,.18,'left');dotText(x,'PROJ',16+(team.length*6+2)*cell,ly,lab,'#8b8b98',.1,'left')}
+    else{dotText(x,team,w-16,y0,cell,col,.18,'right');dotText(x,pts.toFixed(1),w-16-(team.length*6+2)*cell,y0,cell,col,.18,'right');dotText(x,'PROJ',w-16-(team.length*6+2)*cell,ly,lab,'#8b8b98',.1,'right')}x.globalAlpha=1};
   side(g.away,g.pts_away,true,F.side==='away');side(g.home,g.pts_home,false,F.side==='home');
   const fav=g.spread>0?g.home:g.spread<0?g.away:'PK',c2=Math.max(2.4,cell*.62);
   dotText(x,`WK ${D.week}`,w/2,y0-c2*.5,c2,'#8b8b98',.12,'center');
@@ -583,7 +607,8 @@ function fieldFrame(ts){
       x.globalAlpha=Math.min(1,(.3+.7*n.pa)*dim*(.6+.4*n.hv+.5*n.pulse));x.fillStyle=n.pulse>.5?'#ffffff':cc;
       x.beginPath();x.arc(cx+Math.cos(th)*(rr+w),cy+Math.sin(th)*(rr+w)*.66,(1.1+n.pulse*.9+n.hv*.5)*sc*unit*1.35,0,7);x.fill()}
     x.globalAlpha=.85*dim;x.fillStyle='#ececf1';x.font=`600 ${Math.round(10*Math.max(.9,unit))}px ui-monospace,monospace`;x.textAlign='center';x.fillText(n.pos,cx,cy+3);
-    if(hov||n===po.carrier){x.font=`${Math.round(9.5*Math.max(.9,unit))}px ui-monospace,monospace`;x.globalAlpha=.9;x.fillText(pn(n),cx,cy+R*.66+13*sc)}});
+    if(hov||n===po.carrier){x.font=`${Math.round(9.5*Math.max(.9,unit))}px ui-monospace,monospace`;x.globalAlpha=.9;
+      x.fillText(n.other&&n===po.carrier&&p.who?p.who.split(' ').slice(-1)[0]:pn(n),cx,cy+R*.66+13*sc)}});   // the real name, even when a rarely-used player shares the "other" cluster
   x.globalAlpha=1;
   // ---- the ball, with a ground shadow ----
   if(po.ball){const b=po.ball,[bx,byy,sc]=proj(b.u,b.pos);

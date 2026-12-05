@@ -44,7 +44,18 @@ The other two seasons agree within about 0.03 in every cell. Full tables with in
 - **Why this does not break the dashboard.** Each offense's scoring multiplier is tuned to the game simulator, which is anchored to Vegas lines, so the level bias is absorbed. Only the shape of drives (how many plays, how outcomes split) is inherited from the play-level model.
 - **Known gaps** (see the not-modelled list) mean the replayed drive illustrates a plausible drive; it is not a prediction of Sunday's drives.
 
+## Agreement with the game simulator (Week 13 2026, all 26 offenses)
+Two quantities are tuned to the game simulator and one is not.
+| quantity | how | agreement (drive model minus game simulator) |
+|---|---|---|
+| pass rate (dropbacks per scrimmage play) | logit shift of the play-calling model, found by bisection (the old fixed shift was only approximate) | mean -0.001, sd 0.004, max 0.008 (tuned) |
+| points per drive | yardage multiplier by bisection, targets exclude defensive and special-teams scoring | mean +0.001, sd 0.050, max 0.088 points per drive (tuned) |
+| plays per game | **not tuned**: drives per game is the league value, plays per drive comes from the model | mean +1.0, sd 1.6, max 4.3 plays: a genuine disagreement, shown on the dashboard |
+
+The dashboard states for every visual whether it is model output, data or illustration: alignments, routes, defender rings, ball flight and punt distance are illustration only.
+The opponent's defense enters only through the game simulator's projected points; the drive model has no opponent-specific parameters.
+
 ## Pipeline checks
 - Unit tests (`tests/unit/test_drive.py`, synthetic play-by-play, no data directory): each drive has exactly one result and consistent points; outcome shares sum to 1; the ball never crosses the goal line without a touchdown; downs and distance reset on a first down and advance otherwise; same seed gives the same drives; field-goal probability falls with distance; the fit uses only seasons up to the cutoff; the tuned multiplier is monotone in the points target.
-- Per-offense calibration residual for Week 13 2026 (4,000 drives per offense, tuned on 6,000): mean -0.02, sd 0.05 points per drive (about half a point per game).
+- Per-offense calibration residuals are in the table above (4,000 drives per offense, tuned on 6,000 per step).
 - The drive file is separate from the archived forecast (`dashboard/data/drives_*.json`); no archived forecast is modified.

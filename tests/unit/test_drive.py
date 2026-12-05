@@ -143,6 +143,14 @@ def test_fit_uses_only_seasons_up_to_the_cutoff():
     assert early.through == 2021 and late.through == 2022
 
 
+def test_calibrated_pass_shift_hits_the_target_pass_rate(model):
+    from nflml.drive import calibrate_shift
+
+    for target in (0.45, 0.60):
+        shift = calibrate_shift(model, target, 1.0, seed=3, n=4000)
+        assert drive_stats(model, 6000, 21, shift, 1.0)["pass_rate"] == pytest.approx(target, abs=0.02)
+
+
 def test_calibrated_multiplier_is_monotone_in_the_target(model):
     lo = calibrate_mult(model, 1.2, 0.0, seed=5, n=3000)
     hi = calibrate_mult(model, 3.0, 0.0, seed=5, n=3000)

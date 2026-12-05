@@ -295,14 +295,32 @@ def drive_stats(M: DriveModel, n: int, seed: int, shift: float = 0.0, mult: floa
     out["plays"] = sum(sum(p["kind"] in SCRIM for p in d["plays"]) for d in ds) / n     # scrimmage plays only: punts, kicks, flags are not "plays" here
     out["yards"] = sum(sum(p["yds"] for p in d["plays"] if p["kind"] in SCRIM) for d in ds) / n
     c3 = {k: [0, 0] for k in range(7)}
+    n_pass = n_scrim = 0
     for d in ds:
         for p in d["plays"]:
+            if p["kind"] in SCRIM:
+                n_scrim += 1
+                n_pass += p["kind"] != "run"
             if p["d"] == 3 and p["kind"] in SCRIM:
                 k = ytg_cls(p["ytg"])
                 c3[k][1] += 1
                 c3[k][0] += bool(p.get("conv")) or p["res"] == "td"
     out["third_down"] = {k: v[0] / max(v[1], 1) for k, v in c3.items()}
+    out["pass_rate"] = n_pass / max(n_scrim, 1)          # dropbacks (passes and sacks) per scrimmage play, the game simulator's definition
     return out
+
+
+def calibrate_shift(M: DriveModel, target_rate: float, mult: float = 1.0, seed: int = 13, n: int = 6000) -> float:
+    """Bisect the logit shift of the play-calling model so the drives' dropback rate equals the game simulator's pass rate.
+    (A fixed shift of logit(target) - logit(league) is only approximate: the realised rate depends on the down-and-distance mix.)"""
+    lo, hi = -2.0, 2.0
+    for _ in range(14):
+        mid = (lo + hi) / 2
+        if drive_stats(M, n, seed, mid, mult)["pass_rate"] < target_rate:
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2
 
 
 def calibrate_mult(M: DriveModel, target_pts: float, shift: float, seed: int = 11, n: int = 6000) -> float:
@@ -371,16 +389,19 @@ def _seed(*parts) -> int:
 
 
 def team_offense(M: DriveModel, players: list[dict], team: str, opp: str, pass_rate: float, target_pts: float, season: int, week: int,
-                 off_frac: float, n: int = 4000, k: int = 30) -> dict:
+                 off_frac: float, n: int = 4000, k: int = 30, plays_target: float | None = None) -> dict:
     """Simulate one offense: tune scoring level to the game simulator, sample rosters once per drive, attribute touches, keep k logs."""
     mine = [p for p in players if p["team"] == team]
     qb = sorted([p for p in mine if p["pos"] == "QB"], key=lambda p: -p["expected"])[:1]
     skill = [p for p in mine if p["pos"] in ("RB", "WR")]
     other_t = max(0.0, 1 - sum(p.get("tgt_share") or 0 for p in mine if p["pos"] != "QB"))
     other_c = max(0.0, 1 - sum(p.get("carry_share") or 0 for p in mine))
-    shift = logit(min(max(pass_rate, .3), .75)) - logit(M.league_pass)
     pts_drive = target_pts * off_frac / M.drives_per_game       # points from drives only: strip defensive and special-teams scoring
+    # two calibrations against the game simulator: pass rate (play calling) first, then scoring level; one more pass so they agree jointly
+    shift = calibrate_shift(M, pass_rate, 1.0, seed=_seed(season, week, team, "cal-pass"))
     mult = calibrate_mult(M, pts_drive, shift, seed=_seed(season, week, team, "cal"))
+    shift = calibrate_shift(M, pass_rate, mult, seed=_seed(season, week, team, "cal-pass2"))
+    mult = calibrate_mult(M, pts_drive, shift, seed=_seed(season, week, team, "cal2"))
     rng = random.Random(_seed(season, week, team, "sim"))
     cnt = {}
     drives = []
@@ -407,9 +428,13 @@ def team_offense(M: DriveModel, players: list[dict], team: str, opp: str, pass_r
     outcomes = {r: sum(d["result"] == r for d in drives) / n for r in RESULTS}
     pts = sum(d["pts"] for d in drives) / n
     samples = [drives[i] for i in range(k)]
-    return {"team": team, "opp": opp, "pass_rate": pass_rate, "target_pts": target_pts, "drive_pts_target": pts_drive, "mult": mult,
+    scrim = [p for d in drives for p in d["plays"] if p["kind"] in SCRIM]
+    ppd = len(scrim) / n
+    return {"team": team, "opp": opp, "pass_rate": pass_rate, "pass_rate_sim": sum(p["kind"] != "run" for p in scrim) / max(len(scrim), 1),
+            "target_pts": target_pts, "drive_pts_target": pts_drive, "mult": mult, "pass_shift": shift,
+            "plays_target": plays_target, "plays_per_game": ppd * M.drives_per_game,
             "drives_per_game": M.drives_per_game, "outcomes": outcomes, "pts_per_drive": pts,
-            "plays_per_drive": sum(sum(p["kind"] in SCRIM for p in d["plays"]) for d in drives) / n,
+            "plays_per_drive": ppd,
             "yards_per_drive": sum(sum(p["yds"] for p in d["plays"] if p["kind"] in SCRIM) for d in drives) / n,
             "touches": [{"id": p["id"], "name": p["name"], "pos": p["pos"], "tgt": cnt.get((p["id"], "tgt"), 0) / n,
                          "car": cnt.get((p["id"], "car"), 0) / n} for p in qb + skill], "samples": samples}
@@ -449,7 +474,7 @@ def build_game_drives(season: int, week: int, forecast_path, out_path=None, n: i
     for g in fc["games"]:
         for side, opp_side in (("home", "away"), ("away", "home")):
             team, opp = g[side], g[opp_side]
-            offs[team] = team_offense(M, fc["players"], team, opp, g[f"pass_rate_{side}"], g[f"pts_{side}"], season, week, frac, n, k)
+            offs[team] = team_offense(M, fc["players"], team, opp, g[f"pass_rate_{side}"], g[f"pts_{side}"], season, week, frac, n, k, g[f"plays_{side}"])
     out = {"season": season, "week": week, "model_version": fc.get("model_version"), "fit_through": season - 1, "offense_points_fraction": frac,
            "built_at": datetime.now(timezone.utc).isoformat(), "n_drives": n, "offenses": offs,
            "notes": ["Drives come from a play-level model fitted on 2016-%d play-by-play (no clock, no penalties, no 2-point tries)." % (season - 1),
