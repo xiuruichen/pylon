@@ -10,7 +10,7 @@ Checks (`tests/unit/test_decision.py`, need data): the field-goal choice sits in
 
 ## Against real coaches
 
-Coaches went for it on 13.1 percent of these fourth downs; the model says go on 45.1 percent. They agree on 64.7 percent of plays.
+Coaches went for it on 13.1 percent of these fourth downs; the model says go on 46.6 percent. They agree on 64.2 percent of plays. Every season is graded with a policy whose drive model was fitted on earlier seasons only (walk-forward), so no play informs the policy that judges it.
 
 | Yards to go | Coach go rate | Model go rate | Plays |
 |---|---|---|---|
@@ -18,15 +18,15 @@ Coaches went for it on 13.1 percent of these fourth downs; the model says go on 
 | 2 | 30% | 99% | 1163 |
 | 3 | 18% | 95% | 1158 |
 | 4 | 10% | 93% | 1162 |
-| 5 | 6% | 64% | 1211 |
-| 7 | 3% | 24% | 1092 |
-| 10 | 1% | 0% | 971 |
+| 5 | 6% | 70% | 1211 |
+| 7 | 3% | 27% | 1092 |
+| 10 | 1% | 1% | 971 |
 
-Direction matches Romer (2006) and later work: coaches are too cautious on short fourth downs near midfield. The size does not: the model's go region at 3 to 4 yards is almost certainly too wide, because conversion odds come from a pool of all third and fourth down plays by distance, which ignores that the defense is in a different mode on fourth down, and the model has no penalties, clock or personnel. Treat the exact thresholds with suspicion. Where the model disagrees with the coach, it claims +0.48 expected points per play for itself (+0.17 over all plays); this is the model grading itself and is not evidence.
+Direction matches Romer (2006) and later work: coaches are too cautious on short fourth downs near midfield. The size does not: the model's go region at 3 to 4 yards is almost certainly too wide, because conversion odds come from a pool of all third and fourth down plays by distance, which ignores that the defense is in a different mode on fourth down, and the model has no penalties, clock or personnel. Treat the exact thresholds with suspicion. Where the model disagrees with the coach, it claims +0.48 expected points per play for itself (+0.17 over all plays, unchanged by the walk-forward protocol); this is the model grading itself and is not evidence.
 
 ## Off-policy evaluation
 
-A doubly robust estimate (Jiang and Li 2016) of the value, in nflverse EPA, of following the model's choice, with behaviour probabilities and per-action EPA estimated in bins of distance class and 10-yard field-position bucket and cross-fitted by season: coaches realize -0.071 EPA per play; following the model is estimated at +0.193, a gain of +0.263 per play (game-clustered bootstrap 95 percent CI 0.199 to 0.326, effective sample size 3243). Restricted to plays where coaches chose the model's action at least 10 percent of the time in that bin (78 percent of plays), the gain is +0.088.
+A doubly robust estimate (Jiang and Li 2016) of the value, in nflverse EPA, of following the model's choice, with behaviour probabilities and per-action EPA estimated in bins of distance class and 10-yard field-position bucket and cross-fitted by season: coaches realize -0.071 EPA per play; following the model is estimated at +0.216, a gain of +0.286 per play (game-clustered bootstrap 95 percent CI 0.218 to 0.355, effective sample size 3259). Restricted to plays where coaches chose the model's action at least 10 percent of the time in that bin (78 percent of plays), the gain is +0.088. (The dashboard table itself uses a drive model fitted through 2025; the evaluation above does not.)
 
 Read the first number as an upper bound and the second as the better estimate. The adjustment covers field position and distance only. Coaches choose when to go using things the data does not contain (score, time, weather, who is on the field, how the defense has played), and a doubly robust estimator cannot remove that bias. A gain of 0.26 EPA per play over about 1,900 decisions a year would be worth far more than any published estimate, which is a reason for doubt.
 

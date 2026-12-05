@@ -376,7 +376,9 @@ def decisions(through: int = 2025, first: int = 2018, last: int = 2025):
     (ROOT / "dashboard" / "data").mkdir(parents=True, exist_ok=True)
     (ROOT / "dashboard" / "data" / "decisions.json").write_text(json.dumps(table, separators=(",", ":")), encoding="utf-8")
     plays = dc.fourth_downs(pbp, list(range(first, last + 1)))
-    res = {"seasons": [first, last], "fitted_through": through, "comparison": dc.policy_comparison(sol, plays), "off_policy_dr": dc.ope_dr(sol, plays)}
+    wf = dc.walk_forward_solutions(pbp, list(range(first, last + 1)))      # each season graded with a policy fitted on earlier seasons only
+    res = {"seasons": [first, last], "fitted_through": through, "protocol": "walk-forward: policy for season s fitted through s-1",
+           "comparison": dc.policy_comparison(wf, plays), "off_policy_dr": dc.ope_dr(wf, plays)}
     Path(ROOT / "docs" / "results" / "decisions_mdp.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
     typer.echo(json.dumps(res, indent=2))
 

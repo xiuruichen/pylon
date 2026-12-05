@@ -154,10 +154,31 @@ def fourth_downs(pbp: pl.DataFrame, seasons: list[int] | None = None) -> pl.Data
                     pl.when(pl.col("play_type").is_in(["pass", "run"])).then(0).when(pl.col("play_type") == "field_goal").then(1).otherwise(2).alias("a")).drop_nulls("epa")
 
 
+def _q_matrix(sol: dict, plays: pl.DataFrame) -> np.ndarray:
+    """(n, 3) action values for each play. `sol` is one solution, or a dict season -> solution for a walk-forward policy (each season graded with a policy fitted before it)."""
+    ytg, yl = plays["ytg"].to_numpy(), plays["yl"].to_numpy()
+    if "Q4" in sol:
+        return sol["Q4"][:, ytg, yl].T.copy()
+    season = plays["season"].to_numpy()
+    q = np.zeros((len(ytg), 3))
+    for s, so in sol.items():
+        m = season == s
+        q[m] = so["Q4"][:, ytg[m], yl[m]].T
+    return q
+
+
+def walk_forward_solutions(pbp: pl.DataFrame, seasons: list[int]) -> dict:
+    """For each season s, the drive model fitted through s-1 and its solved fourth-down policy."""
+    out = {}
+    for s in seasons:
+        out[s] = solve(dv.fit(pbp, s - 1), punt_pools(pbp, s - 1), iters=40)
+    return out
+
+
 def policy_comparison(sol: dict, plays: pl.DataFrame) -> dict:
     """How often real coaches agree with the model, and the model's own expected-points gain from following it (a model-based number, not evidence)."""
     ytg, yl, a = plays["ytg"].to_numpy(), plays["yl"].to_numpy(), plays["a"].to_numpy()
-    q = sol["Q4"][:, ytg, yl].T.copy()              # (n, 3)
+    q = _q_matrix(sol, plays)              # (n, 3)
     q[yl > 62, 1] = -np.inf
     rec = q.argmax(1)
     gain = q[np.arange(len(a)), rec] - np.where(np.isfinite(q[np.arange(len(a)), a]), q[np.arange(len(a)), a], q[np.arange(len(a)), rec] - 3.0)
@@ -174,7 +195,7 @@ def ope_dr(sol: dict, plays: pl.DataFrame, n_boot: int = 1000, seed: int = 0) ->
     """
     p = plays.with_columns(((pl.col("ytg") <= 2).cast(pl.Int32) + (pl.col("ytg") <= 5).cast(pl.Int32) + (pl.col("ytg") <= 9).cast(pl.Int32)).alias("yb"), (pl.col("yl") // 10).alias("fb"))
     ytg, yl = p["ytg"].to_numpy(), p["yl"].to_numpy()
-    q = sol["Q4"][:, ytg, yl].T.copy()
+    q = _q_matrix(sol, p)
     q[yl > 62, 1] = -np.inf
     pi = q.argmax(1)
     a, r, season = p["a"].to_numpy(), p["epa"].to_numpy(), p["season"].to_numpy()

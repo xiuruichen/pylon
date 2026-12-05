@@ -4,13 +4,14 @@
     2025
   ],
   "fitted_through": 2025,
+  "protocol": "walk-forward: policy for season s fitted through s-1",
   "comparison": {
     "n": 15340,
-    "agree": 0.6470013037809648,
+    "agree": 0.6416558018252934,
     "coach_go": 0.13142112125162972,
-    "model_go": 0.45084745762711864,
-    "model_gain_ep_per_play": 0.1682449163962122,
-    "model_gain_when_disagree": 0.4766162543892698,
+    "model_go": 0.46571056062581484,
+    "model_gain_ep_per_play": 0.17248714383181063,
+    "model_gain_when_disagree": 0.481344876547203,
     "go_by_ytg": {
       "1": {
         "coach": 0.6409679234665167,
@@ -19,32 +20,32 @@
       },
       "2": {
         "coach": 0.29836629406706794,
-        "model": 0.9896818572656921,
+        "model": 0.9905417024935511,
         "n": 1163
       },
       "3": {
         "coach": 0.18048359240069084,
-        "model": 0.9481865284974094,
+        "model": 0.9507772020725389,
         "n": 1158
       },
       "4": {
         "coach": 0.10327022375215146,
-        "model": 0.9259896729776248,
+        "model": 0.9294320137693631,
         "n": 1162
       },
       "5": {
         "coach": 0.061932287365813375,
-        "model": 0.6358381502890174,
+        "model": 0.7027250206440958,
         "n": 1211
       },
       "7": {
         "coach": 0.03388278388278388,
-        "model": 0.23809523809523808,
+        "model": 0.27014652014652013,
         "n": 1092
       },
       "10": {
         "coach": 0.012358393408856848,
-        "model": 0.0,
+        "model": 0.01132852729145211,
         "n": 971
       }
     }
@@ -52,18 +53,18 @@
   "off_policy_dr": {
     "n": 15340,
     "behavior_value_epa": -0.0705142922368797,
-    "policy_value_epa_dr": 0.19289449609831416,
-    "gain_per_play": 0.2634087883351939,
+    "policy_value_epa_dr": 0.2158840942208082,
+    "gain_per_play": 0.2863983864576879,
     "gain_ci95": [
-      0.19867599181345985,
-      0.3261816474073913
+      0.21830221101228073,
+      0.35450019995422
     ],
-    "effective_sample_size": 3243.2586605690594,
-    "share_where_policy_matches_coach": 0.6470013037809648,
+    "effective_sample_size": 3259.2349268463618,
+    "share_where_policy_matches_coach": 0.6416558018252934,
     "overlap_subset": {
       "rule": "behaviour probability of the model's action at least 0.10",
-      "share": 0.7811603650586701,
-      "gain_per_play": 0.08808321170624278
+      "share": 0.7764667535853976,
+      "gain_per_play": 0.0875054938941774
     }
   }
 }
