@@ -1,7 +1,7 @@
 [project]
 name = "nflml"
 version = "0.1.0"
-description = "Layered NFL game simulator for fantasy projections, with a rigorous backtest harness"
+description = "Pylon: layered NFL game simulator and calibrated fantasy forecasting framework (package: nflml)"
 requires-python = ">=3.12"
 dependencies = [
   "nflreadpy",

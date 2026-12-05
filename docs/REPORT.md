@@ -1,4 +1,4 @@
-# nflml technical report
+# Pylon technical report
 
 *A layered game simulator, a learned stack, a play-probability model and calibrated intervals for weekly NFL fantasy forecasts, evaluated with locked seasons, pre-registration and provenance.*
 

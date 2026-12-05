@@ -4,7 +4,7 @@ This is the original running README, kept as the research diary. It records ever
 
 ---
 
-# nflml: a layered NFL game simulator for fantasy projections
+# Pylon (package `nflml`): a layered NFL game simulator for fantasy projections
 
 Goal: predict QB/RB/WR fantasy outcomes with a **layered game simulator** (game script, then usage,
 then efficiency) and prove it with a leak-proof walk-forward backtest against FantasyPros consensus (ECR).

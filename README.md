@@ -1,8 +1,10 @@
-# nflml: a calibrated, pre-registered NFL fantasy forecasting framework
+# Pylon: a calibrated, pre-registered NFL fantasy forecasting framework
+
+*(The Python package and CLI are still named `nflml`; "Pylon" is the project name.)*
 
 ![dashboard](docs/img/dashboard.png)
 
-**nflml** forecasts weekly fantasy points for NFL quarterbacks, running backs and receivers. At its core is a **layered game simulator**
+**Pylon** forecasts weekly fantasy points for NFL quarterbacks, running backs and receivers. At its core is a **layered game simulator**
 (game script, then who gets the ball, then what they do with it) in which teammates' outcomes co-move through the shared game script
 instead of being correlated by hand. A learned stack combines it with free FantasyPros consensus, a learned **play-probability model**
 adds injury and role information, and **conformal intervals** make the uncertainty honest. Everything is evaluated walk-forward against

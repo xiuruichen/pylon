@@ -4,7 +4,7 @@ This file is factual material only. It contains no first-person narrative on pur
 applicant's own role must be written by the applicant in their own words, and any AI-assistance disclosure should follow each program's stated policy.
 
 ## One-paragraph summary
-nflml is an open-source, free-data forecasting framework for weekly NFL fantasy football points (quarterbacks, running backs, receivers; redraft PPR scoring). A three-stage
+Pylon (Python package and CLI: `nflml`) is an open-source, free-data forecasting framework for weekly NFL fantasy football points (quarterbacks, running backs, receivers; redraft PPR scoring). A three-stage
 game simulator (game script, usage, efficiency) produces outcome distributions whose teammate correlations emerge from the shared simulated game; a learned stack combines it with
 free FantasyPros consensus; a learned play-probability model adds injury and role information; conformal intervals calibrate uncertainty. It is evaluated walk-forward against leak-proof
 baselines, with locked test seasons, a pre-registered live holdout, an immutable SHA-256 forecast archive and provenance stamps on every result.
