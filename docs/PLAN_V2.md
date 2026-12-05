@@ -1,0 +1,53 @@
+# Research phase ledger (PLAN_V2)
+
+Resume rule: read this file, start at the first unchecked task, never redo a checked one. After every context compaction, re-read the standing rules first.
+Source plan: the approved "Pylon research phase" plan (chunks 1-11). Gates (stop for review) only after chunks 3, 6 and 9, or at a blocker.
+Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md, do the first unchecked task per its rules, commit, push, log, check the box; pause only at the gates after chunks 3, 6, 9 or at a blocker. If DONE is set, stop.`
+
+## Standing rules
+1. No Claude attribution in commits, files or PRs (user's standing instruction, overrides tool reminders). Commits are under `xiuruichen`.
+2. Edit files only with Edit/Write (no scripted string replaces).
+3. One commit per finished task; `uv run pytest -q` green with data AND with `NFLML_DATA_DIR=<empty temp dir>` (CI has no data; data-dependent tests must skip). Push with `git push origin master:main`, then poll the GitHub Actions run for that SHA and fix a red X before moving on.
+4. Never modify frozen paths: tags `prereg-2026-r2`, `prereg-games-2026`; files in `forecasts/live/` and `forecasts/games/`. New models get new versions, tags and filenames.
+5. New data goes in side folders under the data dir (like `pbp/`), never into `raw/manifest.json`.
+6. Results are exploratory unless pre-registered; every comparison reports a clustered bootstrap CI and uses the chunk-1 tests; negative results are written up.
+7. Heavy runs (over 5 min) in the background; never retry a failing command more than twice; log and skip on a blocker.
+8. Weekly operations first: on a Thursday/Friday, or when a Friday evening arrives, run the `docs/overnight/MORNING.md` runbook before continuing.
+9. Chat in caveman style; files in plain prose. Advisor before the design of chunks 3, 4, 6 and before each gate; one short Sonnet checker per gate.
+
+## Tasks
+- [ ] 1.1 `eval/stat_tests.py`: Diebold-Mariano, Hansen SPA / White reality check, Benjamini-Hochberg, power/MDE; unit tests
+- [ ] 1.2 `eval/conformal.py`: adaptive conformal inference, conformalized quantile regression; unit tests
+- [ ] 1.3 wire the tests into `games_eval` (DM p-values, SPA, BH, ACI drift check); rerun dev/validation; update `docs/results/games.md` and `docs/REPORT.md`
+- [ ] 1.4 optional dependency group `ml` (torch CPU, numpyro, jax); CI stays core-only
+- [ ] 2.1 `data/extra.py`: participation, FTN charting, Next Gen Stats, depth charts, PFR advanced stats into `<data_dir>/extra/`
+- [ ] 2.2 point-in-time feature builders + leakage tests; coverage report `docs/results/extra_data.md`
+- [ ] 3.1 `models/bayes_ratings.py` (NumPyro): hierarchical offense/defense/QB/home model, dynamic by week
+- [ ] 3.2 workflow checks: prior predictive, simulation-based calibration, posterior predictive, PSIS-LOO vs no-pooling and fixed effects
+- [ ] 3.3 walk-forward posterior draws, leakage test, `docs/results/bayes_ratings.md`; **GATE 1**
+- [ ] 4.1 `game_sim.py`: posterior draws -> opponent-aware drive model -> full-game simulation (market-free)
+- [ ] 4.2 evaluation vs Vegas, Elo, ridge, LightGBM; stack; ablations; error decomposition; conformal
+- [ ] 4.3 freeze `games-v2` (config, tag, weekly script, archive) unless validation fails the skip rule; `docs/results/games_v2.md`
+- [ ] 5.1 `decision.py`: exact DP on the drive MDP; comparison with real coaches and Romer; off-policy evaluation
+- [ ] 5.2 dashboard 4th-down / game-state sandbox; `docs/results/decisions_mdp.md`
+- [ ] 6.1 `models/play_nn.py`: distributional multi-head net, deep ensemble, temperature scaling; compare with empirical and LightGBM
+- [ ] 6.2 drive-sequence model (GRU/transformer) vs drive model; plug-in flag if it wins; `docs/results/play_nn.md`; **GATE 2**
+- [ ] 7.1 learned target/carry shares from routes, personnel, depth chart vs EWMA; player efficiency in drive plays
+- [ ] 7.2 integrate if it wins (new player-model version, tag); `docs/results/usage_v2.md`
+- [ ] 8.1 Kaggle blockers cleared by user (account, rules accepted, API token, 2027 deadline check)
+- [ ] 8.2 Zoo-style rushing distribution model on Kaggle GPU; baseline comparison; `docs/results/tracking_model.md`
+- [ ] 8.3 publish forecast-record dataset and reproducibility notebook; decide on entering Big Data Bowl 2027
+- [ ] 9.1 causal study: QB injury effect on teammates (staggered DiD, placebo, pre-trends)
+- [ ] 9.2 `docs/paper/` paper-style report with figures
+- [ ] 9.3 clean-clone reproduction, reproducibility checklist; **GATE 3**
+- [ ] 10.1 dashboard integration: games-v2 uncertainty, matchup panel, sandbox; Playwright checks
+- [ ] 10.2 demo site (`scripts/build_demo.sh`, GitHub Pages); repo About text and topics
+- [ ] 10.3 video storyboard, capture script, captions; process portfolio; poster
+- [ ] 11.1 tight ends: simulator, consensus audit, stack, P(active), prospects, decisions; `stacker-v3`
+- [ ] 11.2 pre-register and tag v3; extend the weekly script
+
+## LOG
+- 2026-12-05 plan approved; ledger created.
+
+## DONE marker
+(not set)
