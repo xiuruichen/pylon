@@ -30,3 +30,12 @@ ridge + market 0.5910 (+0.0035, CI -0.0103 to +0.0167); LightGBM + market 0.5974
 - Adding the Vegas line to the football features does not beat the line alone in either split (the intervals include zero or favour Vegas), which is what an efficient market predicts.
 - Totals: Vegas has the best CRPS everywhere; the football models are 0.1 to 0.25 points behind.
 - Honest framing for the live record: the goal is calibrated, measured predictions and a transparent comparison, not a claim to beat the market.
+
+## Locked 2025 (272 games; scored once, at the freeze)
+Vegas 0.6102; Elo 0.6367 (+0.0265, CI +0.0044 to +0.0483); ridge market-free 0.6320 (+0.0218, CI +0.0009 to +0.0413); LightGBM market-free 0.6344 (+0.0242, CI +0.0035 to +0.0449);
+ridge + market 0.6173 (+0.0071, CI -0.0047 to +0.0184); LightGBM + market 0.6182 (+0.0080, CI -0.0043 to +0.0202). Margin CRPS: Vegas 6.929, ridge + market 7.018, ridge market-free 7.235, Elo 7.270.
+Total CRPS: Vegas 7.430, ridge + market 7.423 (a tie), ridge market-free 7.477. The same ordering as development and validation; nothing was changed after this look.
+
+## Live record (prospective)
+Frozen at tag `prereg-games-2026` (config `configs/preregistration_games_2026.json`). Weekly predictions are archived with a SHA-256 before kickoff in `forecasts/games/`;
+`uv run nflml score-games --season S --week W` scores them, `uv run nflml games-status` pools the record against Vegas. Only games that kick off after the archive count.

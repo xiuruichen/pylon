@@ -1,0 +1,20 @@
+{
+  "name": "games-v1 live record, 2026 weeks 13 onward",
+  "frozen_on": "2026-12-05",
+  "tag": "prereg-games-2026",
+  "model_version": "games-v1",
+  "what_is_frozen": "Code at the tag: point-in-time team-game features (half-life 6 games, QB half-life 14), margin-aware Elo (K 20, home edge 48, carryover 0.6, chosen on seasons up to 2017), ridge (alpha 1000) and regularised LightGBM game models, market-free and market-augmented, annual refit (train on seasons before the forecast season).",
+  "models": ["elo", "ridge_free", "gbm_free", "ridge_market", "gbm_market"],
+  "benchmarks": ["vegas (closing line: de-vigged moneyline probability, spread, total)", "home_edge (constant)"],
+  "targets": ["home win probability", "margin (home minus away) as a normal distribution", "total points as a normal distribution"],
+  "primary_comparison": "pooled game-level log loss of ridge_free and of ridge_market against vegas, over every archived game that kicked off after its archive was generated, with a game-level paired bootstrap (2,000 resamples). Reported whatever it shows, including after only a few weeks (the interval will be wide).",
+  "secondary_comparisons": ["Brier score", "margin CRPS", "total CRPS", "gbm_free vs ridge_free", "elo vs ridge_free"],
+  "evidence_before_freeze": {
+    "development_2018_2023": "ridge_free log loss 0.6354 vs vegas 0.6129 (+0.0226); ridge_market 0.6221 (+0.0092); elo 0.6421 (+0.0293)",
+    "validation_2024": "ridge_free 0.6072 vs vegas 0.5875 (+0.0197); ridge_market 0.5910 (+0.0035)",
+    "locked_2025_scored_once": "ridge_free 0.6320 vs vegas 0.6102 (+0.0218, CI 0.0009 to 0.0413); ridge_market 0.6173 (+0.0071, CI -0.0047 to 0.0184); elo 0.6367 (+0.0265)",
+    "expectation": "market-free models are about 0.02 log loss behind Vegas and ahead of Elo; market-augmented models tie Vegas. No claim of beating the market is made."
+  },
+  "procedure": "Friday evening: `bash scripts/weekly_games.sh` (builds a throwaway worktree of the tag, refreshes play-by-play, forecasts the next unplayed week, archives with SHA-256 into forecasts/games/, verifies SHA256SUMS, commits). After the games: `uv run nflml ingest`, `uv run nflml score-games --season S --week W`, `uv run nflml games-status`.",
+  "rules": ["no model changes under this tag; later models (generative, stack) are new versions with their own tags and count from those tags", "archived files are never overwritten", "Thursday games and any game that kicked off before the archive are excluded by construction"]
+}

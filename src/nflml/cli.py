@@ -186,6 +186,37 @@ def games_eval(first: int = 2018, last: int = 2024, allow_locked: bool = False, 
 
 
 @app.command()
+def games_forecast(season: int = 0, week: int = 0, archive: bool = False):
+    """Forecast the next unplayed week's games (win probability, margin, total); --archive writes the immutable record. Run from the frozen tag."""
+    from nflml.game_forecast import forecast_games
+
+    out = forecast_games(season or None, week or None, archive=archive)
+    typer.echo(f"{out['model_version']} {out['season']} week {out['week']}: {len(out['games'])} games, models {', '.join(out['models'])}"
+               + (f", archived sha256 {out['archive_sha256']}" if archive else ""))
+
+
+@app.command()
+def score_games(season: int, week: int):
+    """Score an archived game forecast on games that kicked off after it was generated."""
+    from nflml.game_forecast import score_games as run
+
+    out = run(season, week)
+    typer.echo(json.dumps({k: out[k] for k in ("season", "week", "n_scored")}))
+
+
+@app.command()
+def games_status():
+    """Pooled prospective record of the archived game forecasts against the Vegas benchmark."""
+    from nflml.game_forecast import games_status as run
+
+    out = run()
+    typer.echo(f"{out['version']}: {out['weeks']} weeks, {out['n_games']} games scored")
+    for n, m in out["models"].items():
+        d = m["vs_vegas"]
+        typer.echo(f"  {n:13s} logloss {m['metrics']['logloss']:.4f} margin CRPS {m['metrics']['margin_crps']:.3f}" + (f"  vs vegas {d['logloss'][0]:+.4f} [{d['logloss'][1]:+.4f}, {d['logloss'][2]:+.4f}]" if d else ""))
+
+
+@app.command()
 def export_web():
     """Copy forecast and prospect JSON into web/public/data for the Pylon web UI."""
     from nflml.webexport import export_web as run
