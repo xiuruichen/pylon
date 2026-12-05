@@ -1,17 +1,78 @@
-"""Inline the newest forecast JSON into dashboard/index.html -> dashboard/dist/index.html (standalone, no server)."""
+"""Assemble dashboard/dist/index.html (standalone, no server) and the artifact-ready variant.
+
+The payload embeds every forecast in dashboard/data, the prospect comps, and a compact track record read from the saved result files.
+"""
 import json
 import re
 
-from nflml.config import ROOT
+from nflml.config import ROOT, settings
+
+NAMES = {"l0": "rolling average", "vegas_naive": "Vegas-naive", "ecr_wf": "calibrated consensus", "sim": "simulator",
+         "stack_5050": "50/50 blend", "stack_v2": "stacker"}
+
+
+def _latest(pattern: str) -> dict:
+    files = sorted((settings.data_dir / "runs").glob(pattern))
+    return json.loads(files[-1].read_text(encoding="utf-8"))
+
+
+def track_record() -> dict | None:
+    try:
+        v2 = _latest("stacker_v2_eval_2*.json")
+        act = _latest("active_eval_2*.json")
+        pro = _latest("prospects_2*.json")
+        final = json.loads((ROOT / "docs" / "results" / "final_test_2022_2025.json").read_text(encoding="utf-8"))
+    except (IndexError, FileNotFoundError):
+        return None
+    lb = v2["leaderboard_2024_2026"]
+    bands = v2["bands_2024_2026"]
+    sums = {}
+    arch = ROOT / "forecasts" / "live"
+    if (arch / "SHA256SUMS").exists():
+        for line in (arch / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                digest, name = line.split(" *", 1)
+                sums[name.strip()] = digest
+    live = []
+    for p in sorted(arch.glob("forecast_*.json")):
+        f = json.loads(p.read_text(encoding="utf-8"))
+        score_path = arch / "scores" / p.name.replace("forecast_", "score_")
+        scored = None
+        if score_path.exists():
+            s = json.loads(score_path.read_text(encoding="utf-8"))
+            if "conditional_mae" in s:
+                scored = {"stack": s["conditional_mae"]["stack_cond"], "consensus": s["conditional_mae"]["ecr_cond"]}
+        live.append({"season": f["season"], "week": f["week"], "model": f.get("model_version", "stacker-v1"), "generated_at": f["generated_at"],
+                     "sha256": sums.get(p.name, ""), "scored": scored})
+    return {
+        "ladder": [{"name": NAMES[k], **{m: lb[k][m] for m in ("mae", "rmse", "spearman")}} for k in NAMES],
+        "ladder_note": f"walk-forward 2024-2026, played QB/RB/WR with a consensus rank (n = {v2['universe_rows_2024_2026']:,})",
+        "stack_vs_ecr": v2["mae_diff_ci95"]["stack_v2_minus_ecr_wf"],
+        "locked": {"seasons": "2022-2025", "sim_mae": final["leaderboard"]["sim"]["mae"], "ecr_mae": final["leaderboard"]["ecr"]["mae"],
+                   "diff": final["mae_diff_ci95"]["sim_minus_ecr"]},
+        "bands": {"conf": [bands["conformal_stack"][k] for k in ("cov50", "cov80", "cov90", "cov95")],
+                  "raw50": bands["raw_simulator"]["cov50"], "raw90": bands["raw_simulator"]["cov90"]},
+        "p_active": {"auc": act["probabilities"]["model"]["auc"], "auc_rate": act["probabilities"]["appearance_rate"]["auc"]},
+        "prospects": {"m1": pro["all"]["rmse"]["M1_capital"], "m3": pro["all"]["rmse"]["M3_capital_athletic"],
+                      "delta": pro["all"]["delta_rmse_ci95"]["M3_capital_athletic_minus_M1_capital"]},
+        "live": live,
+    }
+
+
+def payload() -> dict:
+    data = ROOT / "dashboard" / "data"
+    forecasts = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(data.glob("forecast_*.json"))]
+    forecasts.sort(key=lambda f: (f["season"], f["week"], f.get("model_version", "stacker-v1")))
+    pro = data / "prospects.json"
+    return {"forecasts": forecasts, "prospects": json.loads(pro.read_text(encoding="utf-8")) if pro.exists() else [], "record": track_record()}
 
 
 def build() -> str:
-    data = sorted((ROOT / "dashboard" / "data").glob("forecast_*.json"))[-1]
     html = (ROOT / "dashboard" / "index.html").read_text(encoding="utf-8")
-    payload = json.dumps(json.loads(data.read_text()), separators=(",", ":")).replace("</", "<\\/")
+    body = json.dumps(payload(), separators=(",", ":"), default=float).replace("</", "<\\/")
     out = ROOT / "dashboard" / "dist" / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html.replace("/*__DATA__*/null", payload), encoding="utf-8")
+    out.write_text(html.replace("/*__DATA__*/null", body), encoding="utf-8")
     return str(out)
 
 

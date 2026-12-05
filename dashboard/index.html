@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nflml · weekly forecast</title>
+<title>nflml · forecasts</title>
 <style>
 :root{
   --bg:#09090b; --panel:#101013; --line:#1f1f26; --line2:#2a2a33; --ink:#ececf1; --mut:#8b8b98; --dim:#5a5a66;
@@ -14,8 +14,8 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;color-scheme:dark;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13px}
 body{background-image:radial-gradient(circle at 1px 1px,#1a1a21 1px,transparent 0);background-size:14px 14px}
-.app{display:grid;grid-template-rows:auto 1fr;height:100%;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 4px;border-bottom:1px solid var(--line);background:rgba(9,9,11,.85);backdrop-filter:blur(6px)}
+.app{display:grid;grid-template-rows:auto auto 1fr;height:100%;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 4px 8px;background:rgba(9,9,11,.85);backdrop-filter:blur(6px)}
 .logo{display:flex;align-items:center;gap:10px;font-family:var(--mono);letter-spacing:.14em;font-weight:700}
 .logo i{width:22px;height:22px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:1px}
 .logo i b{background:var(--purple);display:block}
@@ -24,12 +24,16 @@ header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 4px;
 .sub{color:var(--mut);font-family:var(--mono);font-size:11px}
 .sp{flex:1}
 .prov{font-family:var(--mono);font-size:10.5px;color:var(--dim);text-align:right;line-height:1.5}
-main{display:grid;grid-template-columns:300px minmax(520px,1fr) 380px;gap:0;min-height:0}
+select{background:#0c0c10;border:1px solid var(--line2);border-radius:6px;color:var(--ink);padding:5px 8px;font-family:var(--mono);font-size:11px}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 0 0 0;flex-wrap:wrap}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--mut);font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:9px 12px;cursor:pointer}
+nav button.on{color:var(--ink);border-bottom-color:var(--purple)}
+.view{display:none;min-height:0} .view.on{display:grid}
+#v-forecast{grid-template-columns:300px minmax(520px,1fr) 380px}
 section{border-right:1px solid var(--line);min-height:0;display:flex;flex-direction:column}
 section:last-child{border-right:0}
 .hd{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--mut);text-transform:uppercase}
 .scroll{overflow:auto;min-height:0;flex:1}
-/* games */
 .game{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;position:relative}
 .game:hover{background:#13131a} .game.on{background:#15151f;box-shadow:inset 2px 0 0 var(--purple)}
 .g1{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
@@ -38,7 +42,6 @@ section:last-child{border-right:0}
 .meter b{flex:1;height:7px;background:#1b1b23;border-radius:1px}
 .meter b.h{background:var(--teal)} .meter b.a{background:var(--purple)}
 .g3{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--mut)}
-/* table */
 .tools{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
 .pill{font-family:var(--mono);font-size:10.5px;padding:4px 9px;border:1px solid var(--line2);border-radius:99px;color:var(--mut);cursor:pointer;background:transparent;letter-spacing:.06em}
 .pill.on{color:var(--bg);background:var(--ink);border-color:var(--ink)}
@@ -57,7 +60,6 @@ tr.cmp td:first-child{box-shadow:inset 2px 0 0 var(--yellow)}
 .big{font-weight:700;color:var(--ink)} .dlt.up{color:var(--teal)} .dlt.dn{color:var(--red)}
 .st{color:var(--yellow)}
 canvas.fan{width:120px;height:22px;display:block;margin-left:auto}
-/* detail */
 .detail{padding:16px;display:flex;flex-direction:column;gap:14px}
 .d1{display:flex;align-items:flex-start;justify-content:space-between}
 .d1 h2{margin:0;font-size:20px;font-weight:650}
@@ -77,12 +79,28 @@ canvas.dots{width:100%;height:170px;display:block}
 .prob{height:8px;border-radius:1px;background:linear-gradient(90deg,var(--purple) var(--p),var(--blue) var(--p));margin:8px 0 4px}
 .note{color:var(--dim);font-size:10.5px;line-height:1.5;font-family:var(--mono)}
 .empty{color:var(--dim);padding:40px 16px;text-align:center;font-family:var(--mono);font-size:11px;line-height:1.7}
+/* prospects */
+#v-prospects{grid-template-columns:minmax(0,1fr) 380px}
+#pc{width:100%;height:100%;min-height:420px;display:block;cursor:crosshair}
+.pwrap{position:relative;min-height:0;flex:1}
+.comp{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-family:var(--mono);font-size:11.5px}
+.comp span{color:var(--mut)}
+/* record + how */
+.doc{padding:20px 22px;max-width:980px;display:flex;flex-direction:column;gap:16px;overflow:auto;min-height:0}
+.doc h3{margin:0;font-size:15px}
+.doc p,.doc li{color:#c9c9d3;line-height:1.55;font-size:13px;margin:0}
+.doc ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.tbl{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:11.5px}
+.tbl th{position:static;text-align:right;cursor:default} .tbl th:first-child,.tbl td:first-child{text-align:left;font-family:var(--mono);padding-left:8px}
+.tbl td{padding:6px 8px;font-size:11.5px}
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;padding:2px 7px;border:1px solid var(--line2);border-radius:99px;color:var(--mut);letter-spacing:.06em}
+.good{color:var(--teal)} .warn{color:var(--yellow)}
 @media (max-width:1000px){
   html,body{height:auto} .app{height:auto}
-  main{grid-template-columns:minmax(0,1fr)} section{border-right:0;border-bottom:1px solid var(--line)}
+  .view.on{display:block} section{border-right:0;border-bottom:1px solid var(--line)}
   #games{max-height:300px} .scroll{max-height:none}
   #tbl{min-width:560px} .tblwrap{overflow-x:auto}
-  .prov{text-align:left}
+  .prov{text-align:left} #pc{min-height:340px}
 }
 .tblwrap{overflow:auto;min-height:0;flex:1}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#23232c;border-radius:4px}
@@ -92,11 +110,16 @@ canvas.dots{width:100%;height:170px;display:block}
 <div class="app">
 <header>
   <div class="logo"><i id="mark"></i><span>NFLML</span></div>
-  <div><div class="title" id="ttl">Weekly forecast</div><div class="sub" id="sub"></div></div>
+  <div><div class="title" id="ttl">Forecasts</div><div class="sub" id="sub"></div></div>
+  <select id="wk" aria-label="forecast week"></select>
   <div class="sp"></div>
   <div class="prov" id="prov"></div>
 </header>
-<main>
+<nav id="nav">
+  <button data-v="forecast" class="on">Forecast</button><button data-v="prospects">Prospects</button>
+  <button data-v="record">Track record</button><button data-v="how">How it works</button>
+</nav>
+<div class="view on" id="v-forecast">
   <section>
     <div class="hd">Games <span class="sp"></span><span id="gcount"></span></div>
     <div class="scroll" id="games"></div>
@@ -113,32 +136,53 @@ canvas.dots{width:100%;height:170px;display:block}
     <div class="hd">Player <span class="sp"></span><span id="cmphint">shift-click a 2nd player to compare</span></div>
     <div class="scroll"><div id="detail" class="detail"></div></div>
   </section>
-</main>
+</div>
+<div class="view" id="v-prospects">
+  <section>
+    <div class="tools">
+      <button class="pill" data-pp="QB">QB</button><button class="pill" data-pp="RB">RB</button><button class="pill on" data-pp="WR">WR</button><button class="pill" data-pp="ALL" title="axes are per-position, so positions are not comparable on one plane">ALL*</button>
+      <select id="pcls" aria-label="draft class"></select>
+      <span class="sub" id="pnote">each dot is a drafted prospect; closer = more similar (age, size, athletic testing, draft slot); bigger = earlier pick</span>
+    </div>
+    <div class="pwrap"><canvas id="pc"></canvas></div>
+  </section>
+  <section><div class="hd">Prospect <span class="sp"></span><span>click a dot</span></div><div class="scroll"><div id="pdetail" class="detail"></div></div></section>
+</div>
+<div class="view" id="v-record"><div class="doc" id="record"></div></div>
+<div class="view" id="v-how"><div class="doc" id="how"></div></div>
 </div>
 <script id="data" type="application/json">/*__DATA__*/null</script>
 <script>
 const $=s=>document.querySelector(s);
-const COL={purple:'#8b7bff',teal:'#2ee6c2',pink:'#ff7ac6',yellow:'#ffc857',blue:'#4aa8ff',ink:'#ececf1',dim:'#3a3a45'};
-let D=JSON.parse($('#data').textContent);
-const state={pos:'ALL',q:'',game:null,likely:false,sort:'stack',dir:-1,sel:null,cmp:null};
-
-// pixel mark
-(function(){const m=$('#mark');const on=[1,1,0,1, 1,0,1,1, 0,1,1,1, 1,1,0,1];m.innerHTML=on.map(v=>`<b class="${v?'':'o'}"></b>`).join('')})();
+const COL={purple:'#8b7bff',teal:'#2ee6c2',pink:'#ff7ac6',yellow:'#ffc857',blue:'#4aa8ff',ink:'#ececf1',dim:'#3a3a45',QB:'#ff7ac6',RB:'#2ee6c2',WR:'#4aa8ff'};
+let ALL=JSON.parse($('#data').textContent), D=null;
+const state={pos:'ALL',q:'',game:null,likely:false,sort:'expected',dir:-1,sel:null,cmp:null,fi:0,pp:'WR',pcls:'ALL',psel:null};
+(function(){const m=$('#mark');const on=[1,1,0,1,1,0,1,1,0,1,1,1,1,1,0,1];m.innerHTML=on.map(v=>`<b class="${v?'':'o'}"></b>`).join('')})();
+const f1=x=>x==null?'–':x.toFixed(1), pct=x=>Math.round(x*100)+'%', f2=x=>x==null?'–':x.toFixed(2), f3=x=>x==null?'–':x.toFixed(3);
 
 async function load(){
-  if(!D){ // dev mode: fetch the newest forecast json next to the page
-    const r=await fetch('data/forecast_2026_w13.json'); D=await r.json();
+  if(!ALL){ // dev mode: fetch sibling files
+    const fc=await (await fetch('data/forecast_2026_w13_stacker-v2.json')).json();
+    ALL={forecasts:[fc],prospects:[],record:null};
+    try{ALL.prospects=await (await fetch('data/prospects.json')).json()}catch(e){}
   }
-  D.players.forEach((p,i)=>{p._i=i; p.gkey=[p.team,p.opp].sort().join('-')});
-  init();
+  ALL.forecasts.forEach(f=>f.players.forEach((p,i)=>{p._i=i;p.gkey=[p.team,p.opp].sort().join('-')}));
+  state.fi=ALL.forecasts.length-1;
+  $('#wk').innerHTML=ALL.forecasts.map((f,i)=>`<option value="${i}">${f.season} · week ${f.week} · ${f.model_version||'stacker-v1'}</option>`).join('');
+  $('#wk').value=state.fi; $('#wk').onchange=e=>{state.fi=+e.target.value;setForecast()};
+  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
+  setForecast(); initProspects(); renderRecord(); renderHow();
 }
-const f1=x=>x==null?'–':x.toFixed(1);
-const pct=x=>Math.round(x*100)+'%';
+function showView(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  $('#wk').style.display=v==='forecast'?'':'none';
+  if(v==='forecast')state.sel&&renderDetail(); if(v==='prospects')drawProspects();}
 
-function init(){
+function setForecast(){
+  D=ALL.forecasts[state.fi]; state.sel=null;state.cmp=null;state.game=null;
   $('#ttl').textContent=`Week ${D.week} · ${D.season} forecast`;
   $('#sub').textContent=`${D.games.length} games · ${D.players.length} players · ${D.n_sims} sims/game · PPR`;
-  $('#prov').innerHTML=`commit ${D.git_sha.slice(0,7)}${D.git_dirty?'*':''} · ${D.generated_at.slice(0,16).replace('T',' ')} UTC<br>QB/RB/WR · pre-kickoff information only`;
+  $('#prov').innerHTML=`${D.model_version||'stacker-v1'} · commit ${D.git_sha.slice(0,7)}${D.git_dirty?'*':''} · ${D.generated_at.slice(0,16).replace('T',' ')} UTC<br>QB/RB/WR · pre-kickoff information only`;
   drawGames(); drawHead(); drawTable();
   const first=[...D.players].sort((a,b)=>b.expected-a.expected)[0]; select(first);
   document.querySelectorAll('.pill[data-pos]').forEach(b=>b.onclick=()=>{state.pos=b.dataset.pos;document.querySelectorAll('.pill[data-pos]').forEach(x=>x.classList.toggle('on',x===b));drawTable()});
@@ -158,79 +202,151 @@ function drawGames(){
   document.querySelectorAll('.game').forEach(el=>el.onclick=()=>{const g=D.games[+el.dataset.i];const k=[g.home,g.away].sort().join('-');
     state.game=state.game===k?null:k;document.querySelectorAll('.game').forEach(x=>x.classList.toggle('on',state.game&&[D.games[+x.dataset.i].home,D.games[+x.dataset.i].away].sort().join('-')===state.game));drawTable()});
 }
-const COLS=[['name','Player'],['p_active','Play'],['stack','Stack'],['sim_if_plays','Sim'],['ecr_pts','ECR'],['delta','Δ vs ECR'],['range','Range']];
+const COLS=[['name','Player'],['p_active','Play'],['stack','Stack'],['expected','Exp'],['sim_if_plays','Sim'],['ecr_pts','ECR'],['range','Range']];
 function drawHead(){
   $('#tbl thead').innerHTML='<tr>'+COLS.map(([k,l])=>`<th data-k="${k}" class="${state.sort===k?'s':''}">${l}${state.sort===k?(state.dir<0?' ↓':' ↑'):''}</th>`).join('')+'</tr>';
-  document.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(k==='range')return;state.dir=state.sort===k?-state.dir:(k==='name'?1:-1);state.sort=k;drawHead();drawTable()});
+  document.querySelectorAll('#tbl th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(k==='range')return;state.dir=state.sort===k?-state.dir:(k==='name'?1:-1);state.sort=k;drawHead();drawTable()});
 }
 function rows(){
   let r=D.players.filter(p=>(state.pos==='ALL'||p.pos===state.pos)&&(!state.game||p.gkey===state.game)&&(!state.likely||p.p_active>=.6)
     &&(!state.q||(p.name+' '+p.team).toLowerCase().includes(state.q)));
-  const key=p=>state.sort==='delta'?(p.ecr_pts==null?-99:p.stack-p.ecr_pts):state.sort==='name'?p.name:(state.sort==='ecr_pts'?(p.ecr_pts==null?-1:p.ecr_pts):p[state.sort]);
+  const key=p=>state.sort==='name'?p.name:(state.sort==='ecr_pts'?(p.ecr_pts==null?-1:p.ecr_pts):p[state.sort]);
   r.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*state.dir});
   return r.slice(0,250);
 }
-function fan(c,p){ // tiny dot fan: 5-95 range with median tick
-  const w=c.width=240,h=c.height=44,x=c.getContext('2d');x.clearRect(0,0,w,h);
-  const mx=Math.max(p.q95*1.15,10),X=v=>Math.min(w-4,Math.max(4,v/mx*w));
-  for(let i=0;i<24;i++){const px=X(i/23*p.hist_max);const v=p.hist[i]/Math.max(...p.hist);x.fillStyle=`rgba(139,123,255,${.15+.85*v})`;x.beginPath();x.arc(px,h/2,1+v*5,0,7);x.fill()}
-  x.fillStyle=COL.yellow;x.fillRect(X(p.q50)-1,5,2,h-10);
+function bandOf(p){const b=p.band||{};return {lo90:b.lo90??p.q05,hi90:b.hi90??p.q95,lo50:b.lo50??p.q25,hi50:b.hi50??p.q75,cal:b.lo90!=null}}
+function fan(c,p){
+  const w=c.width=240,h=c.height=44,x=c.getContext('2d');x.clearRect(0,0,w,h);const b=bandOf(p);
+  const mx=Math.max(b.hi90*1.1,10),X=v=>Math.min(w-4,Math.max(4,v/mx*w));
+  x.fillStyle='rgba(139,123,255,.28)';x.fillRect(X(b.lo90),h/2-1,X(b.hi90)-X(b.lo90),2);
+  x.fillStyle='rgba(139,123,255,.8)';x.fillRect(X(b.lo50),h/2-5,X(b.hi50)-X(b.lo50),10);
+  x.fillStyle=COL.yellow;x.fillRect(X(p.stack)-1,4,2,h-8);
   if(p.ecr_pts!=null){x.fillStyle=COL.pink;x.fillRect(X(p.ecr_pts)-1,h-9,2,7)}
 }
 function drawTable(){
   const r=rows();
-  $('#tbl tbody').innerHTML=r.map(p=>{
-    const d=p.ecr_pts==null?null:p.stack-p.ecr_pts;
-    return `<tr class="row ${state.sel===p?'sel':''} ${state.cmp===p?'cmp':''}" data-i="${p._i}"><td class="nm"><span class="pos ${p.pos}">${p.pos}</span>${p.name}<small>${p.team} vs ${p.opp}${p.status?` · <span class="st">${p.status}</span>`:''}</small></td>
-    <td>${pct(p.p_active)}</td><td class="big">${f1(p.stack)}</td><td>${f1(p.sim_if_plays)}</td><td>${f1(p.ecr_pts)}</td>
-    <td class="dlt ${d==null?'':d>=0?'up':'dn'}">${d==null?'–':(d>=0?'+':'')+d.toFixed(1)}</td><td><canvas class="fan" data-i="${p._i}"></canvas></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">no players match</td></tr>';
+  $('#tbl tbody').innerHTML=r.map(p=>`<tr class="row ${state.sel===p?'sel':''} ${state.cmp===p?'cmp':''}" data-i="${p._i}"><td class="nm"><span class="pos ${p.pos}">${p.pos}</span>${p.name}<small>${p.team} vs ${p.opp}${p.status?` · <span class="st">${p.status}</span>`:''}</small></td>
+    <td>${pct(p.p_active)}</td><td class="big">${f1(p.stack)}</td><td>${f1(p.expected)}</td><td>${f1(p.sim_if_plays)}</td><td>${f1(p.ecr_pts)}</td><td><canvas class="fan" data-i="${p._i}"></canvas></td></tr>`).join('')||'<tr><td colspan="7" class="empty">no players match</td></tr>';
   document.querySelectorAll('canvas.fan').forEach(c=>fan(c,D.players[+c.dataset.i]));
   document.querySelectorAll('tr.row').forEach(tr=>tr.onclick=e=>{const p=D.players[+tr.dataset.i];if(e.shiftKey&&state.sel&&p!==state.sel){state.cmp=p;renderDetail()}else select(p)});
 }
 function select(p){state.sel=p;state.cmp=null;renderDetail();document.querySelectorAll('tr.row').forEach(tr=>{tr.classList.toggle('sel',D.players[+tr.dataset.i]===p);tr.classList.remove('cmp')})}
-function dots(c,list){ // halftone histogram: columns of dots, one series per player
+function dots(c,list){
   const w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,w,h);
-  const mx=Math.max(...list.map(s=>s.p.q95))*1.25+4, L=24,gap=3,rad=2.4,cols=Math.floor((w-24)/gap/1.0);
-  const base=h-22;
-  // axis dots
+  const mx=Math.max(...list.map(s=>bandOf(s.p).hi90))*1.1+4, L=24,gap=3,rad=2.4,cols=Math.floor((w-24)/gap),base=h-22;
+  const X=v=>12+v/mx*(cols-1)*gap;
+  list.forEach((s,si)=>{const b=bandOf(s.p);x.fillStyle=si?'rgba(74,168,255,.08)':'rgba(139,123,255,.09)';x.fillRect(X(b.lo50),6,X(b.hi50)-X(b.lo50),base-6)});
   x.fillStyle='#23232c';for(let i=0;i<cols;i++){x.beginPath();x.arc(12+i*gap,base+6,.8,0,7);x.fill()}
   list.forEach((s,si)=>{
     const p=s.p,bin=new Array(cols).fill(0);
     p.hist.forEach((v,i)=>{const val=(i+.5)/L*p.hist_max;const k=Math.min(cols-1,Math.round(val/mx*(cols-1)));bin[k]+=v});
     const m=Math.max(...bin),rows=Math.floor((base-8)/(rad*2+1));
     bin.forEach((v,k)=>{const n=Math.round(v/m*rows);for(let j=0;j<n;j++){x.fillStyle=s.col;x.globalAlpha=si?0.55:0.9;x.beginPath();x.arc(12+k*gap,base-j*(rad*2+1)-rad,rad*.9,0,7);x.fill()}});x.globalAlpha=1;
+    const b=bandOf(p);x.fillStyle=s.col;x.globalAlpha=.7;x.fillRect(X(b.lo90),base+10,X(b.hi90)-X(b.lo90),2);x.globalAlpha=1;
   });
-  const X=v=>12+v/mx*(cols-1)*gap;
-  list.forEach((s,i)=>{const p=s.p;x.fillStyle=COL.yellow;x.fillRect(X(p.stack)-1,6,2,base);
-    if(p.ecr_pts!=null){x.fillStyle=COL.pink;x.fillRect(X(p.ecr_pts)-1,base-18,2,18)}});
+  list.forEach(s=>{const p=s.p;x.fillStyle=COL.yellow;x.fillRect(X(p.stack)-1,6,2,base);if(p.ecr_pts!=null){x.fillStyle=COL.pink;x.fillRect(X(p.ecr_pts)-1,base-18,2,18)}});
   x.fillStyle='#6b6b78';x.font='10px ui-monospace,monospace';x.textAlign='center';
   for(let v=0;v<=mx;v+=10){x.fillText(v,X(v),h-2)}
 }
-function pAbeatsB(a,b){ // independent histograms; ties split
-  const mk=p=>{const t=p.hist.reduce((x,y)=>x+y,0);return p.hist.map((v,i)=>[(i+.5)/24*p.hist_max,v/t])};
+function pAbeatsB(a,b){const mk=p=>{const t=p.hist.reduce((x,y)=>x+y,0);return p.hist.map((v,i)=>[(i+.5)/24*p.hist_max,v/t])};
   const A=mk(a),B=mk(b);let w=0;A.forEach(([x,px])=>B.forEach(([y,py])=>{w+=px*py*(x>y?1:x===y?.5:0)}));return w}
 function renderDetail(){
-  const p=state.sel;if(!p)return;const q=state.cmp;
+  const p=state.sel;if(!p||!D)return;const q=state.cmp,b=bandOf(p);
   const d=p.ecr_pts==null?null:p.stack-p.ecr_pts;
   let h=`<div class="d1"><div><h2>${p.name}</h2><div class="sub"><span class="pos ${p.pos}">${p.pos}</span>${p.team} vs ${p.opp}${p.status?` · <span class="st">${p.status}</span>`:''}</div></div>
     <div class="bignum">${f1(p.stack)}<small>STACK PTS IF HE PLAYS</small></div></div>`;
-  h+=`<div class="card"><h4>Outcome distribution · ${D.n_sims} simulated games</h4><canvas class="dots" id="dc"></canvas>
-    <div class="legend"><span><i style="background:${COL.purple}"></i>${p.name.split(' ').slice(-1)[0]}</span>${q?`<span><i style="background:${COL.blue}"></i>${q.name.split(' ').slice(-1)[0]}</span>`:''}<span><i style="background:${COL.yellow}"></i>stack</span><span><i style="background:${COL.pink}"></i>consensus</span></div></div>`;
+  h+=`<div class="card"><h4>Outcome distribution · ${D.n_sims} simulated games${b.cal?' · calibrated band':''}</h4><canvas class="dots" id="dc"></canvas>
+    <div class="legend"><span><i style="background:${COL.purple}"></i>${p.name.split(' ').slice(-1)[0]}</span>${q?`<span><i style="background:${COL.blue}"></i>${q.name.split(' ').slice(-1)[0]}</span>`:''}<span><i style="background:${COL.yellow}"></i>stack</span><span><i style="background:${COL.pink}"></i>consensus</span><span><i style="background:rgba(139,123,255,.4)"></i>50% / 90% range</span></div></div>`;
   if(q){const a=pAbeatsB(p,q);h+=`<div class="card"><h4>Start / sit</h4><div class="cmpbar"><b>${p.name}</b> beats <b>${q.name}</b> in <b>${pct(a)}</b> of games</div>
     <div class="prob" style="--p:${a*100}%"></div><div class="note">stack: ${f1(p.stack)} vs ${f1(q.stack)} · treats the two outcomes as independent (not exact for teammates)</div></div>`}
   h+=`<div class="card"><h4>Forecast</h4><div class="kv">
-    <div><span>Stack</span>${f1(p.stack)}</div><div><span>Simulator</span>${f1(p.sim_if_plays)}</div>
-    <div><span>Consensus</span>${f1(p.ecr_pts)}</div><div><span>Δ vs consensus</span>${d==null?'–':(d>=0?'+':'')+d.toFixed(1)}</div>
-    <div><span>Chance he plays</span>${pct(p.p_active)}</div><div><span>Expected (×play)</span>${f1(p.expected)}</div>
-    <div><span>5th pct</span>${f1(p.q05)}</div><div><span>95th pct</span>${f1(p.q95)}</div>
-    <div><span>Median</span>${f1(p.q50)}</div><div><span>ECR rank</span>${p.ecr_rank==null?'–':p.ecr_rank.toFixed(1)}</div>
+    <div><span>Stack (if plays)</span>${f1(p.stack)}</div><div><span>Expected (x play)</span>${f1(p.expected)}</div>
+    <div><span>Chance he plays</span>${pct(p.p_active)}</div><div><span>Appearance rate</span>${p.p_active_rate==null?'–':pct(p.p_active_rate)}</div>
+    <div><span>50% range</span>${f1(b.lo50)}–${f1(b.hi50)}</div><div><span>90% range</span>${f1(b.lo90)}–${f1(b.hi90)}</div>
+    <div><span>Simulator</span>${f1(p.sim_if_plays)}</div><div><span>Consensus</span>${f1(p.ecr_pts)}</div>
+    <div><span>Δ vs consensus</span>${d==null?'–':(d>=0?'+':'')+d.toFixed(1)}</div><div><span>ECR rank</span>${p.ecr_rank==null?'–':p.ecr_rank.toFixed(1)}</div>
     <div><span>Target share</span>${p.tgt_share==null?'–':pct(p.tgt_share)}</div><div><span>Carry share</span>${p.carry_share==null?'–':pct(p.carry_share)}</div></div></div>`;
   h+=`<div class="note">${D.notes.join('<br><br>')}</div>`;
   $('#detail').innerHTML=h;
   dots($('#dc'),[{p,col:COL.purple}].concat(q?[{p:q,col:COL.blue}]:[]));
   document.querySelectorAll('tr.row').forEach(tr=>tr.classList.toggle('cmp',state.cmp&&D.players[+tr.dataset.i]===state.cmp));
 }
-addEventListener('resize',()=>state.sel&&renderDetail());
+/* ---------------- prospects ---------------- */
+let PV=[];
+function initProspects(){
+  const P=ALL.prospects||[]; PV=P;
+  const cl=[...new Set(P.map(p=>p.cls))].sort((a,b)=>b-a);
+  $('#pcls').innerHTML='<option value="ALL">all classes</option>'+cl.map(c=>`<option value="${c}">class ${c}</option>`).join('');
+  $('#pcls').onchange=e=>{state.pcls=e.target.value;drawProspects()};
+  document.querySelectorAll('.pill[data-pp]').forEach(b=>b.onclick=()=>{state.pp=b.dataset.pp;document.querySelectorAll('.pill[data-pp]').forEach(x=>x.classList.toggle('on',x===b));drawProspects()});
+  $('#pc').onclick=e=>{const hit=hitProspect(e);if(hit){state.psel=hit;renderProspect();drawProspects()}};
+  if(!P.length){$('#pdetail').innerHTML='<div class="empty">no prospect data in this build</div>';return}
+  state.psel=P.filter(p=>p.cls===2025&&p.pos==='WR').sort((a,b)=>a.pick-b.pick)[0]||P[0]; renderProspect();
+}
+function visibleP(){return PV.filter(p=>(state.pp==='ALL'||p.pos===state.pp)&&(state.pcls==='ALL'||String(p.cls)===state.pcls))}
+let PT=[];
+function drawProspects(){
+  const c=$('#pc');if(!c||!PV.length)return;const w=c.clientWidth||600,h=c.clientHeight||420,dpr=devicePixelRatio||1;
+  c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,w,h);
+  const xs=PV.map(p=>p.x),ys=PV.map(p=>p.y),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),pad=24;
+  const X=v=>pad+(v-x0)/(x1-x0||1)*(w-2*pad), Y=v=>pad+(y1-v)/(y1-y0||1)*(h-2*pad);
+  x.fillStyle='#17171d';for(let gx=pad;gx<w-pad;gx+=24)for(let gy=pad;gy<h-pad;gy+=24){x.fillRect(gx,gy,1,1)}
+  PT=[];
+  visibleP().forEach(p=>{const r=2+5*(1-Math.log(p.pick)/Math.log(260));const px=X(p.x),py=Y(p.y);PT.push([px,py,r,p]);
+    x.globalAlpha=state.psel&&state.psel.comps&&state.psel.comps.some(k=>k.name===p.name&&k.cls===p.cls)?1:(p===state.psel?1:.55);
+    x.fillStyle=COL[p.pos];x.beginPath();x.arc(px,py,r,0,7);x.fill()});
+  x.globalAlpha=1;
+  if(state.psel){const p=state.psel,px=X(p.x),py=Y(p.y);x.strokeStyle=COL.yellow;x.lineWidth=2;x.beginPath();x.arc(px,py,10,0,7);x.stroke();
+    (p.comps||[]).forEach(k=>{const m=PV.find(q=>q.name===k.name&&q.cls===k.cls);if(m){x.strokeStyle='rgba(255,200,87,.5)';x.lineWidth=1;x.beginPath();x.moveTo(px,py);x.lineTo(X(m.x),Y(m.y));x.stroke()}})}
+  x.fillStyle='#6b6b78';x.font='10px ui-monospace,monospace';x.fillText(`${visibleP().length} prospects · axes are the first two principal components of each POSITION's draft-time features${state.pp==='ALL'?' (positions are not comparable on one plane)':''}`,pad,h-6);
+}
+function hitProspect(e){const r=$('#pc').getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;let best=null,bd=1e9;
+  PT.forEach(([px,py,rad,p])=>{const d=Math.hypot(px-mx,py-my);if(d<bd&&d<Math.max(rad+5,9)){bd=d;best=p}});return best}
+function renderProspect(){
+  const p=state.psel;if(!p)return;
+  const out=(v)=>v==null?'<span class="dim">not yet</span>':`${v.toFixed(0)} pts`;
+  $('#pdetail').innerHTML=`<div class="d1"><div><h2>${p.name}</h2><div class="sub"><span class="pos ${p.pos}">${p.pos}</span>class ${p.cls} · pick #${p.pick}</div></div></div>
+   <div class="card"><h4>Fantasy output (16-game PPR)</h4><div class="kv"><div><span>Rookie year</span>${out(p.y1)}</div><div><span>Second year</span>${out(p.y2)}</div></div></div>
+   <div class="card"><h4>Closest earlier prospects</h4>${(p.comps||[]).map(k=>`<div class="comp"><b>${k.name}</b><span>${k.cls} · #${k.pick} · ${k.y1==null?'–':k.y1.toFixed(0)} / ${k.y2==null?'–':k.y2.toFixed(0)}</span></div>`).join('')||'<div class="note">no earlier classes</div>'}
+   <div class="note" style="margin-top:8px">columns: rookie-year / second-year points. Similarity uses draft slot, age, size and athletic testing (position-specific).</div></div>
+   <div class="note">Backtest finding (18 draft classes, walk-forward): athletic testing adds no predictive value for rookie production beyond draft slot; draft capital explains about 38% of the variance.</div>`;
+}
+/* ---------------- record / how ---------------- */
+function renderRecord(){
+  const R=ALL.record;const el=$('#record');
+  if(!R){el.innerHTML='<div class="empty">no track-record data in this build</div>';return}
+  const pc=(a)=>a.map(v=>v.toFixed(3)).join(', ');
+  const ladder=R.ladder.map(r=>`<tr><td>${r.name}</td><td>${f3(r.mae)}</td><td>${f3(r.rmse)}</td><td>${f3(r.spearman)}</td></tr>`).join('');
+  const live=(R.live||[]).map(l=>`<tr><td>${l.season} wk ${l.week}</td><td>${l.model}</td><td>${(l.generated_at||'').slice(0,16).replace('T',' ')}</td><td>${(l.sha256||'').slice(0,10)}…</td><td>${l.scored?`stack ${f3(l.scored.stack)} vs consensus ${f3(l.scored.consensus)}`:'awaiting results'}</td></tr>`).join('');
+  el.innerHTML=`<h3>Track record</h3><p>Every number is walk-forward (each season predicted only from earlier seasons; the simulator is refit yearly). Backtest results are exploratory unless marked; the locked test and the live holdout are the confirmatory evidence.</p>
+  <h3>Point accuracy · ${R.ladder_note}</h3>
+  <table class="tbl"><tr><th>forecast</th><th>MAE</th><th>RMSE</th><th>Spearman</th></tr>${ladder}</table>
+  <p>Stack vs calibrated consensus: MAE difference <b class="good">${R.stack_vs_ecr.map(v=>v.toFixed(3)).join(' · ')}</b> (point · 95% CI low · high).</p>
+  <h3>Locked, pre-registered test · ${R.locked.seasons}</h3>
+  <p>Simulator MAE <b>${f3(R.locked.sim_mae)}</b> vs consensus <b>${f3(R.locked.ecr_mae)}</b> (difference ${R.locked.diff.map(v=>v.toFixed(3)).join(' · ')}). Run once from a frozen config. About half of that margin is a stale consensus-to-points curve; against a recalibrated consensus the gap is -0.120 [-0.170, -0.070]. Consensus still ranks players better than the simulator alone (and the simulator alone does not win lineups).</p>
+  <h3>Calibration</h3>
+  <p>Conformal bands cover <b class="good">${R.bands.conf.map(v=>pct(v)).join(' / ')}</b> at nominal 50 / 80 / 90 / 95%. The raw simulator interval covered ${pct(R.bands.raw50)} at nominal 50% and ${pct(R.bands.raw90)} at nominal 90%. Play probability: AUC ${f3(R.p_active.auc)} vs ${f3(R.p_active.auc_rate)} for appearance rate.</p>
+  <h3>Prospects</h3><p>Combine athletic testing does not improve rookie-year predictions beyond draft slot: RMSE ${R.prospects.m1.toFixed(1)} (capital) vs ${R.prospects.m3.toFixed(1)} (capital + testing); difference ${R.prospects.delta.map(v=>v.toFixed(2)).join(' · ')}.</p>
+  <h3>Live record <span class="tag">prospective</span></h3>
+  <p>Forecasts archived before kickoff with SHA-256 and scored only on games that kicked off after the archive. Weeks 13-18 of 2026 are pre-registered.</p>
+  <table class="tbl"><tr><th>week</th><th>model</th><th>archived (UTC)</th><th>sha256</th><th>result</th></tr>${live||'<tr><td colspan=5>none yet</td></tr>'}</table>
+  <h3>Not demonstrated</h3><ul><li>A lineup win-rate edge: no forecaster, including a win-probability-optimized lineup, separated from consensus.</li><li>TE, kicker and defense are not modeled.</li><li>Validation seasons were seen during development.</li></ul>`;
+}
+function renderHow(){
+  $('#how').innerHTML=`<h3>How a forecast is made</h3>
+  <ul><li><b>Game script.</b> Vegas lines anchor simulated scores for each game; plays and pass rate follow the simulated margin, so a team that trails throws more.</li>
+  <li><b>Who gets the ball.</b> Targets and carries are split among the pre-game roster with random shares around recent usage; touchdowns follow touches and position-specific goal-line rates.</li>
+  <li><b>What they do with it.</b> Catches, yards and TDs are simulated per player; quarterbacks' passing line is the sum of their receivers' lines.</li>
+  <li><b>Stack.</b> A per-position stack combines the simulator with free FantasyPros consensus, consensus rank and recent form.</li>
+  <li><b>Will he play?</b> A learned model reads the injury report, practice participation, role and consensus, and converts the forecast to expected points.</li>
+  <li><b>Honest ranges.</b> The 50% and 90% ranges come from errors on earlier seasons, so they cover as often as they claim.</li></ul>
+  <h3>Reading the dashboard</h3>
+  <ul><li><b>Stack</b>: points if he plays. <b>Exp</b>: stack times chance he plays. <b>Range</b>: 50% (thick) and 90% (thin) bands, the yellow tick is the stack, pink the consensus.</li>
+  <li>Dots show 1,000 simulated games; shift-click a second player to compare. The start/sit probability treats players as independent, which is not exact for teammates.</li></ul>
+  <h3>What to trust</h3>
+  <p>The stack beat calibrated consensus on point error in walk-forward tests and ties it at ranking. It has not been shown to win fantasy lineups. Treat it as a well-calibrated second opinion, not a guarantee.</p>`;
+}
+addEventListener('resize',()=>{state.sel&&$('#v-forecast').classList.contains('on')&&renderDetail();$('#v-prospects').classList.contains('on')&&drawProspects()});
 load();
 </script>
 </body>
