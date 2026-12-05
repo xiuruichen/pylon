@@ -100,6 +100,7 @@ canvas.dots{width:100%;height:170px;display:block}
 .orow span:last-child{text-align:right}
 .pv{display:grid;grid-template-columns:98px 1fr;gap:8px;padding:4px 0;border-bottom:1px dashed var(--line);font-family:var(--mono);font-size:10.5px;line-height:1.45;color:var(--mut)}
 .pv b{font-size:9.5px;letter-spacing:.08em}
+.clean #v-field .tools,.clean #fticker{display:none}
 #fplays{position:relative;max-height:280px;overflow:auto}
 .prow{display:flex;flex-direction:column;padding:7px 14px;border-bottom:1px solid var(--line);cursor:pointer;font-family:var(--mono);font-size:11px;transition:background .15s,opacity .15s}
 .prow:hover{background:#13131a}.prow.on{background:#15151f;box-shadow:inset 2px 0 0 var(--purple)}.prow.done{opacity:.55}
@@ -327,7 +328,7 @@ function dotText(x,str,px,py,c,col,unlit,align){
       x.globalAlpha=lit?1:unlit;x.fillStyle=lit?col:'#2c2c36';x.beginPath();x.arc(sx+i*6*c+k*c+c/2,py+r*c+c/2,c*.4,0,7);x.fill()}}
   x.globalAlpha=1;
 }
-const F={game:0,side:'away',off:null,drive:null,order:[],oi:0,i:0,pt:0,playing:true,speed:1,hold:0,nodes:[],byName:{},ol:[],def:[],cam:25,los:25,mouse:null,hover:null,shownHover:undefined,w:0,h:0,dpr:1,raf:0,last:0,banner:null,team:'',opp:'',tally:{},reduce:matchMedia('(prefers-reduced-motion: reduce)').matches};
+const F={clean:/[?&]clean/.test(location.search),game:0,side:'away',off:null,drive:null,order:[],oi:0,i:0,pt:0,playing:true,speed:1,hold:0,nodes:[],byName:{},ol:[],def:[],cam:25,los:25,mouse:null,hover:null,shownHover:undefined,w:0,h:0,dpr:1,raf:0,last:0,banner:null,team:'',opp:'',tally:{},reduce:matchMedia('(prefers-reduced-motion: reduce)').matches};
 const YD0=-14,YD1=28;   // yards behind / ahead of the camera focus that the view covers
 const clamp01=v=>Math.max(0,Math.min(1,v)), lerp=(a,b,t)=>a+(b-a)*t, ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
 const qb2=(a,b,c,t)=>(1-t)*(1-t)*a+2*(1-t)*t*b+t*t*c;
@@ -336,6 +337,7 @@ function proj(u,pos){const rel=pos-F.cam,d=(YD1-rel)/(YD1-YD0),sc=.6+.4*d;return
 const MY='CIN';   // the user's team: the dashboard opens on its next game, and the Field starts on its offense against that opponent
 function mySide(gi){const g=D.games[gi];return g.home===MY?'home':g.away===MY?'away':'away'}
 function initField(){
+  document.body.classList.toggle('clean',F.clean);   // ?clean: a minimal view (scoreboard, formation, expected-points curve) used for the README
   const mi=D.games.findIndex(g=>g.home===MY||g.away===MY);
   F.game=mi>=0?mi:0;F.side=mySide(F.game);
   $('#fgame').innerHTML=D.games.map((g,i)=>`<option value="${i}">${i===mi?'★ ':''}${g.away} @ ${g.home}</option>`).join('');
@@ -502,7 +504,7 @@ function drawRibbon(){
   if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
   const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
   const d=F.drive,pl=d.plays,pad=18,cc=tcol(F.team),oc=tcol(F.opp),X=pos=>pad+(pos+10)/120*(w-2*pad),yb=24,n=pl.length;
-  x.globalAlpha=.12;x.fillStyle=cc;x.fillRect(X(-10),yb-9,X(0)-X(-10),18);x.fillStyle=oc;x.fillRect(X(100),yb-9,X(110)-X(100),18);x.globalAlpha=1;
+  if(!F.clean){x.globalAlpha=.12;x.fillStyle=cc;x.fillRect(X(-10),yb-9,X(0)-X(-10),18);x.fillStyle=oc;x.fillRect(X(100),yb-9,X(110)-X(100),18);x.globalAlpha=1;
   for(let q=-10;q<=110;q++){x.globalAlpha=q%10===0?.7:q%5===0?.4:.16;x.fillStyle='#a4a9b8';x.beginPath();x.arc(X(q),yb,q%10===0?1.6:.9,0,7);x.fill()}
   x.font='8px ui-monospace,monospace';x.textAlign='center';x.fillStyle='#8b8b98';x.globalAlpha=.8;for(let m=10;m<=90;m+=10)x.fillText(Math.min(m,100-m),X(m),yb-11);x.globalAlpha=1;
   pl.forEach((p,i)=>{const s=100-p.yl;let e=s,col=cc;
@@ -510,12 +512,12 @@ function drawRibbon(){
     else{e=Math.min(s+p.yds,100);col=p.res==='td'?RES_COL.TD:(p.res==='int'||p.res==='fum'||p.kind==='sack')?RES_COL.Turnover:cc}
     const a=i===F.i?1:i<F.i?.75:.22,ly=yb+((i%3)-1)*4.5,lo=Math.min(s,e),hi=Math.max(s,e);x.fillStyle=col;x.globalAlpha=a;
     for(let q=lo;q<=hi;q+=.7){x.beginPath();x.arc(X(q),ly,i===F.i?1.7:1.2,0,7);x.fill()}x.beginPath();x.arc(X(e),ly,i===F.i?3.2:2.2,0,7);x.fill()});
-  const cur=pl[F.i];if(cur){const px=X(100-cur.yl);x.globalAlpha=1;x.fillStyle='#ececf1';x.beginPath();x.moveTo(px,yb-17);x.lineTo(px-4,yb-23);x.lineTo(px+4,yb-23);x.fill()}
+  const cur=pl[F.i];if(cur){const px=X(100-cur.yl);x.globalAlpha=1;x.fillStyle='#ececf1';x.beginPath();x.moveTo(px,yb-17);x.lineTo(px-4,yb-23);x.lineTo(px+4,yb-23);x.fill()}}
   // expected-points curve (Monte Carlo from each down, distance and spot with the same tuned drive model)
   const eps=pl.map(p=>p.ep);if(eps.some(v=>v==null))return;eps.push(d.pts);
   const ymax=Math.max(3.5,Math.max(...eps)*1.12),y0=h-12,H=h-62,Y=v=>y0-(v/ymax)*H,X2=i=>pad+(i/n)*(w-2*pad);
   [0,3.5,7].filter(v=>v<=ymax).forEach(v=>{x.globalAlpha=.25;x.fillStyle='#8b8b98';for(let q=pad;q<w-pad;q+=6){x.fillRect(q,Y(v),1.5,1)}x.font='8px ui-monospace,monospace';x.textAlign='right';x.fillText(v,pad-4,Y(v)+3)});
-  x.font='8px ui-monospace,monospace';x.textAlign='left';x.globalAlpha=.7;x.fillStyle='#8b8b98';x.fillText('EXPECTED DRIVE POINTS  (model, from each down, distance and spot)',pad,46);
+  x.font='8px ui-monospace,monospace';x.textAlign='left';x.globalAlpha=.7;x.fillStyle='#8b8b98';x.fillText(F.clean?'EXPECTED DRIVE POINTS':'EXPECTED DRIVE POINTS  (model, from each down, distance and spot)',pad,46);
   for(let i=0;i<n;i++){x.globalAlpha=1;x.strokeStyle=i<F.i?cc:'#3a3a45';x.lineWidth=2;x.beginPath();x.moveTo(X2(i),Y(eps[i]));x.lineTo(X2(i+1),Y(eps[i+1]));x.stroke()}
   eps.forEach((v,i)=>{x.globalAlpha=1;x.fillStyle=i<=F.i?cc:'#3a3a45';x.beginPath();x.arc(X2(i),Y(v),i===F.i?4.2:2.2,0,7);x.fill()});
   x.strokeStyle='#ececf1';x.lineWidth=1.2;x.beginPath();x.arc(X2(F.i),Y(eps[F.i]),7,0,7);x.stroke();
@@ -593,7 +595,7 @@ function pose(p,t){
   return o;
 }
 function fieldFrame(ts){
-  const dt=Math.min(.05,(ts-F.last)/1000);F.last=ts;const t=ts/1000,still=F.reduce,unit=Math.min(F.w,F.h*1.35)/700;
+  const dt=Math.min(.05,(ts-F.last)/1000);F.last=ts;const t=ts/1000,still=F.reduce||F.clean,unit=Math.min(F.w,F.h*1.35)/700;
   const c=$('#fc'),x=c.getContext('2d');x.setTransform(F.dpr,0,0,F.dpr,0,0);x.clearRect(0,0,F.w,F.h);
   const mouse=F.mouse,cc=tcol(F.team),oc=tcol(F.opp),drive=F.drive;
   if(!drive){F.hover=null;$('#ftip').style.opacity=0;return}
@@ -618,56 +620,56 @@ function fieldFrame(ts){
   F.nodes.forEach(n=>{const tg=po.off.get(n.i)||[0,0];n.du+=(tg[0]-n.du)*(1-Math.exp(-dt*(still?100:12)));n.dyd+=(tg[1]-n.dyd)*(1-Math.exp(-dt*(still?100:12)))});
   F.def.forEach((d,k)=>{const tg=po.def.get(k)||[0,0];d.du+=(tg[0]-d.du)*(1-Math.exp(-dt*10));d.dy+=(tg[1]-d.dy)*(1-Math.exp(-dt*10))});
   if(mouse){let best=null,bd=1e9;F.nodes.forEach(n=>{const [px0,py]=proj(n.u+n.du,F.los+n.yd+n.dyd),R=nodeR(n,unit)+12,px=clampX(px0,F.los+n.yd+n.dyd,nodeR(n,unit)*.7);const d=Math.hypot(px-mouse[0],py-mouse[1]);if(d<R&&d<bd){bd=d;best=n}});F.hover=best}
-  {const [gx,gy]=proj(.5,F.los),gg=x.createRadialGradient(gx,gy,10,gx,gy,F.h*.75);gg.addColorStop(0,cc+'26');gg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gg;x.fillRect(0,0,F.w,F.h)}   // team-colour stadium light on the line of scrimmage
+  if(!F.clean){const [gx,gy]=proj(.5,F.los),gg=x.createRadialGradient(gx,gy,10,gx,gy,F.h*.75);gg.addColorStop(0,cc+'26');gg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gg;x.fillRect(0,0,F.w,F.h)}   // team-colour stadium light on the line of scrimmage
   // ---- turf: dot lattice, 5-yard lines, hashes, team-colour sidelines and end zones ----
   const p0=Math.max(-10,Math.floor(F.cam+YD0)),p1=Math.min(110,Math.ceil(F.cam+YD1));
   for(let pos=p0;pos<=p1;pos++){const on5=pos%5===0&&pos>=0&&pos<=100,endz=pos<0||pos>100,goal=pos===0||pos===100;
     for(let i=0;i<=40;i++){const u=i/40,side=i===0||i===40,hash=i===9||i===31,inb=i===3||i===37;
-      if(!on5&&!side&&!hash&&!inb&&!endz&&!goal)continue;if(endz&&!side&&i%2)continue;
+      if(F.clean&&!side)continue;if(!on5&&!side&&!hash&&!inb&&!endz&&!goal)continue;if(endz&&!side&&i%2)continue;
       let [px,py,sc]=proj(u,pos),r=.75*sc*unit*1.25,a=on5?.4:.26,col='#a4a9b8';
       if(endz&&!side){col=pos>100?cc:oc;a=.2}if(goal){col='#ececf1';a=.85;r*=1.15}if(side){col=cc;a=.7}
       if(mouse){const d=Math.hypot(px-mouse[0],py-mouse[1]),k=Math.exp(-(d/80)*(d/80));r+=k*1.5*unit;a+=k*.4;py-=k*5*unit}
       if(!still)py+=Math.sin(t*.7+i*.4+pos*.3)*.5*sc;
       x.globalAlpha=Math.min(1,a);x.fillStyle=col;x.beginPath();x.arc(px,py,r,0,7);x.fill()}}
   // mow stripes: alternate 5-yard bands are a touch denser, like freshly cut turf
-  x.fillStyle='#8c92a3';for(let pos=Math.max(1,p0);pos<=Math.min(99,p1);pos++){if(pos%5===0)continue;const band=Math.floor(pos/5)%2;for(let i=2;i<=38;i+=2){const [px,py,sc]=proj(i/40,pos);x.globalAlpha=band?.13:.05;x.beginPath();x.arc(px,py,.6*sc*unit*1.2,0,7);x.fill()}}
+  x.fillStyle='#8c92a3';if(!F.clean)for(let pos=Math.max(1,p0);pos<=Math.min(99,p1);pos++){if(pos%5===0)continue;const band=Math.floor(pos/5)%2;for(let i=2;i<=38;i+=2){const [px,py,sc]=proj(i/40,pos);x.globalAlpha=band?.13:.05;x.beginPath();x.arc(px,py,.6*sc*unit*1.2,0,7);x.fill()}}
   x.globalAlpha=1;
   // end-zone wordmarks painted on the turf: the defending team at the far end, the offense behind its own goal line
-  if(F.cam+YD1>102)turfWord(x,F.opp,106,oc,unit);if(F.cam+YD0<-3)turfWord(x,F.team,-6,cc,unit);
-  for(let m=10;m<=90;m+=10){if(m<F.cam+YD0-2||m>F.cam+YD1+2)continue;const num=Math.min(m,100-m);turfNum(x,num,m,true,unit);turfNum(x,num,m,false,unit)}
+  if(!F.clean&&F.cam+YD1>102)turfWord(x,F.opp,106,oc,unit);if(!F.clean&&F.cam+YD0<-3)turfWord(x,F.team,-6,cc,unit);
+  if(!F.clean)for(let m=10;m<=90;m+=10){if(m<F.cam+YD0-2||m>F.cam+YD1+2)continue;const num=Math.min(m,100-m);turfNum(x,num,m,true,unit);turfNum(x,num,m,false,unit)}
   // line of scrimmage (blue) and line to gain (yellow)
   const lineAt=(pos,col,lab)=>{if(pos<F.cam+YD0-1||pos>F.cam+YD1+1)return;for(let i=0;i<=40;i++){const [px,py,sc]=proj(i/40,pos);x.globalAlpha=.9;x.fillStyle=col;x.beginPath();x.arc(px,py,1.15*sc*unit*1.3,0,7);x.fill()}
     const [lx,ly]=proj(.012,pos);x.font=`${Math.round(9*Math.max(.9,unit))}px ui-monospace,monospace`;x.textAlign='left';x.fillText(lab,lx,ly-6);x.globalAlpha=1};
-  if(p.kind!=='fg'&&p.kind!=='punt'){lineAt(F.los,'#4aa8ff','LOS');if(p.ytg<p.yl)lineAt(F.los+p.ytg,'#ffc857','1ST DOWN')}
+  if(p.kind!=='fg'&&p.kind!=='punt'){lineAt(F.los,'#4aa8ff',F.clean?'':'LOS');if(p.ytg<p.yl)lineAt(F.los+p.ytg,'#ffc857',F.clean?'':'1ST DOWN')}
   // goalposts at the back of the far end zone
   if(F.cam+YD1>108){const [bx,by,sc]=proj(.5,110),h=34*sc*unit*1.2;x.strokeStyle='#ffc857';x.lineWidth=2;x.globalAlpha=.9;x.beginPath();x.moveTo(bx-30*sc*unit,by-h);x.lineTo(bx-30*sc*unit,by);x.lineTo(bx+30*sc*unit,by);x.lineTo(bx+30*sc*unit,by-h);x.moveTo(bx,by);x.lineTo(bx,by+10*sc*unit);x.stroke();x.globalAlpha=1}
   // flag at the spot of a penalty
   if(p.kind==='pen'){const [fx,fy,sc]=proj(.5,F.los);const w=ease(clamp01(pt/.4));x.globalAlpha=w;x.fillStyle='#ffc857';x.fillRect(fx-1,fy-34*sc*unit*w,2,34*sc*unit*w);x.beginPath();x.moveTo(fx,fy-34*sc*unit*w);x.lineTo(fx+14*sc*unit,fy-29*sc*unit*w);x.lineTo(fx,fy-24*sc*unit*w);x.fill();x.globalAlpha=1}
   // ---- defense (hollow rings), offensive line ----
-  F.def.forEach((d,k)=>{const [px,py,sc]=proj(d.u0+d.du,F.los+d.y0+d.dy+(still?0:Math.sin(t*1.3+k)*.12));x.globalAlpha=.55;x.strokeStyle=oc;x.lineWidth=1.2;x.beginPath();x.arc(px,py,4.2*sc*unit*1.3,0,7);x.stroke()});
+  if(!F.clean)F.def.forEach((d,k)=>{const [px,py,sc]=proj(d.u0+d.du,F.los+d.y0+d.dy+(still?0:Math.sin(t*1.3+k)*.12));x.globalAlpha=.55;x.strokeStyle=oc;x.lineWidth=1.2;x.beginPath();x.arc(px,py,4.2*sc*unit*1.3,0,7);x.stroke()});
   x.globalAlpha=1;
-  F.ol.forEach(o=>{const [px,py,sc]=proj(o.u,F.los);x.globalAlpha=.7;x.fillStyle=cc;x.beginPath();x.arc(px,py,3.3*sc*unit*1.3,0,7);x.fill()});
+  if(!F.clean)F.ol.forEach(o=>{const [px,py,sc]=proj(o.u,F.los);x.globalAlpha=.7;x.fillStyle=cc;x.beginPath();x.arc(px,py,3.3*sc*unit*1.3,0,7);x.fill()});
   // ---- skill players: size = usage, brightness = chance he plays, white flash = just touched the ball ----
   F.nodes.forEach(n=>{const hov=F.hover===n;n.hv+=((hov?1:0)-n.hv)*(1-Math.exp(-dt*10));n.pulse*=Math.exp(-dt*2.2);
-    let [cx,cy,sc]=proj(n.u+n.du,F.los+n.yd+n.dyd);const R=nodeR(n,unit)*(1+.12*n.hv)*sc,cnt=Math.round(12+90*Math.sqrt(Math.min(.4,n.share)/.4)),dim=F.hover&&!hov?.5:1;
+    let [cx,cy,sc]=proj(n.u+n.du,F.los+n.yd+n.dyd);const pz=F.clean?Math.sin(t*1.96+n.i*.7):0,R=nodeR(n,unit)*(1+.12*n.hv+.07*pz)*sc,cnt=Math.round(12+90*Math.sqrt(Math.min(.4,n.share)/.4)),dim=F.hover&&!hov?.5:1;
     cx=clampX(cx,F.los+n.yd+n.dyd,R);
     // motion trail: fading dots where this cluster just was
-    n.h=n.h||[];const lh=n.h[n.h.length-1];if(!lh||Math.hypot(lh[0]-cx,lh[1]-cy)>1.5){n.h.push([cx,cy]);if(n.h.length>18)n.h.shift()}else if(n.h.length>1)n.h.shift();
+    n.h=n.h||[];const lh=n.h[n.h.length-1];if(F.clean){n.h=[]}else if(!lh||Math.hypot(lh[0]-cx,lh[1]-cy)>1.5){n.h.push([cx,cy]);if(n.h.length>18)n.h.shift()}else if(n.h.length>1)n.h.shift();
     n.h.forEach(([hx,hy],k)=>{x.globalAlpha=(k/n.h.length)*.28*dim;x.fillStyle=cc;x.beginPath();x.arc(hx,hy,Math.max(1,R*.16),0,7);x.fill()});
     for(let k=0;k<cnt;k++){const rr=R*Math.sqrt((k+.5)/cnt),th=k*2.39996+(still?0:t*.18*(k%2?1:-1)),w=still?0:Math.sin(t*1.1+k)*.7;
-      x.globalAlpha=Math.min(1,(.3+.7*n.pa)*dim*(.6+.4*n.hv+.5*n.pulse));x.fillStyle=n.pulse>.5?'#ffffff':cc;
+      x.globalAlpha=Math.min(1,(.3+.7*n.pa)*dim*(.6+.4*n.hv+.5*n.pulse)*(1+.12*pz));x.fillStyle=n.pulse>.5?'#ffffff':cc;
       x.beginPath();x.arc(cx+Math.cos(th)*(rr+w),cy+Math.sin(th)*(rr+w)*.66,(1.1+n.pulse*.9+n.hv*.5)*sc*unit*1.35,0,7);x.fill()}
     x.globalAlpha=.85*dim;x.fillStyle='#ececf1';x.font=`600 ${Math.round(10*Math.max(.9,unit))}px ui-monospace,monospace`;x.textAlign='center';x.fillText(n.pos,cx,cy+3);
-    if(hov||n===po.carrier){x.font=`${Math.round(9.5*Math.max(.9,unit))}px ui-monospace,monospace`;x.globalAlpha=.9;
+    if(hov||(!F.clean&&n===po.carrier)){x.font=`${Math.round(9.5*Math.max(.9,unit))}px ui-monospace,monospace`;x.globalAlpha=.9;
       x.fillText(n.other&&n===po.carrier&&p.who?p.who.split(' ').slice(-1)[0]:pn(n),cx,cy+R*.66+13*sc)}});   // the real name, even when a rarely-used player shares the "other" cluster
   x.globalAlpha=1;
   // pre-snap: each receiver's share of this team's targets (data: recent-usage priors); backs also show their carry share
-  const pre=1-clamp01((pt-.15)/.7);
+  const pre=F.clean?0:1-clamp01((pt-.15)/.7);
   if(pre>0.01&&(p.kind==='pass'||p.kind==='run'||p.kind==='sack'))F.nodes.forEach(n=>{if(n.qb)return;let [cx,cy,sc]=proj(n.u+n.du,F.los+n.yd+n.dyd);const R=nodeR(n,unit)*sc;cx=clampX(cx,F.los+n.yd+n.dyd,R);
     x.globalAlpha=.8*pre;x.fillStyle='#ececf1';x.font=`${Math.round(9*Math.max(.9,unit))}px ui-monospace,monospace`;x.textAlign='center';
     const tg=n.p?(n.p.tgt_share||0):n.share;x.fillText(`${pct(tg)}${n.pos==='RB'?' · '+pct(n.p.carry_share||0)+'c':''}`,cx,cy-R*.66-6*sc)});
   // chalk route of the target, drawn as the play develops, with that player's target probability
-  if(po.route&&pt>tl(p).route0&&pt<tl(p).end){const rt=po.route,n=rt.n,q=ease(clamp01((pt-tl(p).route0)/(tl(p).thr1-tl(p).route0)));
+  if(!F.clean&&po.route&&pt>tl(p).route0&&pt<tl(p).end){const rt=po.route,n=rt.n,q=ease(clamp01((pt-tl(p).route0)/(tl(p).thr1-tl(p).route0)));
     let tip2=null;for(let k=0;k<=24;k++){const s=k/24*q,u=qb2(n.u,rt.r.cu,rt.r.u1,s),pp=rt.los+qb2(n.yd,rt.r.cy,rt.air,s),[px,py,sc]=proj(u,pp);
       x.globalAlpha=.75*(.3+.7*k/24);x.fillStyle='#f4f1ea';x.beginPath();x.arc(px,py,1.5*sc*unit*1.25,0,7);x.fill();tip2=[px,py,sc]}
     if(tip2&&q>.2){const tg=n.p?(n.p.tgt_share||0):n.share;x.globalAlpha=.95;x.fillStyle='#f4f1ea';x.font=`600 ${Math.round(9.5*Math.max(.9,unit))}px ui-monospace,monospace`;x.textAlign='left';
@@ -675,11 +677,11 @@ function fieldFrame(ts){
   // ---- the ball, with a ground shadow ----
   if(po.ball){const b=po.ball,[bx,byy,sc]=proj(U(b.u),b.pos);
     F.btrail=F.btrail||[];const lb=F.btrail[F.btrail.length-1],by2=byy-(b.lift||0)*unit-3;if(!lb||Math.hypot(lb[0]-bx,lb[1]-by2)>2){F.btrail.push([bx,by2]);if(F.btrail.length>26)F.btrail.shift()}else if(F.btrail.length>1)F.btrail.shift();
-    F.btrail.forEach(([hx,hy],k)=>{x.globalAlpha=(k/F.btrail.length)*.55;x.fillStyle='#f4f1ea';x.beginPath();x.arc(hx,hy,1.4*unit*1.2,0,7);x.fill()});
+    if(!F.clean)F.btrail.forEach(([hx,hy],k)=>{x.globalAlpha=(k/F.btrail.length)*.55;x.fillStyle='#f4f1ea';x.beginPath();x.arc(hx,hy,1.4*unit*1.2,0,7);x.fill()});
     x.globalAlpha=.3;x.fillStyle='#000';x.beginPath();x.ellipse(bx,byy+2,5*sc*unit*1.2,2*sc*unit*1.2,0,0,7);x.fill();
     x.save();x.translate(bx,byy-(b.lift||0)*unit-3);x.rotate(po.ang);x.globalAlpha=1;x.fillStyle='#b5651d';x.strokeStyle='#f4f1ea';x.lineWidth=1;
     x.beginPath();x.ellipse(0,0,6*sc*unit*1.25,3.7*sc*unit*1.25,0,0,7);x.fill();x.beginPath();x.moveTo(-2.2*sc*unit,0);x.lineTo(2.2*sc*unit,0);x.stroke();x.restore()}
-  {const vg=x.createRadialGradient(F.w/2,F.h*.55,F.h*.25,F.w/2,F.h*.55,F.h*.9);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=vg;x.fillRect(0,0,F.w,F.h)}   // vignette
+  if(!F.clean){const vg=x.createRadialGradient(F.w/2,F.h*.55,F.h*.25,F.w/2,F.h*.55,F.h*.9);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.6)');x.fillStyle=vg;x.fillRect(0,0,F.w,F.h)}   // vignette
   drawRibbon();
   // ---- banner: result in LED dots, fades out ----
   if(F.banner){F.banner.t+=dt;const B=F.banner,a=B.t<.25?B.t/.25:B.t>1.6?Math.max(0,1-(B.t-1.6)/.5):1;

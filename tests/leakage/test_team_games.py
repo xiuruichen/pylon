@@ -11,6 +11,11 @@ OUTCOMES = ["home_score", "away_score", "margin", "total", "home_win"]
 
 @pytest.fixture(scope="module")
 def base():
+    from nflml.config import settings
+    from nflml.data.pbp import PBP_LONG_FILE
+
+    if not (settings.raw_dir / "schedules.parquet").exists() or not PBP_LONG_FILE.exists():
+        pytest.skip("needs ingested nflverse tables and `uv run nflml pbp --long` (CI has no data directory)")
     sched, pbp = schedule_rows(), load_pbp(long=True)
     g = game_table(pbp, sched)
     pick = g.filter((pl.col("season") == 2022) & (pl.col("week") == 10)).row(0, named=True)
