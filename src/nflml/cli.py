@@ -130,6 +130,14 @@ def stacker_eval():
 
 
 @app.command()
+def build_dashboard():
+    """Inline the newest forecast into a standalone dashboard/dist/index.html."""
+    from nflml.dashboard_build import build
+
+    typer.echo(build())
+
+
+@app.command()
 def audit_ecr():
     """Report FantasyPros ECR coverage and point-in-time guarantees."""
     from nflml.data.ecr_audit import audit

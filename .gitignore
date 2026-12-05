@@ -8,3 +8,5 @@ mlruns/
 *.parquet
 data/
 .env
+dashboard/dist/
+.playwright-mcp/

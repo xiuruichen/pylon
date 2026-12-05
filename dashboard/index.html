@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nflml · weekly forecast</title>
+<style>
+:root{
+  --bg:#09090b; --panel:#101013; --line:#1f1f26; --line2:#2a2a33; --ink:#ececf1; --mut:#8b8b98; --dim:#5a5a66;
+  --purple:#8b7bff; --blue:#4aa8ff; --yellow:#ffc857; --teal:#2ee6c2; --pink:#ff7ac6; --red:#ff6b6b;
+  --mono: ui-monospace,"SFMono-Regular","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans: Inter,"Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:13px}
+body{background-image:radial-gradient(circle at 1px 1px,#1a1a21 1px,transparent 0);background-size:14px 14px}
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh;min-width:1180px}
+header{display:flex;align-items:center;gap:18px;padding:12px 18px;border-bottom:1px solid var(--line);background:rgba(9,9,11,.85);backdrop-filter:blur(6px)}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--mono);letter-spacing:.14em;font-weight:700}
+.logo i{width:22px;height:22px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:1px}
+.logo i b{background:var(--purple);display:block}
+.logo i b:nth-child(3n){background:var(--teal)} .logo i b:nth-child(5n){background:var(--yellow)} .logo i b:nth-child(7n){background:var(--pink)} .logo i b.o{background:transparent}
+.title{font-size:15px;font-weight:600}
+.sub{color:var(--mut);font-family:var(--mono);font-size:11px}
+.sp{flex:1}
+.prov{font-family:var(--mono);font-size:10.5px;color:var(--dim);text-align:right;line-height:1.5}
+main{display:grid;grid-template-columns:300px minmax(520px,1fr) 380px;gap:0;min-height:0}
+section{border-right:1px solid var(--line);min-height:0;display:flex;flex-direction:column}
+section:last-child{border-right:0}
+.hd{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--mut);text-transform:uppercase}
+.scroll{overflow:auto;min-height:0;flex:1}
+/* games */
+.game{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;position:relative}
+.game:hover{background:#13131a} .game.on{background:#15151f;box-shadow:inset 2px 0 0 var(--purple)}
+.g1{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
+.g1 span{font-family:var(--mono);font-size:11px;color:var(--mut);font-weight:400}
+.meter{display:flex;gap:2px;margin:8px 0 5px}
+.meter b{flex:1;height:7px;background:#1b1b23;border-radius:1px}
+.meter b.h{background:var(--teal)} .meter b.a{background:var(--purple)}
+.g3{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--mut)}
+/* table */
+.tools{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.pill{font-family:var(--mono);font-size:10.5px;padding:4px 9px;border:1px solid var(--line2);border-radius:99px;color:var(--mut);cursor:pointer;background:transparent;letter-spacing:.06em}
+.pill.on{color:var(--bg);background:var(--ink);border-color:var(--ink)}
+input[type=search]{flex:1;min-width:120px;background:#0c0c10;border:1px solid var(--line2);border-radius:6px;color:var(--ink);padding:6px 9px;font-family:var(--mono);font-size:11px}
+table{width:100%;border-collapse:collapse}
+th{position:sticky;top:0;background:var(--panel);font-family:var(--mono);font-size:10px;font-weight:500;color:var(--mut);letter-spacing:.1em;text-transform:uppercase;text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;padding-left:14px}
+th.s{color:var(--ink)}
+td{padding:7px 10px;border-bottom:1px solid #15151a;text-align:right;font-family:var(--mono);font-size:12px;white-space:nowrap}
+td:first-child{font-family:var(--sans);font-size:13px}
+tr.row{cursor:pointer} tr.row:hover td{background:#12121a} tr.row.sel td{background:#161625}
+tr.cmp td:first-child{box-shadow:inset 2px 0 0 var(--yellow)}
+.nm small{display:block;color:var(--dim);font-family:var(--mono);font-size:10.5px;margin-top:1px}
+.pos{display:inline-block;font-family:var(--mono);font-size:10px;padding:1px 5px;border-radius:3px;margin-right:6px;color:var(--bg);font-weight:700}
+.QB{background:var(--pink)} .RB{background:var(--teal)} .WR{background:var(--blue)}
+.big{font-weight:700;color:var(--ink)} .dlt.up{color:var(--teal)} .dlt.dn{color:var(--red)}
+.st{color:var(--yellow)}
+canvas.fan{width:120px;height:22px;display:block;margin-left:auto}
+/* detail */
+.detail{padding:16px;display:flex;flex-direction:column;gap:14px}
+.d1{display:flex;align-items:flex-start;justify-content:space-between}
+.d1 h2{margin:0;font-size:20px;font-weight:650}
+.d1 .sub{margin-top:4px}
+.bignum{font-family:var(--mono);font-size:46px;font-weight:700;line-height:1;text-align:right}
+.bignum small{display:block;font-size:10px;font-weight:400;color:var(--mut);letter-spacing:.12em;margin-top:6px}
+.card{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:12px}
+.card h4{margin:0 0 8px;font-family:var(--mono);font-size:10px;font-weight:500;color:var(--mut);letter-spacing:.12em;text-transform:uppercase}
+canvas.dots{width:100%;height:170px;display:block}
+.legend{display:flex;gap:14px;font-family:var(--mono);font-size:10.5px;color:var(--mut);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
+.kv div{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;border-bottom:1px dashed var(--line);padding-bottom:5px}
+.kv span{color:var(--mut)}
+.cmpbar{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--mut)}
+.cmpbar b{color:var(--ink)}
+.prob{height:8px;border-radius:1px;background:linear-gradient(90deg,var(--purple) var(--p),var(--blue) var(--p));margin:8px 0 4px}
+.note{color:var(--dim);font-size:10.5px;line-height:1.5;font-family:var(--mono)}
+.empty{color:var(--dim);padding:40px 16px;text-align:center;font-family:var(--mono);font-size:11px;line-height:1.7}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#23232c;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="logo"><i id="mark"></i><span>NFLML</span></div>
+  <div><div class="title" id="ttl">Weekly forecast</div><div class="sub" id="sub"></div></div>
+  <div class="sp"></div>
+  <div class="prov" id="prov"></div>
+</header>
+<main>
+  <section>
+    <div class="hd">Games <span class="sp"></span><span id="gcount"></span></div>
+    <div class="scroll" id="games"></div>
+  </section>
+  <section>
+    <div class="tools">
+      <button class="pill on" data-pos="ALL">ALL</button><button class="pill" data-pos="QB">QB</button><button class="pill" data-pos="RB">RB</button><button class="pill" data-pos="WR">WR</button>
+      <input type="search" id="q" placeholder="search player or team">
+      <button class="pill" id="likely" title="hide players unlikely to play">LIKELY PLAYERS</button>
+    </div>
+    <div class="scroll"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+  </section>
+  <section>
+    <div class="hd">Player <span class="sp"></span><span id="cmphint">shift-click a 2nd player to compare</span></div>
+    <div class="scroll"><div id="detail" class="detail"></div></div>
+  </section>
+</main>
+</div>
+<script id="data" type="application/json">/*__DATA__*/null</script>
+<script>
+const $=s=>document.querySelector(s);
+const COL={purple:'#8b7bff',teal:'#2ee6c2',pink:'#ff7ac6',yellow:'#ffc857',blue:'#4aa8ff',ink:'#ececf1',dim:'#3a3a45'};
+let D=JSON.parse($('#data').textContent);
+const state={pos:'ALL',q:'',game:null,likely:false,sort:'stack',dir:-1,sel:null,cmp:null};
+
+// pixel mark
+(function(){const m=$('#mark');const on=[1,1,0,1, 1,0,1,1, 0,1,1,1, 1,1,0,1];m.innerHTML=on.map(v=>`<b class="${v?'':'o'}"></b>`).join('')})();
+
+async function load(){
+  if(!D){ // dev mode: fetch the newest forecast json next to the page
+    const r=await fetch('data/forecast_2026_w13.json'); D=await r.json();
+  }
+  D.players.forEach((p,i)=>{p._i=i; p.gkey=[p.team,p.opp].sort().join('-')});
+  init();
+}
+const f1=x=>x==null?'–':x.toFixed(1);
+const pct=x=>Math.round(x*100)+'%';
+
+function init(){
+  $('#ttl').textContent=`Week ${D.week} · ${D.season} forecast`;
+  $('#sub').textContent=`${D.games.length} games · ${D.players.length} players · ${D.n_sims} sims/game · PPR`;
+  $('#prov').innerHTML=`commit ${D.git_sha.slice(0,7)}${D.git_dirty?'*':''} · ${D.generated_at.slice(0,16).replace('T',' ')} UTC<br>QB/RB/WR · pre-kickoff information only`;
+  drawGames(); drawHead(); drawTable();
+  const first=[...D.players].sort((a,b)=>b.expected-a.expected)[0]; select(first);
+  document.querySelectorAll('.pill[data-pos]').forEach(b=>b.onclick=()=>{state.pos=b.dataset.pos;document.querySelectorAll('.pill[data-pos]').forEach(x=>x.classList.toggle('on',x===b));drawTable()});
+  $('#q').oninput=e=>{state.q=e.target.value.toLowerCase();drawTable()};
+  $('#likely').onclick=e=>{state.likely=!state.likely;e.target.classList.toggle('on',state.likely);drawTable()};
+}
+function drawGames(){
+  $('#gcount').textContent=D.games.length;
+  $('#games').innerHTML=D.games.map((g,i)=>{
+    const fav=g.p_home_win, dots=20, aw=Math.round((1-fav)*dots);
+    const m=Array.from({length:dots},(_,k)=>`<b class="${k<aw?'a':'h'}"></b>`).join('');
+    const sp=g.spread>0?`${g.home} -${g.spread}`:g.spread<0?`${g.away} -${-g.spread}`:'PK';
+    return `<div class="game" data-i="${i}"><div class="g1">${g.away} @ ${g.home}<span>${sp} · O/U ${g.total}</span></div>
+      <div class="meter" title="home win probability">${m}</div>
+      <div class="g3"><span>${g.away} ${g.pts_away.toFixed(1)}</span><span>${pct(1-fav)} / ${pct(fav)}</span><span>${g.home} ${g.pts_home.toFixed(1)}</span></div>
+      <div class="g3" style="margin-top:4px"><span>pass ${pct(g.pass_rate_away)}</span><span>${g.plays_away.toFixed(0)}+${g.plays_home.toFixed(0)} plays</span><span>pass ${pct(g.pass_rate_home)}</span></div></div>`}).join('');
+  document.querySelectorAll('.game').forEach(el=>el.onclick=()=>{const g=D.games[+el.dataset.i];const k=[g.home,g.away].sort().join('-');
+    state.game=state.game===k?null:k;document.querySelectorAll('.game').forEach(x=>x.classList.toggle('on',state.game&&[D.games[+x.dataset.i].home,D.games[+x.dataset.i].away].sort().join('-')===state.game));drawTable()});
+}
+const COLS=[['name','Player'],['p_active','Play'],['stack','Stack'],['sim_if_plays','Sim'],['ecr_pts','ECR'],['delta','Δ vs ECR'],['range','Range']];
+function drawHead(){
+  $('#tbl thead').innerHTML='<tr>'+COLS.map(([k,l])=>`<th data-k="${k}" class="${state.sort===k?'s':''}">${l}${state.sort===k?(state.dir<0?' ↓':' ↑'):''}</th>`).join('')+'</tr>';
+  document.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(k==='range')return;state.dir=state.sort===k?-state.dir:(k==='name'?1:-1);state.sort=k;drawHead();drawTable()});
+}
+function rows(){
+  let r=D.players.filter(p=>(state.pos==='ALL'||p.pos===state.pos)&&(!state.game||p.gkey===state.game)&&(!state.likely||p.p_active>=.6)
+    &&(!state.q||(p.name+' '+p.team).toLowerCase().includes(state.q)));
+  const key=p=>state.sort==='delta'?(p.ecr_pts==null?-99:p.stack-p.ecr_pts):state.sort==='name'?p.name:(state.sort==='ecr_pts'?(p.ecr_pts==null?-1:p.ecr_pts):p[state.sort]);
+  r.sort((a,b)=>{const x=key(a),y=key(b);return (x<y?-1:x>y?1:0)*state.dir});
+  return r.slice(0,250);
+}
+function fan(c,p){ // tiny dot fan: 5-95 range with median tick
+  const w=c.width=240,h=c.height=44,x=c.getContext('2d');x.clearRect(0,0,w,h);
+  const mx=Math.max(p.q95*1.15,10),X=v=>Math.min(w-4,Math.max(4,v/mx*w));
+  for(let i=0;i<24;i++){const px=X(i/23*p.hist_max);const v=p.hist[i]/Math.max(...p.hist);x.fillStyle=`rgba(139,123,255,${.15+.85*v})`;x.beginPath();x.arc(px,h/2,1+v*5,0,7);x.fill()}
+  x.fillStyle=COL.yellow;x.fillRect(X(p.q50)-1,5,2,h-10);
+  if(p.ecr_pts!=null){x.fillStyle=COL.pink;x.fillRect(X(p.ecr_pts)-1,h-9,2,7)}
+}
+function drawTable(){
+  const r=rows();
+  $('#tbl tbody').innerHTML=r.map(p=>{
+    const d=p.ecr_pts==null?null:p.stack-p.ecr_pts;
+    return `<tr class="row ${state.sel===p?'sel':''} ${state.cmp===p?'cmp':''}" data-i="${p._i}"><td class="nm"><span class="pos ${p.pos}">${p.pos}</span>${p.name}<small>${p.team} vs ${p.opp}${p.status?` · <span class="st">${p.status}</span>`:''}</small></td>
+    <td>${pct(p.p_active)}</td><td class="big">${f1(p.stack)}</td><td>${f1(p.sim_if_plays)}</td><td>${f1(p.ecr_pts)}</td>
+    <td class="dlt ${d==null?'':d>=0?'up':'dn'}">${d==null?'–':(d>=0?'+':'')+d.toFixed(1)}</td><td><canvas class="fan" data-i="${p._i}"></canvas></td></tr>`}).join('')||'<tr><td colspan="7" class="empty">no players match</td></tr>';
+  document.querySelectorAll('canvas.fan').forEach(c=>fan(c,D.players[+c.dataset.i]));
+  document.querySelectorAll('tr.row').forEach(tr=>tr.onclick=e=>{const p=D.players[+tr.dataset.i];if(e.shiftKey&&state.sel&&p!==state.sel){state.cmp=p;renderDetail()}else select(p)});
+}
+function select(p){state.sel=p;state.cmp=null;renderDetail();document.querySelectorAll('tr.row').forEach(tr=>{tr.classList.toggle('sel',D.players[+tr.dataset.i]===p);tr.classList.remove('cmp')})}
+function dots(c,list){ // halftone histogram: columns of dots, one series per player
+  const w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,w,h);
+  const mx=Math.max(...list.map(s=>s.p.q95))*1.25+4, L=24,gap=3,rad=2.4,cols=Math.floor((w-24)/gap/1.0);
+  const base=h-22;
+  // axis dots
+  x.fillStyle='#23232c';for(let i=0;i<cols;i++){x.beginPath();x.arc(12+i*gap,base+6,.8,0,7);x.fill()}
+  list.forEach((s,si)=>{
+    const p=s.p,bin=new Array(cols).fill(0);
+    p.hist.forEach((v,i)=>{const val=(i+.5)/L*p.hist_max;const k=Math.min(cols-1,Math.round(val/mx*(cols-1)));bin[k]+=v});
+    const m=Math.max(...bin),rows=Math.floor((base-8)/(rad*2+1));
+    bin.forEach((v,k)=>{const n=Math.round(v/m*rows);for(let j=0;j<n;j++){x.fillStyle=s.col;x.globalAlpha=si?0.55:0.9;x.beginPath();x.arc(12+k*gap,base-j*(rad*2+1)-rad,rad*.9,0,7);x.fill()}});x.globalAlpha=1;
+  });
+  const X=v=>12+v/mx*(cols-1)*gap;
+  list.forEach((s,i)=>{const p=s.p;x.fillStyle=COL.yellow;x.fillRect(X(p.stack)-1,6,2,base);
+    if(p.ecr_pts!=null){x.fillStyle=COL.pink;x.fillRect(X(p.ecr_pts)-1,base-18,2,18)}});
+  x.fillStyle='#6b6b78';x.font='10px ui-monospace,monospace';x.textAlign='center';
+  for(let v=0;v<=mx;v+=10){x.fillText(v,X(v),h-2)}
+}
+function pAbeatsB(a,b){ // independent histograms; ties split
+  const mk=p=>{const t=p.hist.reduce((x,y)=>x+y,0);return p.hist.map((v,i)=>[(i+.5)/24*p.hist_max,v/t])};
+  const A=mk(a),B=mk(b);let w=0;A.forEach(([x,px])=>B.forEach(([y,py])=>{w+=px*py*(x>y?1:x===y?.5:0)}));return w}
+function renderDetail(){
+  const p=state.sel;if(!p)return;const q=state.cmp;
+  const d=p.ecr_pts==null?null:p.stack-p.ecr_pts;
+  let h=`<div class="d1"><div><h2>${p.name}</h2><div class="sub"><span class="pos ${p.pos}">${p.pos}</span>${p.team} vs ${p.opp}${p.status?` · <span class="st">${p.status}</span>`:''}</div></div>
+    <div class="bignum">${f1(p.stack)}<small>STACK PTS IF HE PLAYS</small></div></div>`;
+  h+=`<div class="card"><h4>Outcome distribution · ${D.n_sims} simulated games</h4><canvas class="dots" id="dc"></canvas>
+    <div class="legend"><span><i style="background:${COL.purple}"></i>${p.name.split(' ').slice(-1)[0]}</span>${q?`<span><i style="background:${COL.blue}"></i>${q.name.split(' ').slice(-1)[0]}</span>`:''}<span><i style="background:${COL.yellow}"></i>stack</span><span><i style="background:${COL.pink}"></i>consensus</span></div></div>`;
+  if(q){const a=pAbeatsB(p,q);h+=`<div class="card"><h4>Start / sit</h4><div class="cmpbar"><b>${p.name}</b> beats <b>${q.name}</b> in <b>${pct(a)}</b> of games</div>
+    <div class="prob" style="--p:${a*100}%"></div><div class="note">stack: ${f1(p.stack)} vs ${f1(q.stack)} · treats the two outcomes as independent (not exact for teammates)</div></div>`}
+  h+=`<div class="card"><h4>Forecast</h4><div class="kv">
+    <div><span>Stack</span>${f1(p.stack)}</div><div><span>Simulator</span>${f1(p.sim_if_plays)}</div>
+    <div><span>Consensus</span>${f1(p.ecr_pts)}</div><div><span>Δ vs consensus</span>${d==null?'–':(d>=0?'+':'')+d.toFixed(1)}</div>
+    <div><span>Chance he plays</span>${pct(p.p_active)}</div><div><span>Expected (×play)</span>${f1(p.expected)}</div>
+    <div><span>5th pct</span>${f1(p.q05)}</div><div><span>95th pct</span>${f1(p.q95)}</div>
+    <div><span>Median</span>${f1(p.q50)}</div><div><span>ECR rank</span>${p.ecr_rank==null?'–':p.ecr_rank.toFixed(1)}</div>
+    <div><span>Target share</span>${p.tgt_share==null?'–':pct(p.tgt_share)}</div><div><span>Carry share</span>${p.carry_share==null?'–':pct(p.carry_share)}</div></div></div>`;
+  h+=`<div class="note">${D.notes.join('<br><br>')}</div>`;
+  $('#detail').innerHTML=h;
+  dots($('#dc'),[{p,col:COL.purple}].concat(q?[{p:q,col:COL.blue}]:[]));
+  document.querySelectorAll('tr.row').forEach(tr=>tr.classList.toggle('cmp',state.cmp&&D.players[+tr.dataset.i]===state.cmp));
+}
+addEventListener('resize',()=>state.sel&&renderDetail());
+load();
+</script>
+</body>
+</html>

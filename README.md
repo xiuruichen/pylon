@@ -64,6 +64,8 @@ After the locked test, I saved the frozen simulator's row-level predictions for 
 MAE differences (95% CI): stacker vs calibrated ECR **-0.268 [-0.295, -0.240]**; vs 50/50 blend -0.114 [-0.131, -0.097]; vs simulator -0.122 [-0.162, -0.083]; vs rolling EWMA -0.162 [-0.209, -0.117]. 2026 confirmation: stacker 4.600 vs blend 4.712, simulator 4.726, calibrated ECR 4.860. **The stacker ranks players at least as well as consensus (Spearman 0.627 vs 0.623) while cutting error.** Decisions (504 team-weeks vs calibrated-ECR lineups): start/sit accuracy 0.7585 vs 0.7571 for ECR (+0.0013, CI [-0.0001, 0.0027]); lineup points +0.18 (CI [-0.18, 0.59]); win rate 0.502 vs 0.504. **Still no demonstrable lineup win-rate edge**; head-to-head outcomes are dominated by luck at this sample size. Caveats: post-hoc and exploratory (2022-2026 were already seen); four designs were compared (selection rule fixed in advance, reported in full); the learned weights are only as stable as the saved predictions they were trained on.
 
 ## Live forecasting (`nflml forecast`)
+![dashboard](docs/img/dashboard.png)
+
 `nflml forecast` simulates the next unplayed week from information available before kickoff: Vegas lines, recent usage, rosters from recent appearance rates, free FantasyPros consensus, and the stacker. It writes `dashboard/data/forecast_<season>_w<week>.json`, which the dashboard (`dashboard/index.html`) renders. The unplayed-game code path is verified by `tests/integration/test_live_consistency.py`: hiding every 2026 week-12 result and forecasting it live reproduces the backtest path (identical pre-game features; simulated means within Monte Carlo noise). Injury-report overrides (Out = 0, Doubtful = 0.1, Questionable = 0.75 chance of playing) are a live-only heuristic that is not backtested.
 
 ## The simulator (Stages 1-3)
@@ -167,6 +169,7 @@ uv run nflml ecr-calib         # ECR curve-staleness diagnostic
 uv run nflml paired-calib      # frozen simulator vs walk-forward-calibrated ECR (exploratory)
 uv run nflml stacker-eval      # walk-forward stacker designs on saved predictions
 uv run nflml forecast          # live forecast for the next unplayed week
+uv run nflml build-dashboard   # standalone dashboard/dist/index.html (open it directly; data is inlined)
 uv run pytest
 ```
 ## Evaluation hygiene
