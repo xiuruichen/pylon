@@ -104,6 +104,17 @@ canvas.dots{width:100%;height:170px;display:block}
 .clean #v-forecast{grid-template-columns:minmax(0,1fr) 380px}
 .clean #v-field{grid-template-columns:minmax(0,1fr)}
 .clean #v-field>section:last-child{display:none}
+/* decide tab */
+#v-decide{grid-template-columns:minmax(0,760px);grid-template-rows:max-content;padding:16px;align-content:start;justify-content:center;overflow:auto}
+#dcard{padding:18px}
+.dcrow{display:grid;grid-template-columns:150px 1fr 56px;gap:12px;align-items:center;margin:9px 0;font-family:var(--mono);font-size:11px;color:var(--mut)}
+.dcbar{height:12px;border-radius:99px;background:#15151c;position:relative;overflow:hidden}
+.dcbar i{position:absolute;top:0;bottom:0;border-radius:99px;background:var(--line2)}
+.dcrow.best{color:var(--ink)} .dcrow.best .dcbar i{background:var(--teal)}
+.dcctl{display:grid;grid-template-columns:150px 1fr 70px;gap:12px;align-items:center;margin:8px 0;font-family:var(--mono);font-size:11px;color:var(--mut)}
+.dcctl input{accent-color:var(--purple);width:100%}
+.dcrec{font-family:var(--mono);font-size:15px;margin:14px 0 4px}
+.dcnote{font-family:var(--mono);font-size:10.5px;color:var(--dim);line-height:1.6;margin-top:14px}
 /* games tab */
 #v-games{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;padding:16px;align-content:start}
 #v-games .card{padding:16px}
@@ -169,7 +180,7 @@ select,input[type=search]{border-radius:10px}
   <div class="prov" id="prov"></div>
 </header>
 <nav id="nav">
-  <button data-v="forecast" class="on">Forecast</button><button data-v="games">Games</button><button data-v="field">Field</button><button data-v="prospects">Prospects</button>
+  <button data-v="forecast" class="on">Forecast</button><button data-v="games">Games</button><button data-v="field">Field</button><button data-v="decide">Decide</button><button data-v="prospects">Prospects</button>
   <button data-v="record">Track record</button><button data-v="how">How it works</button>
 </nav>
 <div class="view on" id="v-forecast">
@@ -202,6 +213,7 @@ select,input[type=search]{border-radius:10px}
   </section>
   <section><div class="hd">Drive model <span class="sp"></span><span id="fhead"></span></div><div class="scroll" id="fside"></div></section>
 </div>
+<div class="view" id="v-decide"><div class="card" id="dcard"></div></div>
 <div class="view" id="v-prospects">
   <section>
     <div class="tools">
@@ -235,7 +247,7 @@ async function load(){
   $('#wk').innerHTML=ALL.forecasts.map((f,i)=>`<option value="${i}">${f.season} · week ${f.week} · ${f.model_version||'stacker-v1'}${f.replay?' · REPLAY (mock-live)':''}</option>`).join('');
   $('#wk').value=state.fi; $('#wk').onchange=e=>{state.fi=+e.target.value;setForecast()};
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
-  setForecast(); initProspects(); renderRecord(); renderHow(); renderGames();
+  setForecast(); initDecide(); initProspects(); renderRecord(); renderHow(); renderGames();
 }
 function showView(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
@@ -724,6 +736,32 @@ function fieldFrame(ts){
 }
 /* ---------------- prospects ---------------- */
 let PV=[];
+function initDecide(){
+  const T=ALL.decisions, el=$("#dcard"); if(!T){el.innerHTML='<div class="dcnote">no decision table in this build</div>';return}
+  const S={ytg:4,yl:45}, NAMES=['Go for it','Field goal','Punt'];
+  el.innerHTML=`<h4>Fourth down</h4>
+   <div class="dcctl"><span>yards to go</span><input id="dcy" type="range" min="1" max="20" value="${S.ytg}"><b id="dcyv"></b></div>
+   <div class="dcctl"><span>yards to end zone</span><input id="dcl" type="range" min="1" max="99" value="${S.yl}"><b id="dclv"></b></div>
+   <div class="dcrec" id="dcrec"></div><div id="dcbars"></div><svg id="dcsvg" viewBox="0 0 680 150" width="100%" style="margin-top:14px;display:block"></svg>
+   <div class="dcnote">Expected net points of the possession, counting the field position the opponent receives. Computed by exact dynamic programming on the drive model fitted through ${T.fitted_through}. Model output, not advice: it ignores score, clock, weather, personnel and who is on the field.</div>`;
+  const draw=()=>{
+    $('#dcyv').textContent=S.ytg; $('#dclv').textContent=S.yl>50?'own '+(100-S.yl):'opp '+S.yl;
+    const q=T.q[S.ytg-1][S.yl-1].map(v=>v===null?-Infinity:v), best=q.indexOf(Math.max(...q));
+    const all=T.q.flat().flat().filter(v=>v!==null), lo=Math.min(...all), hi=Math.max(...all);
+    const vals=q.filter(isFinite), a=Math.min(...vals,0)-.2, b=Math.max(...vals,0)+.2;
+    $('#dcrec').innerHTML=`model picks <b style="color:var(--teal)">${NAMES[best]}</b>`+(best===0?'':` · go is ${(q[best]-q[0]).toFixed(2)} pts worse`);
+    $('#dcbars').innerHTML=q.map((v,i)=>{const ok=isFinite(v),x0=(Math.min(0,ok?v:0)-a)/(b-a)*100,w=Math.abs(ok?v:0)/(b-a)*100;
+      return `<div class="dcrow${i===best?' best':''}"><span>${NAMES[i]}</span><div class="dcbar"><i style="left:${ok?x0:0}%;width:${ok?w:0}%"></i></div><span>${ok?v.toFixed(2):'n/a'}</span></div>`}).join('');
+    const W=680,H=150,xs=l=>8+(100-l)/99*(W-16), ys=v=>H-10-(v-lo)/(hi-lo)*(H-26), cols=['#2ee6c2','#ffc857','#8b7bff'];
+    let svg='';
+    [0,1,2].forEach(k=>{let d='',pen=false;for(let l=99;l>=1;l--){const v=T.q[S.ytg-1][l-1][k];if(v===null){pen=false;continue}d+=(pen?'L':'M')+xs(l).toFixed(1)+' '+ys(v).toFixed(1);pen=true}
+      svg+=`<path d="${d}" fill="none" stroke="${cols[k]}" stroke-width="${k===best?2:1.2}" opacity="${k===best?1:.6}" stroke-linecap="round"/>`});
+    svg+=`<line x1="${xs(S.yl)}" x2="${xs(S.yl)}" y1="6" y2="${H-8}" stroke="#5a5a66" stroke-dasharray="3 3"/>`;
+    [0,1,2].forEach(k=>{svg+=`<text x="${8+k*90}" y="${H-0}" fill="${cols[k]}" font-size="10" font-family="monospace">${NAMES[k]}</text>`});
+    $('#dcsvg').innerHTML=svg;
+  };
+  $('#dcy').oninput=e=>{S.ytg=+e.target.value;draw()}; $('#dcl').oninput=e=>{S.yl=+e.target.value;draw()}; draw();
+}
 function initProspects(){
   const P=ALL.prospects||[]; PV=P;
   const cl=[...new Set(P.map(p=>p.cls))].sort((a,b)=>b-a);

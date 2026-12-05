@@ -361,5 +361,25 @@ def bayes_components(first: int = 2018, last: int = 2024, comps: str = ""):
     typer.echo(json.dumps(const, indent=2))
 
 
+@app.command()
+def decisions(through: int = 2025, first: int = 2018, last: int = 2025):
+    """Solve the fourth-down MDP on the drive model fitted through a season; write the dashboard table and the coach comparison and off-policy evaluation."""
+    from nflml import decision as dc
+    from nflml import drive as dv
+    from nflml.config import ROOT
+    from nflml.data.pbp import load_pbp
+
+    pbp = load_pbp()
+    M = dv.fit(pbp, through)
+    sol = dc.solve(M, dc.punt_pools(pbp, through))
+    table = dc.value_table(sol) | {"fitted_through": through, "iterations": sol["iters"]}
+    (ROOT / "dashboard" / "data").mkdir(parents=True, exist_ok=True)
+    (ROOT / "dashboard" / "data" / "decisions.json").write_text(json.dumps(table, separators=(",", ":")), encoding="utf-8")
+    plays = dc.fourth_downs(pbp, list(range(first, last + 1)))
+    res = {"seasons": [first, last], "fitted_through": through, "comparison": dc.policy_comparison(sol, plays), "off_policy_dr": dc.ope_dr(sol, plays)}
+    Path(ROOT / "docs" / "results" / "decisions_mdp.json").write_text(json.dumps(res, indent=2), encoding="utf-8")
+    typer.echo(json.dumps(res, indent=2))
+
+
 if __name__ == "__main__":
     app()

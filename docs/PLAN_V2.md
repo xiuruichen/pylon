@@ -28,8 +28,8 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - [x] 4.1 `game_sim.py`: posterior draws -> opponent-aware drive model -> full-game simulation (market-free) (built; knob-recovery check passes)
 - [x] 4.2 evaluation vs Vegas, Elo, ridge, LightGBM; stack; ablations; error decomposition; conformal (dev 2018-2023 and validation 2024 run; stacking tried; ablations/decomposition/conformal skipped)
 - [x] 4.3 freeze `games-v2` (config, tag, weekly script, archive) unless validation fails the skip rule; `docs/results/games_v2.md` (NOT frozen: fails skip rule, 0.0316 worse than ridge in validation; negative result in docs/results/games_v2.md)
-- [ ] 5.1 `decision.py`: exact DP on the drive MDP; comparison with real coaches and Romer; off-policy evaluation
-- [ ] 5.2 dashboard 4th-down / game-state sandbox; `docs/results/decisions_mdp.md`
+- [x] 5.1 `decision.py`: exact DP on the drive MDP; comparison with real coaches and Romer; off-policy evaluation (DP on drive MDP; coach comparison; DR off-policy evaluation; expected points only, no win-probability version)
+- [x] 5.2 dashboard 4th-down / game-state sandbox; `docs/results/decisions_mdp.md` (Decide tab; docs/results/decisions_mdp.md)
 - [ ] 6.1 `models/play_nn.py`: distributional multi-head net, deep ensemble, temperature scaling; compare with empirical and LightGBM
 - [ ] 6.2 drive-sequence model (GRU/transformer) vs drive model; plug-in flag if it wins; `docs/results/play_nn.md`; **GATE 2**
 - [ ] 7.1 learned target/carry shares from routes, personnel, depth chart vs EWMA; player efficiency in drive plays
@@ -54,6 +54,7 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 
 - 2026-12-05 chunk 3 built: points-only dynamic Kalman rating filter, Laplace hyperparameters, variants static/reset/dynamic (dynamic wins prequential LPD), latent SBC passes (z sd 0.978), hyper SBC off for tau_o and q_mu, margin forecast about Elo not ridge or Vegas. Doc `docs/results/bayes_ratings.md`. Gate 1 pending.
 - 2026-12-05 chunk 4: seven component filters (net yards per dropback, yards per carry, sack, interception, fumble, neutral pass rate, drives) feed per-offense drive-model knobs; game simulator market-free. Dev 0.6502, validation 0.6388 log loss vs ridge 0.6072: fails skip rule, not frozen, no stacking value. Negative result written up.
+- 2026-12-05 chunk 5: exact DP fourth-down MDP (matches simulation), coach comparison (coaches go 13%, model 45%), DR off-policy gain +0.26 EPA/play upper bound and +0.09 on overlap subset (confounded), Decide tab in the dashboard.
 
 ## DONE marker
 (not set)
