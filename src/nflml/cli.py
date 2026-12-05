@@ -97,6 +97,22 @@ def final(config: str = typer.Option(None, help="Alternate pre-registration, e.g
 
 
 @app.command()
+def ecr_calib():
+    """Diagnostic: ECR MAE with a walk-forward recalibrated rank-to-points curve."""
+    from nflml.backtest.ecr_calib import run_ecr_calib
+
+    typer.echo(json.dumps(run_ecr_calib(), indent=2, default=float))
+
+
+@app.command()
+def paired_calib():
+    """Exploratory: frozen simulator vs walk-forward-calibrated ECR on 2022-2026; saves row-level predictions."""
+    from nflml.backtest.ecr_calib import run_paired_calib
+
+    typer.echo(json.dumps(run_paired_calib(), indent=2, default=float))
+
+
+@app.command()
 def audit_ecr():
     """Report FantasyPros ECR coverage and point-in-time guarantees."""
     from nflml.data.ecr_audit import audit
