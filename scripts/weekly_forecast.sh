@@ -23,7 +23,8 @@ trap cleanup EXIT
 echo "frozen code: $(git -C "$WT" rev-parse --short HEAD) ($TAG); worktree: $WT"
 ( cd "$WT" && uv sync -q )
 echo "consensus archive (latest scrape date should be this Friday):"
-( cd "$WT" && uv run nflml audit-ecr 2>&1 | head -2 )
+ECR_INFO="$( cd "$WT" && uv run nflml audit-ecr 2>/dev/null || true )"
+printf '%s\n' "$ECR_INFO" | sed -n '2p'
 
 if [ "$DRY" = 1 ]; then
   SCRATCH="$(mktemp -d)"
