@@ -238,6 +238,17 @@ nav button.on{border-bottom-color:transparent}
 }
 .card:hover,.game:hover{background-image:radial-gradient(200px circle at var(--cx,50%) var(--cy,50%),rgba(139,123,255,.075),transparent 70%)}
 .clean .detail>*,.clean .gb i{animation:none}
+/* team colors: the page picks up the color of the selected player's team */
+.tdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:0}
+.game::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--ta,var(--purple)),var(--tc,var(--purple)));opacity:0;transition:opacity .14s}
+.game:hover::before{opacity:.55}.game.on::before{opacity:1}
+.game.on,.game:not(.on):hover{box-shadow:none}
+tr.row.sel td:first-child{box-shadow:inset 3px 0 0 var(--tc,var(--purple))}
+tr.row:not(.cmp):not(.sel):hover td:first-child{box-shadow:inset 2px 0 0 var(--tc,var(--teal))}
+#detail{background:linear-gradient(180deg,color-mix(in srgb,var(--tc,#8b7bff) 11%,transparent),transparent 190px);transition:background .3s}
+#detail .dn{border-left:3px solid var(--tc);padding-left:10px}
+#nbar{background:var(--tc,var(--purple));transition:transform .3s cubic-bezier(.2,.8,.2,1),width .3s cubic-bezier(.2,.8,.2,1),background .3s}
+:root{--tc:#8b7bff}
 </style>
 </head>
 <body>
@@ -346,11 +357,11 @@ function setForecast(){
 }
 function drawGames(){
   $('#gcount').textContent=D.games.length;
-  $('#games').innerHTML=D.games.map((g,i)=>{
+  $('#games').innerHTML=D.games.map((g,i)=>{   // the meter, the left edge and the Games tab dots use each team's own color
     const fav=g.p_home_win, dots=20, aw=Math.round((1-fav)*dots);
-    const m=Array.from({length:dots},(_,k)=>`<b class="${k<aw?'a':'h'}" style="--k:${k}"></b>`).join('');
+    const m=Array.from({length:dots},(_,k)=>`<b class="${k<aw?'a':'h'}" style="--k:${k};background:${tcol(k<aw?g.away:g.home)}"></b>`).join('');
     const sp=g.spread>0?`${g.home} -${g.spread}`:g.spread<0?`${g.away} -${-g.spread}`:'PK';
-    return `<div class="game" tabindex="0" role="button" data-i="${i}"><div class="g1">${g.home===MY||g.away===MY?'<b style="color:var(--yellow)">★</b> ':''}${g.away} @ ${g.home}<span>${sp} · O/U ${g.total}</span></div>
+    return `<div class="game" tabindex="0" role="button" data-i="${i}" style="--ta:${tcol(g.away)};--tc:${tcol(g.home)}"><div class="g1">${g.home===MY||g.away===MY?'<b style="color:var(--yellow)">★</b> ':''}${g.away} @ ${g.home}<span>${sp} · O/U ${g.total}</span></div>
       <div class="meter" title="home win probability">${m}</div>
       <div class="g3"><span>${g.away} ${g.pts_away.toFixed(1)}</span><span>${pct(1-fav)} / ${pct(fav)}</span><span>${g.home} ${g.pts_home.toFixed(1)}</span></div>
       <div class="g3" style="margin-top:4px"><span>pass ${pct(g.pass_rate_away)}</span><span>${g.plays_away.toFixed(0)}+${g.plays_home.toFixed(0)} plays</span><span>pass ${pct(g.pass_rate_home)}</span></div></div>`}).join('');
@@ -406,17 +417,17 @@ function placeNav(){const b=document.querySelector('#nav button.on'),bar=$('#nba
   requestAnimationFrame(placeNav);
 }
 function fan(c,p,hx=null){
-  const w=c.width=240,h=c.height=44,x=c.getContext('2d');x.clearRect(0,0,w,h);const b=bandOf(p);
+  const w=c.width=240,h=c.height=44,x=c.getContext('2d');x.clearRect(0,0,w,h);const b=bandOf(p),tc=tcol(p.team);
   const mx=Math.max(b.hi90*1.1,10),X=v=>Math.min(w-4,Math.max(4,v/mx*w));
   if(hx!=null){x.fillStyle='rgba(236,236,241,.55)';x.fillRect(Math.round(hx),1,1,h-2)}
-  x.fillStyle='rgba(139,123,255,.28)';x.fillRect(X(b.lo90),h/2-1,X(b.hi90)-X(b.lo90),2);
-  x.fillStyle='rgba(139,123,255,.8)';x.fillRect(X(b.lo50),h/2-5,X(b.hi50)-X(b.lo50),10);
+  x.fillStyle=rgba(tc,.3);x.fillRect(X(b.lo90),h/2-1,X(b.hi90)-X(b.lo90),2);
+  x.fillStyle=rgba(tc,.85);x.fillRect(X(b.lo50),h/2-5,X(b.hi50)-X(b.lo50),10);
   x.fillStyle=COL.yellow;x.fillRect(X(p.stack)-1,4,2,h-8);
   if(p.ecr_pts!=null){x.fillStyle=COL.pink;x.fillRect(X(p.ecr_pts)-1,h-9,2,7)}
 }
 function drawTable(){
   const all=rows(),r=all.slice(0,MAXROWS);
-  $('#tbl tbody').innerHTML=r.map(p=>`<tr tabindex="0" class="row ${state.sel===p?'sel':''} ${state.cmp===p?'cmp':''}" data-i="${p._i}"><td class="nm"><span class="pos ${p.pos}">${p.pos}</span>${p.name}<small>${p.team} vs ${p.opp}${p.status?` · <span class="st">${p.status}</span>`:''}</small></td>
+  $('#tbl tbody').innerHTML=r.map(p=>`<tr tabindex="0" class="row ${state.sel===p?'sel':''} ${state.cmp===p?'cmp':''}" data-i="${p._i}" style="--tc:${tcol(p.team)}"><td class="nm"><span class="pos ${p.pos}">${p.pos}</span>${p.name}<small><i class="tdot" style="background:${tcol(p.team)}"></i>${p.team} vs ${p.opp}${p.status?` · <span class="st">${p.status}</span>`:''}</small></td>
     <td>${pct(p.p_active)}</td><td class="big">${f1(p.stack)}</td><td>${f1(p.expected)}</td><td>${f1(p.sim_if_plays)}</td><td>${f1(p.ecr_pts)}</td><td><canvas class="fan" data-i="${p._i}" aria-label="${fanTip(p)}"></canvas></td></tr>`).join('')||'<tr><td colspan="7" class="empty">no players match</td></tr>';
   if(all.length>MAXROWS)$('#tbl tbody').insertAdjacentHTML('beforeend',`<tr><td colspan="7" class="empty">showing the first ${MAXROWS} of ${all.length} players: filter or search to narrow</td></tr>`);
   document.querySelectorAll('canvas.fan').forEach(c=>fan(c,D.players[+c.dataset.i]));
@@ -434,7 +445,7 @@ function dots(c,list,prog=1){
   c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,w,h);
   const mx=Math.max(...list.map(s=>bandOf(s.p).hi90))*1.1+4, L=24,gap=3,rad=2.4,cols=Math.floor((w-24)/gap),base=h-22;
   const X=v=>12+v/mx*(cols-1)*gap;
-  list.forEach((s,si)=>{const b=bandOf(s.p);x.fillStyle=si?'rgba(74,168,255,.08)':'rgba(139,123,255,.09)';x.fillRect(X(b.lo50),6,X(b.hi50)-X(b.lo50),base-6)});
+  list.forEach((s,si)=>{const b=bandOf(s.p);x.globalAlpha=.1;x.fillStyle=s.col;x.fillRect(X(b.lo50),6,X(b.hi50)-X(b.lo50),base-6);x.globalAlpha=1});
   x.fillStyle='#23232c';for(let i=0;i<cols;i++){x.beginPath();x.arc(12+i*gap,base+6,.8,0,7);x.fill()}
   const info=[];
   list.forEach((s,si)=>{
@@ -466,13 +477,14 @@ function dotsHover(c,series,e){
 function pAbeatsB(a,b){const mk=p=>{const t=p.hist.reduce((x,y)=>x+y,0);return p.hist.map((v,i)=>[(i+.5)/24*p.hist_max,v/t])};
   const A=mk(a),B=mk(b);let w=0;A.forEach(([x,px])=>B.forEach(([y,py])=>{w+=px*py*(x>y?1:x===y?.5:0)}));return w}
 function renderDetail(){
-  const p=state.sel;if(!p||!D)return;const q=state.cmp,b=bandOf(p);
+  const p=state.sel;if(!p||!D)return;const q=state.cmp,b=bandOf(p),c1=tcol(p.team),c2=q?(tcol(q.team)===c1?COL.blue:tcol(q.team)):COL.blue;   // each player is drawn in their team's color
+  document.documentElement.style.setProperty('--tc',c1);
   const d=p.ecr_pts==null?null:p.stack-p.ecr_pts;
-  let h=`<div class="d1"><div><h2>${p.name}</h2><div class="sub"><span class="pos ${p.pos}">${p.pos}</span>${p.team} vs ${p.opp}${p.status?` · <span class="st">${p.status}</span>`:''}</div>
+  let h=`<div class="d1"><div class="dn"><h2>${p.name}</h2><div class="sub"><span class="pos ${p.pos}">${p.pos}</span>${p.team} vs ${p.opp}${p.status?` · <span class="st">${p.status}</span>`:''}</div>
     <button class="pill${state.cmpMode||q?' on':''}" id="cmpbtn" style="margin-top:8px" title="pick a second player to compare (or shift-click a row)">${q?'clear compare':state.cmpMode?'pick a player in the table':'compare'}</button></div>
     <div class="bignum">${f1(p.stack)}<small>STACK PTS IF ACTIVE</small></div></div>`;
   h+=`<div class="card"><h4>Outcome distribution · ${D.n_sims} simulated games${b.cal?' · calibrated band':''}</h4><canvas class="dots" id="dc"></canvas>
-    <div class="legend"><span><i style="background:${COL.purple}"></i>${p.name.split(' ').slice(-1)[0]}</span>${q?`<span><i style="background:${COL.blue}"></i>${q.name.split(' ').slice(-1)[0]}</span>`:''}<span><i style="background:${COL.yellow}"></i>stack</span><span><i style="background:${COL.pink}"></i>consensus</span><span><i style="background:rgba(139,123,255,.4)"></i>50% / 90% range</span></div></div>`;
+    <div class="legend"><span><i style="background:${c1}"></i>${p.name.split(' ').slice(-1)[0]}</span>${q?`<span><i style="background:${c2}"></i>${q.name.split(' ').slice(-1)[0]}</span>`:''}<span><i style="background:${COL.yellow}"></i>stack</span><span><i style="background:${COL.pink}"></i>consensus</span><span><i style="background:rgba(139,123,255,.4)"></i>50% / 90% range</span></div></div>`;
   if(q){const a=pAbeatsB(p,q);h+=`<div class="card"><h4>Start / sit</h4><div class="cmpbar"><b>${p.name}</b> beats <b>${q.name}</b> in <b>${pct(a)}</b> of games</div>
     <div class="prob" style="--p:${a*100}%"></div><div class="note">stack: ${f1(p.stack)} vs ${f1(q.stack)} · treats the two outcomes as independent (not exact for teammates)</div></div>`}
   h+=`<div class="card"><h4>Forecast</h4><div class="kv">
@@ -485,7 +497,7 @@ function renderDetail(){
   h+=`<div class="note">${D.notes.join('<br><br>')}</div>`;
   $('#detail').innerHTML=h;
   $('#cmpbtn').onclick=()=>{if(state.cmp){state.cmp=null;state.cmpMode=false}else state.cmpMode=!state.cmpMode;drawTable();renderDetail()};
-  const series=[{p,col:COL.purple}].concat(q?[{p:q,col:COL.blue}]:[]),fresh=state.shown!==p;state.shown=p;
+  const series=[{p,col:c1}].concat(q?[{p:q,col:c2}]:[]),fresh=state.shown!==p;state.shown=p;
   cancelAnimationFrame(state.anim);
   if(fresh&&!F.reduce&&!F.clean){   // a newly selected player: the dots rise into their columns and the stack number counts up (about a third of a second)
     const t0=performance.now(),big=document.querySelector('.bignum').firstChild;
@@ -499,7 +511,9 @@ function renderDetail(){
 // Everything shown here comes from drives_*.json (nflml drives): a play-level model fitted on play-by-play, tuned per offense to the game
 // simulator's projected points. The replay is ONE sampled drive out of thousands; the panel on the right shows the whole distribution.
 const TEAMC={ARI:'#d6455f',ATL:'#e0334a',BAL:'#8a6bff',BUF:'#2f86ff',CAR:'#1aa7e8',CHI:'#e8651f',CIN:'#ff6a1a',CLE:'#c9a27c',DAL:'#9fb3cf',DEN:'#ff7a2a',DET:'#2aa4e6',GB:'#ffc21a',HOU:'#e0485f',IND:'#6fa8ff',JAX:'#e0ac2e',KC:'#f0334a',LV:'#c4cad0',LAC:'#2ab0f0',LA:'#ffb11a',MIA:'#18bfc7',MIN:'#9a6bf5',NE:'#e8465f',NO:'#dcc58f',NYG:'#4a78f5',NYJ:'#25b377',PHI:'#2fb0a0',PIT:'#ffc21a',SF:'#e04040',SEA:'#6fcf2e',TB:'#ee4a3a',TEN:'#5aa0e8',WAS:'#ffb81a'};
+TEAMC.LAR=TEAMC.LA;TEAMC.OAK=TEAMC.LV;
 const tcol=t=>TEAMC[t]||'#9a9aa8';
+const rgba=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16},${n>>8&255},${n&255},${a})`};
 const RES_COL={TD:'#2ee6c2',FG:'#4aa8ff','Missed FG':'#8b7bff',Punt:'#8b8b98',Turnover:'#ff6b6b',Downs:'#ffc857'};
 const RES_NAME={TD:'Touchdown',FG:'Field goal','Missed FG':'Missed field goal',Punt:'Punt',Turnover:'Turnover (INT / fumble)',Downs:'Turnover on downs'};
 // 5x5 LED glyphs (rows top to bottom, 5 bits each) for the scoreboard, banners and yard numerals.
@@ -972,7 +986,7 @@ function renderGames(){
   $('#g-table').innerHTML=`<h4>Week ${f.week} · home win probability, model vs Vegas</h4>
     <div class="grow ghd"><span>game</span><span>Vegas</span><span>model</span><span>Elo</span><span>margin (home)</span><span>total</span></div>`+
     gs.map(g=>{const m=g.models,mine=g.home===MY||g.away===MY;
-      return `<div class="grow${mine?' mine':''}"><span>${mine?'★ ':''}${g.away} @ ${g.home}</span><span class="gp">${bar(m.vegas.p_home,'#ffc857')}</span><span class="gp">${bar(m.ridge_free.p_home,'#2ee6c2')}</span><span class="gp">${bar(m.elo.p_home,'#8b8b98')}</span>
+      return `<div class="grow${mine?' mine':''}"><span>${mine?'★ ':''}<i class="tdot" style="background:${tcol(g.away)}"></i>${g.away} @ <i class="tdot" style="background:${tcol(g.home)}"></i>${g.home}</span><span class="gp">${bar(m.vegas.p_home,'#ffc857')}</span><span class="gp">${bar(m.ridge_free.p_home,'#2ee6c2')}</span><span class="gp">${bar(m.elo.p_home,'#8b8b98')}</span>
       <span class="gm"><b>${sgn(m.vegas.mu_margin)}</b> / ${sgn(m.ridge_free.mu_margin)}</span><span class="gm"><b>${g.total_line}</b> / ${m.ridge_free.mu_total.toFixed(1)}</span></div>`}).join('')+
     `<div class="note" style="margin-top:10px">model = ridge on play-by-play features, football only (no betting line). Archived ${f.generated_at.slice(0,16).replace('T',' ')} UTC, before kickoff · sha256 ${G.sha256.slice(0,10)}...</div>`;
   const rows=(e,title)=>{if(!e)return '';const names=['vegas','ridge_market','gbm_market','gbm_free','ridge_free','elo','home_edge'].filter(n=>e.models[n]);
