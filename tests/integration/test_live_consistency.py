@@ -57,6 +57,8 @@ def test_live_feature_frame_matches_training_table(monkeypatch):
     from nflml.backtest.walkforward import FINAL
     from nflml.forecast import live_frame
 
+    if not FINAL.exists():
+        pytest.skip("needs the walk-forward table (run `nflml walkforward` first)")
     table = pl.read_parquet(FINAL).filter((pl.col("season") == SEASON) & (pl.col("week") == WEEK))
     train = pl.read_parquet(FINAL)
     real_raw = ds._raw
