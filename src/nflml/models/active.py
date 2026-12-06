@@ -98,9 +98,13 @@ def add_history(d: pl.DataFrame) -> pl.DataFrame:
                 pc = code[(s, w - back, p)]
                 break
         prev.append(pc)
-    d = d.with_columns(pl.Series("report_streak", streak, dtype=pl.Int32), pl.Series("prev_report_code", prev, dtype=pl.Int32)).with_row_index("_ord")
-    s = d.sort("player_id", "season", "week").with_columns(
-        (~pl.col("played")).cast(pl.Int32).alias("_miss")).with_columns(
-        pl.col("_miss").shift(1).over("player_id").fill_null(0).alias("missed_last"),
-        sum(pl.col("_miss").shift(i).over("player_id").fill_null(0) for i in range(1, 5)).alias("missed_l4"))
-    return s.sort("_ord").drop("_ord", "_miss")
+    d = d.with_columns(pl.Series("report_streak", streak, dtype=pl.Int32), pl.Series("prev_report_code", prev, dtype=pl.Int32))
+    # One row per player-week first: the table can hold the same player-week on two teams (stale rosters after a trade), and a shift over raw rows
+    # would then read the same week's outcome. A player-week counts as played if he played for any team. No earlier week -> null, never 0.
+    pw = (d.group_by("player_id", "season", "week").agg(pl.col("played").any().alias("_pl")).sort("player_id", "season", "week")
+          .with_columns((~pl.col("_pl")).cast(pl.Int32).alias("_miss")))
+    lags = [pl.col("_miss").shift(i).over("player_id") for i in range(1, 5)]
+    pw = pw.with_columns(lags[0].alias("missed_last"),
+                         pl.when(pl.all_horizontal(x.is_null() for x in lags)).then(None).otherwise(pl.sum_horizontal(lags)).alias("missed_l4")).select(
+        "player_id", "season", "week", "missed_last", "missed_l4")
+    return d.join(pw, on=["player_id", "season", "week"], how="left")
