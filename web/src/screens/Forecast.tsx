@@ -79,7 +79,7 @@ export function Forecast() {
   }
   const saveImage = () => {
     haptic()
-    downloadCanvas(playerCard(shown, `${fc.season} week ${fc.week}`), `pylon-${shown.name.toLowerCase().replace(/\W+/g, '-')}-w${fc.week}.png`)
+    downloadCanvas(playerCard(shown, `${fc.season} week ${fc.week}`, !!fc.replay),`pylon-${shown.name.toLowerCase().replace(/\W+/g, '-')}-w${fc.week}.png`)
     say('image saved')
   }
 
@@ -107,7 +107,7 @@ export function Forecast() {
           style={{ color: 'var(--pylon-text)' }}
           aria-label="Search players"
         />
-        <div className="mono flex justify-between px-3 text-[10px]" style={{ color: 'var(--pylon-text-dim)' }} title="Ranked by expected points: the stack's forecast if he plays, times P(active)">
+        <div className="mono flex justify-between px-3 text-[10px]" style={{ color: 'var(--pylon-text-dim)' }} title="Ranked by expected points: the stack's forecast if active, times P(active)">
           <span>expected points</span>
           <span>↑↓ browse · c compare</span>
         </div>
@@ -153,7 +153,7 @@ export function Forecast() {
 
         <Card className="grid grid-cols-2 gap-6 p-5 sm:grid-cols-3 lg:grid-cols-6 lg:p-6">
           <Stat label="expected" value={shown.expected} sub="stack x P(active)" />
-          <Stat label="if he plays" value={shown.stack} sub={`sim ${shown.sim_if_plays.toFixed(1)}`} />
+          <Stat label="if active" value={shown.stack} sub={`sim ${shown.sim_if_plays.toFixed(1)}`} />
           <Stat label="P(active)" value={Math.round(shown.p_active * 100)} digits={0} suffix="%" sub={shown.status ?? 'no report flag'} />
           <Stat label="consensus" value={shown.ecr_pts} sub={shown.ecr_rank != null ? `rank ${shown.ecr_rank.toFixed(0)}` : 'unranked'} />
           <Stat label="50% range" value={null} text={`${band.lo50.toFixed(0)}–${band.hi50.toFixed(0)}`} sub="when active" />

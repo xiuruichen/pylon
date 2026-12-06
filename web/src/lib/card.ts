@@ -6,7 +6,7 @@ import { POSITION_COLOR, isPosition } from './positions'
  * Draw a shareable PNG card for one player on a plain 2D canvas (never reads back WebGL, so it works on every device).
  * Same numbers as the screen: stack, expected, P(active), the 50/90% ranges, and the dot-matrix distribution.
  */
-export function playerCard(p: Player, label: string): HTMLCanvasElement {
+export function playerCard(p: Player, label: string, replay = false): HTMLCanvasElement {
   const W = 1200
   const H = 630
   const c = document.createElement('canvas')
@@ -30,7 +30,7 @@ export function playerCard(p: Player, label: string): HTMLCanvasElement {
   txt(`${p.pos} · ${p.team}${p.opp ? ` vs ${p.opp}` : ''} · ${label}`, 64, 140, 22, 'rgba(232,230,225,0.6)')
   const b = p.band ?? {}
   const stats: [string, string][] = [
-    ['STACK (IF HE PLAYS)', p.stack.toFixed(1)],
+    ['STACK (IF ACTIVE)', p.stack.toFixed(1)],
     ['EXPECTED', p.expected.toFixed(1)],
     ['P(ACTIVE)', `${Math.round(p.p_active * 100)}%`],
     ['90% RANGE', b.lo90 != null && b.hi90 != null ? `${b.lo90.toFixed(0)}–${b.hi90.toFixed(0)}` : '–'],
@@ -56,7 +56,8 @@ export function playerCard(p: Player, label: string): HTMLCanvasElement {
     }
   }
   g.globalAlpha = 1
-  txt('PYLON · pre-registered forecast · model output, not advice', 64, 588, 15, 'rgba(232,230,225,0.4)', '400')
+  // a replay is the live code run on a past week with the future hidden: it is not a pre-registered forecast
+  txt(`PYLON · ${replay ? 'replay of a past week, future hidden' : 'forecast archived before kickoff'} · model output, not advice`, 64, 588, 15, 'rgba(232,230,225,0.4)', '400')
   txt('xiuruichen.github.io/pylon', W - 64, 588, 15, 'rgba(232,230,225,0.4)', '400', 'right')
   return c
 }

@@ -138,7 +138,7 @@ export function Record() {
 
       <Card className="p-5 lg:p-7">
         <H>Locked, pre-registered test · {R.locked.seasons}</H>
-        <P>Simulator MAE <b className="font-medium">{f3(R.locked.sim_mae)}</b> against consensus <b className="font-medium">{f3(R.locked.ecr_mae)}</b> (difference {ci(R.locked.diff)}). Run once from a frozen config. About half of that margin is a stale consensus-to-points curve; against a recalibrated consensus the gap is -0.120 [-0.170, -0.070]. Consensus still ranks players better than the simulator alone, and the simulator alone does not win lineups.</P>
+        <P>Simulator MAE <b className="font-medium">{f3(R.locked.sim_mae)}</b> against consensus <b className="font-medium">{f3(R.locked.ecr_mae)}</b> (difference {ci(R.locked.diff)}). Run once from a frozen config. A large part of that margin (about 40%) is a stale consensus-to-points curve; against a recalibrated consensus the gap is -0.120 [-0.170, -0.070]. Consensus still ranks players better than the simulator alone.</P>
       </Card>
 
       <Card className="p-5 lg:p-7">
@@ -149,14 +149,14 @@ export function Record() {
 
       <Card className="p-5 lg:p-7">
         <H>Live record <span className="mono ml-2 text-[10px]" style={{ color: 'var(--pylon-text-dim)' }}>prospective</span></H>
-        <P>Forecasts are archived before kickoff with a SHA-256 and scored only on games that kicked off after the archive. Weeks 13 to 18 of 2026 are pre-registered.</P>
+        <P>Forecasts are archived before kickoff with a SHA-256 and scored only on games that kicked off after the archive. Weeks 13 to 18 of 2026 are pre-registered. For Week 13 two models were archived: stacker-v1 first, then stacker-v2 (the model behind the frozen tag).</P>
         <div className="mt-3"><Table head={['week', 'model', 'archived (UTC)', 'sha256', 'result']} rows={R.live.map((l) => [`${l.season} wk ${l.week}`, l.model, l.generated_at.slice(0, 16).replace('T', ' '), `${l.sha256.slice(0, 10)}…`, l.scored ? `stack ${f3(l.scored.stack)} vs consensus ${f3(l.scored.consensus)}` : 'awaiting results'])} /></div>
       </Card>
 
       <Card className="p-5 lg:p-7">
         <H>Not demonstrated</H>
         <ul className="mt-2 list-disc pl-5 text-sm leading-relaxed" style={{ color: 'var(--pylon-text-mid)' }}>
-          <li>A lineup win-rate edge: no forecaster, including a win-probability-optimized lineup, separated from consensus.</li>
+          <li>A lineup win-rate edge: the stacker's lineups beat consensus lineups 50.4% of the time over 504 team-weeks (2024 to 2026), which is indistinguishable from 50%.</li>
           <li>TE, kicker and defense are not modeled.</li>
           <li>A market-free game simulator built from play-level components: tested, failed its validation rule against ridge (0.6388 against 0.6072 log loss in 2024), not frozen.</li>
           <li>The Decide screen and the Matchup panel are exploratory model output, not advice and not part of the frozen live record.</li>
@@ -169,10 +169,10 @@ export function Record() {
         <ul className="mt-2 list-disc pl-5 text-sm leading-relaxed" style={{ color: 'var(--pylon-text-mid)' }}>
           <li><b className="font-medium" style={{ color: 'var(--pylon-text)' }}>Game script.</b> Vegas lines anchor simulated scores for each game; plays and pass rate follow the simulated margin, so a team that trails throws more.</li>
           <li><b className="font-medium" style={{ color: 'var(--pylon-text)' }}>Who gets the ball.</b> Targets and carries are split among the pre-game roster with random shares around recent usage; touchdowns follow touches and position-specific goal-line rates.</li>
-          <li><b className="font-medium" style={{ color: 'var(--pylon-text)' }}>What they do with it.</b> Catches, yards and TDs are simulated per player; a quarterback's passing line is the sum of his receivers' lines.</li>
+          <li><b className="font-medium" style={{ color: 'var(--pylon-text)' }}>What they do with it.</b> Catches, yards and TDs are simulated per player; a quarterback's passing line is the sum of the lines of the receivers on the same team.</li>
           <li><b className="font-medium" style={{ color: 'var(--pylon-text)' }}>Stack.</b> A per-position stack combines the simulator with free FantasyPros consensus, consensus rank and recent form.</li>
-          <li><b className="font-medium" style={{ color: 'var(--pylon-text)' }}>Will he play?</b> A learned model reads the injury report, practice participation, role and consensus, and converts the forecast to expected points.</li>
-          <li><b className="font-medium" style={{ color: 'var(--pylon-text)' }}>Honest ranges.</b> The 50% and 90% ranges come from errors on earlier seasons, so they cover as often as they claim.</li>
+          <li><b className="font-medium" style={{ color: 'var(--pylon-text)' }}>Will the player be active?</b> A learned model reads the injury report, practice participation, recent usage and consensus, and converts the forecast to expected points.</li>
+          <li><b className="font-medium" style={{ color: 'var(--pylon-text)' }}>Honest ranges.</b> The 50% and 90% ranges come from errors on earlier seasons, so overall they cover about as often as they claim (quarterback ranges run slightly narrow).</li>
         </ul>
         <P><b className="font-medium" style={{ color: 'var(--pylon-text)' }}>What to trust.</b> The stack beat calibrated consensus on point error in walk-forward tests and ties it at ranking. It has not been shown to win fantasy lineups. Treat it as a well-calibrated second opinion, not a guarantee.</P>
       </Card>

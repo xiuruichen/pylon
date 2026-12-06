@@ -90,7 +90,7 @@ export function Prospects() {
           <Card className="p-5 lg:p-6">
             <div className="label">backtest finding</div>
             <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--pylon-text-mid)' }}>
-              Combine athletic testing does not improve rookie-year predictions beyond draft slot: RMSE {R.prospects.m1.toFixed(1)} with draft capital alone, {R.prospects.m3.toFixed(1)} with capital plus testing; difference {R.prospects.delta.map((v) => v.toFixed(2)).join(' · ')} (point · 95% interval). Draft capital explains about 38% of the variance across 18 draft classes (walk-forward).
+              Combine athletic testing does not improve rookie-year predictions beyond draft slot: RMSE {R.prospects.m1.toFixed(1)} with draft capital alone, {R.prospects.m3.toFixed(1)} with capital plus testing; difference {R.prospects.delta.map((v) => v.toFixed(2)).join(' · ')} (point · 95% interval). Draft capital explains about 38% of the variance across 18 draft classes, walk-forward (docs/results/prospects.md).
             </p>
           </Card>
         )}

@@ -1,4 +1,4 @@
-import{a as e,i as t,l as n,n as r,o as i,r as a,s as o,t as s}from"./SpriteLabel-BcNn6MNH.js";import{C as c,b as l,d as u,o as d,s as f}from"./index-B9cuBzxF.js";var p=c(l(),1),m=u(),h=25,g=36,_=4,v=.43,y=.55,b=.115,x=.11,S=-5.4350000000000005,C=.105,w=`
+import{a as e,i as t,l as n,n as r,o as i,r as a,s as o,t as s}from"./SpriteLabel-DIgwY6cO.js";import{C as c,b as l,d as u,o as d,s as f}from"./index-DG0Le1R_.js";var p=c(l(),1),m=u(),h=25,g=36,_=4,v=.43,y=.55,b=.115,x=.11,S=-5.4350000000000005,C=.105,w=`
   attribute vec3 aIdx;               // col, row, layer
   uniform float uH[${h}];
   uniform float uBin;                // points per bin

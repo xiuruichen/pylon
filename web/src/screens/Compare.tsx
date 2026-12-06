@@ -20,7 +20,7 @@ export function verdict(a: Player, b: Player): string {
   const bw = bandOf(worse)
   const overlap = bb.lo50 <= bw.hi50 && bw.lo50 <= bb.hi50
   const risk = better.p_active < 0.85 ? ` ${better.name.split(' ').slice(-1)[0]} carries risk: ${pct(better.p_active)} chance to play.` : ''
-  return `Start ${better.name}: scores more than ${worse.name} in ${pct(pw)} of simulated games${pw < 0.6 ? ', so it is close to a coin flip' : ''}. Expected ${better.expected.toFixed(1)} against ${worse.expected.toFixed(1)}.${overlap ? ' Their usual ranges (50%) overlap.' : ''}${risk}`
+  return `The model favours ${better.name}, who scores more than ${worse.name} in ${pct(pw)} of simulated games${pw < 0.6 ? ', which is close to a coin flip' : ''}. Expected ${better.expected.toFixed(1)} against ${worse.expected.toFixed(1)}.${overlap ? ' Their usual ranges (50%) overlap.' : ''}${risk}`
 }
 
 export function Compare() {

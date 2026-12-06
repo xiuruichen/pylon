@@ -115,7 +115,7 @@ export function Games() {
           <span className="mono text-[10px]" style={{ color: 'var(--pylon-text-dim)' }}>home win probability, lit dots out of 12</span>
         </div>
         <div className="mt-4 hidden grid-cols-[128px_repeat(3,minmax(0,1fr))_84px_72px] gap-3 px-3 md:grid">
-          {['game', 'Vegas', 'model', 'Elo', 'margin', 'total'].map((h) => (<span key={h} className="label">{h}</span>))}
+          {['game', 'Vegas', 'model', 'Elo', 'margin V / m', 'total V / m'].map((h) => (<span key={h} className="label">{h}</span>))}
         </div>
         <div className="mt-1 flex flex-col gap-1">
           {games.map((g) => {
@@ -134,7 +134,7 @@ export function Games() {
           })}
         </div>
         <div className="mono mt-4 text-[10px]" style={{ color: 'var(--pylon-text-dim)' }}>
-          model = ridge on play-by-play features, football only (no betting line). Archived {f.generated_at?.slice(0, 16).replace('T', ' ')} UTC, before kickoff · sha256 {G.sha256.slice(0, 10)}… <ModelNote />
+          model = ridge on play-by-play features, football only (no betting line). Margin and total show Vegas (V) then model (m); margin is for the home team. Archived {f.generated_at?.slice(0, 16).replace('T', ' ')} UTC, before kickoff · sha256 {G.sha256.slice(0, 10)}… <ModelNote />
         </div>
       </Card>
 

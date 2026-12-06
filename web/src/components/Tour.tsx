@@ -3,8 +3,8 @@ import { useLocation } from 'react-router-dom'
 
 const KEY = 'pylon-tour-done'
 const STEPS = [
-  { t: 'Each dot is a possible outcome', d: 'The cloud is 1,000 simulated games for this player. Taller columns are likelier scores. The separate left column is the chance he does not play.' },
-  { t: 'Brightness is how sure we are', d: 'The brightest dots sit inside the 50% range, then 80%, then 90%. These ranges came out right when tested: the 90% range held the real score 89% of the time.' },
+  { t: 'Each dot is a possible outcome', d: 'The cloud is the simulated games for this player (1,000 in a live forecast). Taller columns are likelier scores. The separate left column is the chance the player does not play.' },
+  { t: 'Brightness is how sure we are', d: 'The brightest dots sit inside the 50% range, then 80%, then 90%. In backtests (2024 to 2026) the 90% range held the real score 89% of the time overall, a little less for quarterbacks (84%).' },
   { t: 'Move across the field', d: 'Your pointer sets a threshold. The number in the corner is the chance this player scores at least that much.' },
   { t: 'Compare and build', d: 'Press C on a player to compare up to three, or open Lineup to see the chance a whole lineup clears a score. Press / any time to jump to any player.' },
 ]
