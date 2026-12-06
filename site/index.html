@@ -197,6 +197,30 @@ button:focus-visible,select:focus-visible,input:focus-visible,.game:focus-visibl
 input[type=search]:focus,select:focus{border-color:var(--purple);outline:none}
 html{scrollbar-color:#23232c transparent}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#23232c;border-radius:4px}
+/* touch: hover glow, ripples, a sliding tab bar, bars that grow, rows that answer the pointer */
+.card{transition:border-color .2s}.card:hover{border-color:var(--line2)}
+.game:not(.on):hover{box-shadow:inset 2px 0 0 rgba(139,123,255,.45)}
+tr.row:not(.cmp):hover td:first-child{box-shadow:inset 2px 0 0 rgba(46,230,194,.5)}
+.logo svg{transition:transform .25s}.logo:hover svg{transform:translateY(-2px)}
+.pill,nav button{position:relative;overflow:hidden}
+nav{position:relative}
+#nbar{position:absolute;left:0;top:0;height:2px;width:0;background:var(--purple);pointer-events:none;transition:transform .3s cubic-bezier(.2,.8,.2,1),width .3s cubic-bezier(.2,.8,.2,1)}
+nav button.on{border-bottom-color:transparent}
+.rip{position:absolute;width:8px;height:8px;border-radius:50%;pointer-events:none;background:rgba(236,236,241,.18);transform:translate(-50%,-50%) scale(0);animation:rip .55s ease-out forwards}
+@keyframes rip{to{transform:translate(-50%,-50%) scale(28);opacity:0}}
+#snd{margin-left:4px}
+@media (prefers-reduced-motion:no-preference){
+  body:not(.clean)::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(440px circle at var(--mx,50%) var(--my,30%),rgba(139,123,255,.07),transparent 60%);opacity:var(--sp,0);transition:opacity .5s}
+  .game:hover .meter b{animation:pip .34s both;animation-delay:calc(var(--k)*14ms)}
+  @keyframes pip{40%{transform:scaleY(1.8);filter:brightness(1.5)}}
+  .detail>*{animation:rise .34s cubic-bezier(.2,.8,.2,1) both}
+  .detail>:nth-child(2){animation-delay:.04s}.detail>:nth-child(3){animation-delay:.08s}.detail>:nth-child(4){animation-delay:.12s}.detail>:nth-child(n+5){animation-delay:.16s}
+  @keyframes rise{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+  .gb i,.eb i{transform-origin:left;animation:grow .6s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+  .tblwrap tr.row:active td{background:#171726}
+}
+.clean .detail>*,.clean .gb i{animation:none}
 </style>
 </head>
 <body>
@@ -206,9 +230,10 @@ html{scrollbar-color:#23232c transparent}
   <div><div class="title" id="ttl">Forecasts</div><div class="sub" id="sub"></div></div>
   <select id="wk" aria-label="forecast week"></select>
   <div class="sp"></div>
+  <button class="pill" id="snd" aria-pressed="false" title="soft clicks when you switch, select and hover (off by default)">sound: off</button>
   <div class="prov" id="prov"></div>
 </header>
-<nav id="nav">
+<nav id="nav"><i id="nbar"></i>
   <button data-v="forecast" class="on">Forecast</button><button data-v="games">Games</button><button data-v="field">Field</button><button data-v="decide">Decide</button><button data-v="prospects">Prospects</button>
   <button data-v="record">Track record</button><button data-v="how">How it works</button>
 </nav>
@@ -276,11 +301,11 @@ async function load(){
   state.fi=ALL.forecasts.length-1;
   $('#wk').innerHTML=ALL.forecasts.map((f,i)=>`<option value="${i}">${f.season} · week ${f.week} · ${f.model_version||'stacker-v1'}${f.replay?' · REPLAY (mock-live)':''}</option>`).join('');
   $('#wk').value=state.fi; $('#wk').onchange=e=>{state.fi=+e.target.value;setForecast()};
-  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
+  document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{showView(b.dataset.v);tick(520)});
   setForecast(); initDecide(); initProspects(); renderRecord(); renderHow(); renderGames(); renderMatchup();
 }
 function showView(v){cancelAnimationFrame(state.anim);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));placeNav();
   $('#wk').style.display=v==='forecast'?'':'none';
   if(v==='forecast')state.sel&&renderDetail(); if(v==='prospects')drawProspects();
   if(v==='field'){fieldStart()}else fieldStop();
@@ -306,7 +331,7 @@ function drawGames(){
   $('#gcount').textContent=D.games.length;
   $('#games').innerHTML=D.games.map((g,i)=>{
     const fav=g.p_home_win, dots=20, aw=Math.round((1-fav)*dots);
-    const m=Array.from({length:dots},(_,k)=>`<b class="${k<aw?'a':'h'}"></b>`).join('');
+    const m=Array.from({length:dots},(_,k)=>`<b class="${k<aw?'a':'h'}" style="--k:${k}"></b>`).join('');
     const sp=g.spread>0?`${g.home} -${g.spread}`:g.spread<0?`${g.away} -${-g.spread}`:'PK';
     return `<div class="game" tabindex="0" role="button" data-i="${i}"><div class="g1">${g.home===MY||g.away===MY?'<b style="color:var(--yellow)">★</b> ':''}${g.away} @ ${g.home}<span>${sp} · O/U ${g.total}</span></div>
       <div class="meter" title="home win probability">${m}</div>
@@ -334,6 +359,29 @@ function fanTip(p){const b=bandOf(p);return `stack ${f1(p.stack)} · 50% range $
 const ptip=document.createElement('div');ptip.id='ptip';document.body.appendChild(ptip);   // one shared hover tooltip for the charts
 function showTip(e,html){ptip.innerHTML=html;const w=ptip.offsetWidth,h=ptip.offsetHeight;ptip.style.left=Math.max(8,Math.min(innerWidth-w-8,e.clientX+14))+'px';ptip.style.top=Math.max(8,e.clientY-h-12)+'px';ptip.style.opacity=1}
 function hideTip(){ptip.style.opacity=0}
+/* sensory layer: optional soft clicks (off by default), a light vibration on touch phones, a glow that follows the pointer, ripples, a sliding tab bar */
+const SND={on:false,ctx:null,t:0};
+function sfx(f,d=.06,v=.035){
+  if(!SND.on)return;const n=performance.now();if(n-SND.t<30)return;SND.t=n;
+  try{const c=SND.ctx||(SND.ctx=new(window.AudioContext||window.webkitAudioContext)());if(c.state==='suspended')c.resume();
+    const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02)}catch(e){}
+}
+const coarse=matchMedia('(pointer:coarse)').matches;
+function tick(f){sfx(f);if(coarse&&navigator.vibrate)try{navigator.vibrate(6)}catch(e){}}
+function placeNav(){const b=document.querySelector('#nav button.on'),bar=$('#nbar');if(!b||!bar||!b.offsetWidth)return;
+  bar.style.width=b.offsetWidth+'px';bar.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop+b.offsetHeight-2}px)`}
+{
+  const snd=$('#snd');snd.onclick=()=>{SND.on=!SND.on;snd.textContent='sound: '+(SND.on?'on':'off');snd.classList.toggle('on',SND.on);snd.setAttribute('aria-pressed',SND.on);sfx(660)};
+  let raf=0,mx=0,my=0;
+  document.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;mx=e.clientX;my=e.clientY;if(raf)return;
+    raf=requestAnimationFrame(()=>{raf=0;const s=document.documentElement.style;s.setProperty('--mx',mx+'px');s.setProperty('--my',my+'px');s.setProperty('--sp',1)})});
+  document.documentElement.addEventListener('pointerleave',()=>document.documentElement.style.setProperty('--sp',0));
+  document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('.pill,nav button');if(!el||F.reduce)return;
+    if(el.classList.contains('pill')&&el.id!=='snd')sfx(440,.05);
+    const r=el.getBoundingClientRect(),s=document.createElement('span');s.className='rip';s.style.left=(e.clientX-r.left)+'px';s.style.top=(e.clientY-r.top)+'px';el.appendChild(s);setTimeout(()=>s.remove(),600)});
+  addEventListener('resize',placeNav);addEventListener('load',placeNav);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(placeNav);
+  requestAnimationFrame(placeNav);
+}
 function fan(c,p,hx=null){
   const w=c.width=240,h=c.height=44,x=c.getContext('2d');x.clearRect(0,0,w,h);const b=bandOf(p);
   const mx=Math.max(b.hi90*1.1,10),X=v=>Math.min(w-4,Math.max(4,v/mx*w));
@@ -351,7 +399,7 @@ function drawTable(){
   document.querySelectorAll('canvas.fan').forEach(c=>fan(c,D.players[+c.dataset.i]));
   document.querySelectorAll('tr.row').forEach(tr=>tr.onclick=e=>{const p=D.players[+tr.dataset.i];if((e.shiftKey||state.cmpMode)&&state.sel&&p!==state.sel){state.cmp=p;state.cmpMode=false;renderDetail()}else select(p)});
 }
-function select(p){state.sel=p;state.cmp=null;state.cmpMode=false;renderDetail();writeHash();document.querySelectorAll('tr.row').forEach(tr=>{tr.classList.toggle('sel',D.players[+tr.dataset.i]===p);tr.classList.remove('cmp')})}
+function select(p){if(state.sel&&state.sel!==p)tick(660);state.sel=p;state.cmp=null;state.cmpMode=false;renderDetail();writeHash();document.querySelectorAll('tr.row').forEach(tr=>{tr.classList.toggle('sel',D.players[+tr.dataset.i]===p);tr.classList.remove('cmp')})}
 let fanHot=null;   // the table sparkline under the pointer
 document.addEventListener('pointermove',e=>{
   const c=e.target.closest&&e.target.closest('canvas.fan');
@@ -385,7 +433,7 @@ function dots(c,list,prog=1){
 }
 function dotsHover(c,series,e){
   const g=c._g;if(!g)return;const r=c.getBoundingClientRect(),k=Math.max(0,Math.min(g.cols-1,Math.round((e.clientX-r.left-12)/g.gap)));
-  if(k!==c._hv){c._hv=k;cancelAnimationFrame(state.anim);const big=document.querySelector('.bignum');if(big&&state.sel)big.firstChild.nodeValue=f1(state.sel.stack);dots(c,series,1)}
+  if(k!==c._hv){c._hv=k;sfx(260+k/(g.cols-1)*700,.04,.022);cancelAnimationFrame(state.anim);const big=document.querySelector('.bignum');if(big&&state.sel)big.firstChild.nodeValue=f1(state.sel.stack);dots(c,series,1)}
   const val=k/(g.cols-1)*g.mx;
   showTip(e,`<b>${val.toFixed(1)} pts</b><br>`+g.info.map((o,i)=>{let tail=0;for(let j=k;j<g.cols;j++)tail+=o.bin[j];return `<span style="color:${g.list[i].col}">●</span> ${g.list[i].p.name.split(' ').slice(-1)[0]}: ${(o.bin[k]/o.tot*100).toFixed(1)}% of games land here · <small>${pct(tail/o.tot)} reach this or more</small>`}).join('<br>'))}
 function pAbeatsB(a,b){const mk=p=>{const t=p.hist.reduce((x,y)=>x+y,0);return p.hist.map((v,i)=>[(i+.5)/24*p.hist_max,v/t])};
@@ -840,7 +888,7 @@ function initDecide(){
   $('#dcsvg').onpointermove=e=>{const l=yardAt(e),X=8+(100-l)/99*664,hv=$('#dchv');if(hv){hv.setAttribute('x1',X);hv.setAttribute('x2',X);hv.setAttribute('opacity',.55)}
     const q=T.q[S.ytg-1][l-1];showTip(e,`<b>${l>50?'own '+(100-l):'opp '+l}</b> <small>· ${S.ytg} to go · click to set</small><br>`+q.map((v,k)=>`<span style="color:${['#2ee6c2','#ffc857','#8b7bff'][k]}">●</span> ${NAMES[k]}: ${v===null?'n/a':v.toFixed(2)}`).join('<br>'))};
   $('#dcsvg').onpointerleave=()=>{hideTip();const hv=$('#dchv');if(hv)hv.setAttribute('opacity',0)};
-  $('#dcsvg').onclick=e=>{S.yl=yardAt(e);$('#dcl').value=S.yl;draw()};
+  $('#dcsvg').onclick=e=>{tick(760);S.yl=yardAt(e);$('#dcl').value=S.yl;draw()};
   $('#dcy').oninput=e=>{S.ytg=+e.target.value;draw()}; $('#dcl').oninput=e=>{S.yl=+e.target.value;draw()}; draw();
 }
 function initProspects(){
@@ -851,7 +899,7 @@ function initProspects(){
   document.querySelectorAll('.pill[data-pp]').forEach(b=>b.onclick=()=>{state.pp=b.dataset.pp;document.querySelectorAll('.pill[data-pp]').forEach(x=>x.classList.toggle('on',x===b));drawProspects()});
   $('#pc').onclick=e=>{const hit=hitProspect(e);if(hit){state.psel=hit;renderProspect();drawProspects()}};
   $('#pc').onpointermove=e=>{const hit=hitProspect(e);$('#pc').style.cursor=hit?'pointer':'crosshair';
-    if(hit!==state.phov){state.phov=hit;drawProspects()}
+    if(hit!==state.phov){state.phov=hit;if(hit)sfx(900,.03,.02);drawProspects()}
     if(hit)showTip(e,`<b>${hit.name}</b> <small>${hit.pos} · class ${hit.cls}</small><br>pick #${hit.pick}<br><small>rookie year ${hit.y1==null?'not yet':hit.y1.toFixed(0)+' pts'}${hit===state.psel?'':' · click for comps'}</small>`);else hideTip()};
   $('#pc').onpointerleave=()=>{hideTip();if(state.phov){state.phov=null;drawProspects()}};
   if(!P.length){$('#pdetail').innerHTML='<div class="empty">no prospect data in this build</div>';return}
