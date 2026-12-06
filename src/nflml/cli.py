@@ -460,5 +460,13 @@ def wire_watch(interval: int = typer.Option(900, help="Seconds between polls (mi
     watch(interval=interval)
 
 
+@app.command()
+def wire_build():
+    """Build dashboard/data/wire.json (change feed, current board, timelines, capture health) from the archived snapshots."""
+    from nflml.wire.view import build
+
+    typer.echo(json.dumps(build(), indent=2))
+
+
 if __name__ == "__main__":
     app()
