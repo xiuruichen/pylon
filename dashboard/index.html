@@ -535,8 +535,8 @@ function renderDetail(){
     <div><span>Simulator</span>${f1(p.sim_if_plays)}</div><div><span>Consensus</span>${f1(p.ecr_pts)}</div>
     <div><span>Δ vs consensus</span>${d==null?'–':(d>=0?'+':'')+d.toFixed(1)}</div><div><span>ECR rank</span>${p.ecr_rank==null?'–':p.ecr_rank.toFixed(1)}</div>
     <div><span>Target share</span>${p.tgt_share==null?'–':pct(p.tgt_share)}</div><div><span>Carry share</span>${p.carry_share==null?'–':pct(p.carry_share)}</div></div></div>`;
-  const wb=WBY[p.id];
-  if(wb)h+=`<div class="card"><h4>Injury wire · latest</h4><div class="kv"><div><span>Status now</span>${wchip(wb.status)||'no designation'}</div><div><span>Practice (official)</span>${wprac(wb.practice)}</div></div>
+  const wb=WBY[p.id],wu=WIRE&&WIRE.update&&WIRE.update.players&&WIRE.update.players[p.id];
+  if(wb)h+=`<div class="card"><h4>Injury wire · latest</h4><div class="kv"><div><span>Status now</span>${wchip(wb.status)||'no designation'}</div><div><span>Practice (official)</span>${wprac(wb.practice)}</div>${wu?`<div><span>Chance of playing</span>${pct(wu.old)} → <b style="color:var(--yellow)">${pct(wu.new)}</b></div>`:''}</div>
     <button class="pill" id="wgo" style="margin-top:10px">open in wire</button><div class="note" style="margin-top:8px">This forecast was made before kickoff and does not change when a later report arrives.</div></div>`;
   h+=`<div class="note">${D.notes.join('<br><br>')}</div>`;
   $('#detail').innerHTML=h;
@@ -1184,6 +1184,9 @@ function wireDetail(){
       ${e&&e.ts?`<div><span>ESPN entry time</span>${wtime(e.ts)}</div>`:''}${e&&e.return?`<div><span>ESPN return date</span>${e.return}</div>`:''}</div></div>`;
   h+=`<div class="card"><h4>Official report, this week (as first seen)</h4>${b.tl&&b.tl.length?`<div class="wtl">`+b.tl.map(x=>`<div><span>${wtime(x[0])}</span>${wprac(x[1])}<span>${wchip(x[2])||'no game designation'}</span></div>`).join('')+`</div>`:'<div class="note">no official-report state captured for this player this week</div>'}</div>`;
   h+=`<div class="card"><h4>Changes seen</h4>${evs.length?evs.map(x=>`<div class="comp"><b>${evText(x)}</b><span>${SRC[x.source]} · ${wtime(x.t)}</span></div>`).join(''):'<div class="note">none since capture started</div>'}</div>`;
+  const up=WIRE.update&&WIRE.update.players&&b.gsis&&WIRE.update.players[b.gsis];
+  if(up)h+=`<div class="card"><h4>Wire update · chance of playing</h4><div class="kv"><div><span>Forecast (pre-game)</span>${pct(up.old)}</div><div><span>After the report</span><b style="color:var(--yellow)">${pct(up.new)}</b></div></div>
+    <div class="note" style="margin-top:8px">${up.why}. Rule: the share of players with the same designation, practice level and position who played in 2020-2024. Written ${wtime(WIRE.update.generated_at)}; scored after the games (not part of the pre-registered record).</div></div>`;
   if(fp)h+=`<div class="card"><h4>Forecast, this week</h4><div class="kv"><div><span>Stack (if plays)</span>${f1(fp.stack)}</div><div><span>Chance of playing</span>${pct(fp.p_active)}</div><div><span>Expected</span>${f1(fp.expected)}</div><div><span>Archived status</span>${fp.status||'none'}</div></div>
     <button class="pill" id="wopen" style="margin-top:10px">open in forecast</button><div class="note" style="margin-top:8px">The forecast above was generated before kickoff from the information it recorded; it does not change when a later report arrives.</div></div>`;
   el.innerHTML=h;

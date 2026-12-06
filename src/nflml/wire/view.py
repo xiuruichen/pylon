@@ -37,7 +37,13 @@ def build() -> dict:
     tl = feed.timelines(snaps)
     for e in bd:   # each board row carries the sequence of official-report states seen this week (practice, game status)
         e["tl"] = tl.get(f"{e['team']}|{feed.name_key(e['name'])}|{season}|{week}", [])
-    out = {"summary": feed.summary(polls, ev, bd), "events": ev[-MAX_EVENTS:], "board": bd, "season": season, "week": week}
+    upd = {}
+    wf = sorted((ROOT / "forecasts" / "wire").glob(f"forecast_{season}_w{week:02d}_stacker-v2-wire_*.json"))
+    if wf:   # the newest stacker-v2-wire update of this week: P(active) before and after, for the players it changed
+        w = json.loads(wf[-1].read_text(encoding="utf-8"))
+        upd = {"generated_at": w["generated_at"], "file": wf[-1].name, "players": {p["id"]: {"old": p["p_active_forecast"], "new": p["p_active"], "why": p["wire"].get("reason")}
+                                                                                    for p in w["players"] if p["wire"].get("reason") and abs(p["p_active"] - p["p_active_forecast"]) > 1e-9}}
+    out = {"summary": feed.summary(polls, ev, bd), "events": ev[-MAX_EVENTS:], "board": bd, "season": season, "week": week, "update": upd}
     p = ROOT / "dashboard" / "data" / "wire.json"
     p.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     return out["summary"]
