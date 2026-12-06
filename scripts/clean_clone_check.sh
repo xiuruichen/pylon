@@ -10,6 +10,6 @@ echo "commit $(git rev-parse HEAD)"
 export NFLML_DATA_DIR="$W/data"
 uv sync --quiet
 uv run nflml ingest
-uv run nflml pbp
+uv run nflml pbp --long
 uv run pytest -q
 uv run nflml games-eval --first 2018 --last 2024 --tag clean_clone | tee "$W/games_eval.txt"
