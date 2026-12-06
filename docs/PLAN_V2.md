@@ -43,8 +43,8 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - [x] 10.1 dashboard integration: Matchup panel (Bayesian ratings with spread, `nflml export-ratings`), Decide sandbox, no horizontal overflow at 400 px, no console errors; games-v2 not frozen so nothing to show there
 - [x] 10.2 demo site (`scripts/build_demo.sh`, `site/`, gated Pages workflow; owner enables Pages per docs/application/REPO_ABOUT.md); About text and topics provided, not applied (needs github.com)
 - [x] 10.3 video storyboard, deterministic capture script and captions, process log, poster PDF (narration and personal statements left to the applicant by design)
-- [ ] 11.1 tight ends: simulator, consensus audit, stack, P(active), prospects, decisions; `stacker-v3`
-- [ ] 11.2 pre-register and tag v3; extend the weekly script
+- [ ] 11.1 tight ends: simulator, consensus audit, stack, P(active), prospects, decisions; `stacker-v3` (NOT STARTED, deferred; feasibility below)
+- [ ] 11.2 pre-register and tag v3; extend the weekly script (NOT STARTED, deferred)
 
 ## LOG
 - 2026-12-05 plan approved; ledger created.
@@ -63,6 +63,7 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - 2026-12-05 chunk 9 done: staggered DiD (pre-specified analysis fails pre-trend; post hoc estimate), paper with four figures, clean-clone reproduction found and fixed one defect. Gate 3 pending.
 - 2026-12-05 chunk 7 and 9 corrections after review: DiD first-absence bug fixed (119 treated, post hoc -2.63 PPR), usage participation join made as-of (gain halved to 0.0005-0.0007), paper wording on the fantasy result, the line models, GRU, MDP verification and causal limits tightened.
 - 2026-12-05 chunk 10: Matchup panel, demo site build and gated Pages workflow, video capture + captions + storyboard, process log, poster, README research section. Needs the owner: enable Pages, apply About/topics, record own voice, write narration.
+- 2026-12-05 chunk 11 feasibility (no TE code written): the weekly-te consensus pages exist in the archive (10,765 rows; the consensus archive starts in late 2019); TE rows exist in player_stats; `weekly_forecast.sh` runs the frozen tag `prereg-2026-r2` in a throwaway worktree, so main-branch edits cannot change Friday's v2 forecast. Adding TE needs TE in the simulator, usage model, P(active), stack and a rebuilt walk-forward table, a TE-specific protocol (dev, validation, locked seasons named before scoring, plus a bit-identical check that QB/RB/WR outputs do not move), and a dry run of an extended weekly script. A v3 frozen after Thursday 2026-12-10 would score only weeks 15 to 18 at most, about four weeks of TE games, too few to test anything; deferred to before the 2027 season, when the tag lands with a full holdout. Decision recorded with the applicant's priority on application deadlines. Reopen on request: TE forecasts for personal lineup use in weeks 14 to 18 would be exploratory, unfrozen and not part of the record.
 
 ## DONE marker
 (not set)
