@@ -34,3 +34,15 @@ The `listed` feature was built from `date_modified`, which is null for every 202
 Reading: the declared rule is met (the interval excludes zero), but the effect is tiny and does not reach expected points (unconditional MAE is not better). The defect was real but nearly harmless, because the report status and practice codes already carry the information `listed` adds. B is adopted as `p-active-v2` for correctness (train and serve now use the same definition); it should not be described as an accuracy gain. The frozen model is unchanged.
 
 A different problem shows in the 2025-2026 calibration table of B: at the low end the model over-predicts (predicted 0.09, observed 0.05; predicted 0.22, observed 0.14) and at the high end it under-predicts (predicted 0.985, observed 0.998). The model is under-confident in the recent seasons. That is a calibration drift, not a feature defect, and the next test is a recalibration step fitted on the previous season only.
+
+## Chunk 1b: previous-season recalibration of P(active) (2026-12-06, exploratory, negative result under the declared rule)
+
+Protocol in `docs/PLAN_V2.md`, written before the run; code `backtest/active_recal.py`. For test season s, a Platt map (one-feature logistic on the logit) or isotonic regression is fitted on the out-of-sample predictions for season s-1 only (model trained on seasons before s-1) and applied to season s. Test seasons 2023-2026, model = p-active-v2.
+
+| rows | version | Brier | log loss | AUC | calibration error (10 bins) | unconditional MAE |
+|---|---|---|---|---|---|---|
+| 2024-2026 | raw | 0.11655 | 0.36495 | 0.9106 | 0.0223 | 3.5087 |
+| 2024-2026 | Platt | 0.11718 | 0.36458 | 0.9093 | 0.0157 | 3.4947 |
+| 2024-2026 | isotonic | 0.11761 | 0.36582 | 0.9083 | 0.0185 | 3.4939 |
+
+Brier, Platt minus raw: +0.00063 (95% CI -0.00066 to +0.00223); isotonic minus raw: +0.00107 (-0.00030 to +0.00262). The rule required a Brier improvement with a CI excluding zero, so **no recalibration is adopted**. The maps reduce the calibration error and lower unconditional MAE a little (about 0.014 to 0.015 in 2024-2026), but these were not the declared criteria and were not given intervals, so they are a lead, not a finding. The under-confidence seen in 2025-2026 is therefore not removed by a one-season-lag correction; it may be sampling noise across only 1,238 rows per decile.
