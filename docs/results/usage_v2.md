@@ -2,6 +2,8 @@
 
 Status: exploratory, share-level only, retrospective. Not deployed. Development 2019 to 2023, validation 2024; 2025 untouched. Models train on seasons from 2016 up to the season before the test season; the configuration is fixed (no tuning), so there is nothing to select on the test seasons.
 
+Reproduce with `uv run nflml usage-extra` (writes `runs/usage_extra_<time>.json` in the data directory).
+
 ## What was tested
 
 The existing usage model (`src/nflml/models/usage.py`, a LightGBM on EWMA priors, schedule and rank features) predicts a rostered player's share of team targets and carries given that he plays. Five features were added (`src/nflml/backtest/usage_extra.py`): exponentially weighted shares of the team's offensive snaps, dropbacks and rushes the player was on the field for, over his earlier games (from participation data), his on-field share in his latest earlier game, and his depth-chart rank for the week. The participation state is joined as of the roster row's week from the player's latest strictly earlier game, and a unit test checks that a prior never sees the current or a later game and that a missing current-game row changes nothing. Participation priors exist for 99 percent of test rows and depth ranks for 95 percent.

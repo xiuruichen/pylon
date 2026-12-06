@@ -37,9 +37,9 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - [~] 8.1 Kaggle blockers: account, token, phone, GPU verified; BDB 2020 rules NOT yet accepted (needed for download); 2027 deadline 2027-01-06 checked
 - [~] 8.2 publish-only part done (private dataset raytrades/pylon-forecast-record, private kernel pylon-record-check verified hashes); Zoo-style model pending BDB 2020 rules; `docs/results/tracking_model.md`
 - [ ] 8.3 publish forecast-record dataset and reproducibility notebook; decide on entering Big Data Bowl 2027
-- [x] 9.1 causal study: QB injury effect on teammates (staggered DiD, pre-trends; no placebo run) (done; pre-specified analysis FAILED its pre-trend check; post hoc re-based estimate -2.6 PPR for the top-3 cohort, suggestive only; docs/results/qb_injury.md)
+- [x] 9.1 causal study: QB injury effect on teammates (staggered DiD, pre-trends; no placebo run) (done; pre-specified analysis FAILED its pre-trend check; post hoc re-based estimate -2.55 PPR for the top-3 cohort, suggestive only; docs/results/qb_injury.md)
 - [x] 9.2 `docs/paper/` paper-style report with figures (paper.md, four figures from docs/paper/inputs.json via scripts/make_paper_figs.py)
-- [x] 9.3 clean-clone reproduction (commit 51baa10: 84 tests pass; games-eval matches; ml-extra chunks not re-run), reproducibility checklist in the paper; **GATE 3** (pending checker and user review)
+- [x] 9.3 clean-clone reproduction (commit 51baa10: 84 tests pass; games-eval matches; ml-extra chunks not re-run), reproducibility checklist in the paper; **GATE 3** (checker done, fixes applied; awaiting user review)
 - [ ] 10.1 dashboard integration: games-v2 uncertainty, matchup panel, sandbox; Playwright checks
 - [ ] 10.2 demo site (`scripts/build_demo.sh`, GitHub Pages); repo About text and topics
 - [ ] 10.3 video storyboard, capture script, captions; process portfolio; poster

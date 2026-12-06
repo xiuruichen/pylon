@@ -67,7 +67,7 @@ def event_matrices(units: list) -> dict:
             if df is None or not (ty.get(g - 1) is not None):
                 continue
             base = df.filter(pl.col("game").is_between(g - 4, g - 1)).group_by("player_id").agg(pl.col("targets").sum().alias("t"))
-            cohort = base.sort("t", descending=True).head(3)["player_id"].to_list()
+            cohort = base.sort(["t", "player_id"], descending=[True, False]).head(3)["player_id"].to_list()
             if len(cohort) < 3:
                 continue
             c = df.filter(pl.col("player_id").is_in(cohort)).group_by("game").agg(pl.col("fantasy_points_ppr").sum().alias("ppr"), pl.col("targets").sum().alias("tg"))

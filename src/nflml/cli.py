@@ -361,6 +361,25 @@ def bayes_components(first: int = 2018, last: int = 2024, comps: str = ""):
     typer.echo(json.dumps(const, indent=2))
 
 
+@app.command("qb-injury")
+def qb_injury(out: str = "docs/results/qb_injury_did.json", n_boot: int = 500):
+    """Staggered difference-in-differences for starting-quarterback absences (chunk 9); writes the result file."""
+    from nflml.causal.qb_injury import analyze
+
+    res = analyze(n_boot=n_boot)
+    Path(out).write_text(json.dumps(res, indent=1), encoding="utf-8")
+    typer.echo(json.dumps({k: res[k] for k in ("n_units", "n_treated_by_g")}, indent=1))
+
+
+@app.command("usage-extra")
+def usage_extra():
+    """Compare the usage model with and without participation and depth-chart features (chunk 7); writes runs/usage_extra_<time>.json."""
+    from nflml.backtest.usage_extra import run
+
+    res = run()
+    typer.echo(json.dumps({k: res[k] for k in ("dev", "validation", "coverage")}, indent=1, default=float))
+
+
 @app.command("play-eval")
 def play_eval(mode: str = typer.Argument(..., help="tune | dev | validation")):
     """Play-outcome model comparison (empirical, LightGBM, neural ensemble); needs the ml extra. Order: tune, dev (2021-2023), then validation (2024) once."""

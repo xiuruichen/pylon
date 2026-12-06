@@ -1,6 +1,6 @@
 # Pylon: calibrated, pre-registered NFL forecasting, and what did not work
 
-Author: xiuruichen (GitHub). Repository: https://github.com/xiuruichen/pylon. Status: working paper, not peer reviewed. Every number below comes from a file in `docs/results/` or `docs/paper/inputs.json`; development and validation results are exploratory unless a frozen tag says otherwise.
+Author: xiuruichen (GitHub). Repository: https://github.com/xiuruichen/pylon. Status: working paper, not peer reviewed. Every number below comes from a file in `docs/` (mostly `docs/results/` and `docs/paper/inputs.json`; the recalibrated-consensus and pairwise-accuracy figures from `docs/results/final_test_2022_2025.json`, `docs/REPORT.md` and `docs/application/FACTS.md`); development and validation results are exploratory unless a frozen tag says otherwise.
 
 ## Abstract
 
@@ -42,7 +42,7 @@ Adding participation-based on-field shares and depth-chart rank to the usage mod
 
 ### 3.7 Starting-quarterback absence (Figure 3)
 
-A staggered difference-in-differences (Callaway and Sant'Anna 2021) on 119 treated team-seasons from 2016 to 2025 compares teams whose starter misses a game, from game 5 to 13, with not-yet-treated teams. The pre-specified analysis fails its pre-trend check: treated teams' pass catchers are already well below their earlier level in the game before the absence, which makes the pre-trend coefficients positive and the pre-specified post-treatment estimates uninterpretable (cohort PPR +0.53, CI -2.03 to 2.97). A post hoc re-analysis based on the three games before that gives, over the first four games, cohort PPR -2.63 per game (CI -4.72 to -0.57), cohort targets -0.63 (CI -1.53 to 0.17) and team passing yards -11.9 (CI -24.1 to -1.1). This result depends entirely on the base period chosen after the failure, its intervals ignore that choice, and it is suggestive only (`docs/results/qb_injury.md`).
+A staggered difference-in-differences (Callaway and Sant'Anna 2021) on 119 treated team-seasons from 2016 to 2025 compares teams whose starter misses a game, from game 5 to 13, with not-yet-treated teams. The pre-specified analysis fails its pre-trend check: treated teams' pass catchers are already well below their earlier level in the game before the absence, which makes the pre-trend coefficients positive and the pre-specified post-treatment estimates uninterpretable (cohort PPR +0.58, CI -1.72 to 3.06). A post hoc re-analysis based on the three games before that gives, over the first four games, cohort PPR -2.55 per game (CI -4.45 to -0.66), cohort targets -0.62 (CI -1.50 to 0.19) and team passing yards -11.9 (CI -24.0 to -0.3). This result depends entirely on the base period chosen after the failure, its intervals ignore that choice, and it is suggestive only (`docs/results/qb_injury.md`).
 
 ## 4. Limitations
 
