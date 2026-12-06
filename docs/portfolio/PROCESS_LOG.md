@@ -7,7 +7,7 @@ A dated, factual list of what went wrong during the project and how each problem
 | 2026-12-04 | A `.gitignore` rule had hidden six source files (`src/nflml/data/*`) and a forecast file from git, so a clean checkout could not run | clean-clone reproduction | files restored in tag `prereg-2026-r1`; addendum in `configs/`; tests added |
 | 2026-12-04 | The evaluation commands crashed on a brand-new data directory because `runs/` did not exist | clean-clone reproduction | folder created on demand, covered by a test |
 | 2026-12-05 | Live game forecasts had no quarterback form or weather values, while training rows did (train/serve skew); the frozen games-v1 files were affected | audit before designing games-v2 | disclosed in `docs/results/games_v1_addendum_live_inputs.md`; rule for later models: same inputs and definitions in training and live, null-rate check before every live run |
-| 2026-12-05 | A background walk-forward job was killed by low memory | job log | one season per process, results cached on disk, GPU and memory freed |
+| 2026-12-05 | A background walk-forward job was killed by low memory | job log | one season per process, results cached on disk, and other programs closed to free memory (there is no local GPU) |
 | 2026-12-05 | A market-free game simulator was built and failed its pre-set validation rule (0.6388 against ridge 0.6072 log loss) | validation season, scored once | written up as a negative result, not frozen (`docs/results/games_v2.md`) |
 | 2026-12-05 | The learned-table plug-in check crashed on a field-position index above 99 | first run | index clipped before any result was seen; disclosed |
 | 2026-12-05 | The plan's yard-bin range for the play models did not match the code | review | ledger corrected and the mismatch stated, not hidden (`docs/results/play_nn.md`) |
@@ -17,4 +17,4 @@ A dated, factual list of what went wrong during the project and how each problem
 | 2026-12-05 | A clean-clone test failed because it needed a table only another command builds | clean-clone reproduction | test now skips when the table is absent |
 | 2026-12-05 | The paper draft overstated several results (consensus comparison, the line-augmented models, a GRU gain that vanishes on a subsample) | independent review | wording corrected and the caveats added |
 
-Process notes: reviews were run by a separate checker before each gate (chunks 3, 6 and 9) and again before declaring chunks done; the plan and its ledger (`docs/PLAN_V2.md`) record deviations from the original plan.
+Process notes: a separate checker reviewed the work at each gate (after chunks 3, 6 and 9) and an advisor review preceded each design and each gate; the other chunks had no independent checker. The plan and its ledger (`docs/PLAN_V2.md`) record deviations from the original plan.
