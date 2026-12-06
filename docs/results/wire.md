@@ -10,6 +10,15 @@ Status: built 2026-12-06. Prospective only: there is no timestamped injury-repor
 - **Wire tab** in the dashboard: the feed, the board, a per-player view with the official report's practice and status sequence, and status chips in the forecast table. Only status, practice level, body part and times are shown. ESPN and Sleeper commentary text is not stored or displayed.
 - **stacker-v2-wire** (`nflml wire-update`, `nflml wire-score`): see below.
 
+## Live tab (scores and fantasy points during games)
+
+The Live tab polls ESPN's public scoreboard every 20 seconds and a game's box score every 40 seconds while that game is live, from the viewer's browser (ESPN allows cross-origin reads). It shows scores, clock, down and distance, possession, red zone, ESPN's live win probability against the model's pre-game probability, a pace-to-total line against the Vegas total, scoring plays (type, team, score), and a board of forecast players with their points so far against the pre-game stack and its 50% and 90% ranges. A tape records score changes, kickoffs, halftimes and finals seen during the session; it is not stored. Forecast game cards get a live score chip.
+
+- **Opt-in.** The page makes no external request until GO LIVE is pressed; this was checked in a browser (zero requests before, ESPN only after). ESPN's endpoints are unofficial and may change or disappear.
+- **Points are box-score points.** They use passing, rushing and receiving yards and touchdowns, receptions, interceptions thrown and lost fumbles. Two-point conversions and return scores are not counted, so they can differ from official fantasy totals. Box-score lines are linked to forecast players by ESPN athlete id (taken from nflverse's id table), never by name.
+- **Nothing here changes an archived forecast or a score.** The official scoring still uses nflverse after the week (`nflml score-week`).
+- **Not done:** no server and no scheduled job; the public page has no live data unless a viewer presses the button.
+
 ## What the time column means
 
 Times are when this poller first saw a state, not when the team or league published it. The gap is at most the polling interval while the watcher runs, and unbounded while it does not. Releases that happened while no poller ran are not recoverable.

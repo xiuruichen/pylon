@@ -88,6 +88,18 @@ def games_view() -> dict | None:
     return {"forecast": fc, "eval": ev, "sha256": hashlib.sha256(files[-1].read_bytes()).hexdigest()}
 
 
+def espn_ids(forecasts: list[dict]) -> dict:
+    """ESPN athlete id -> nflverse id for every forecast player (the Live tab links box-score lines to forecasts by id, never by name)."""
+    import polars as pl
+
+    p = settings.raw_dir / "ff_playerids.parquet"
+    if not p.exists():
+        return {}
+    want = {pl_["id"] for f in forecasts for pl_ in f["players"]}
+    d = pl.read_parquet(p).filter(pl.col("gsis_id").is_in(list(want)) & pl.col("espn_id").is_not_null())
+    return {str(int(r["espn_id"])): r["gsis_id"] for r in d.iter_rows(named=True)}
+
+
 def payload() -> dict:
     data = ROOT / "dashboard" / "data"
     forecasts = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(data.glob("forecast_*.json"))]
@@ -100,7 +112,7 @@ def payload() -> dict:
     dec = data / "decisions.json"
     rat = data / "ratings.json"
     wire = data / "wire.json"   # injury-report change feed (nflml wire-build); absent until the first capture
-    return {"wire": json.loads(wire.read_text(encoding="utf-8")) if wire.exists() else None, "ratings": json.loads(rat.read_text(encoding="utf-8")) if rat.exists() else None, "decisions": json.loads(dec.read_text(encoding="utf-8")) if dec.exists() else None, "forecasts": forecasts, "prospects": json.loads(pro.read_text(encoding="utf-8")) if pro.exists() else [], "record": track_record(),
+    return {"espn_ids": espn_ids(forecasts), "wire": json.loads(wire.read_text(encoding="utf-8")) if wire.exists() else None, "ratings": json.loads(rat.read_text(encoding="utf-8")) if rat.exists() else None, "decisions": json.loads(dec.read_text(encoding="utf-8")) if dec.exists() else None, "forecasts": forecasts, "prospects": json.loads(pro.read_text(encoding="utf-8")) if pro.exists() else [], "record": track_record(),
             "drives": drives, "games": games_view()}
 
 
