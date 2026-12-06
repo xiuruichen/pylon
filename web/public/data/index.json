@@ -21,5 +21,11 @@
       "generated_at": "2025-11-08T23:00:00+00:00"
     }
   ],
-  "has_prospects": true
+  "has_prospects": true,
+  "has": [
+    "decisions",
+    "drives",
+    "games",
+    "record"
+  ]
 }

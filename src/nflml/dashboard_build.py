@@ -64,6 +64,8 @@ def track_record() -> dict | None:
         "bands": {"conf": [bands["conformal_stack"][k] for k in ("cov50", "cov80", "cov90", "cov95")],
                   "raw50": bands["raw_simulator"]["cov50"], "raw90": bands["raw_simulator"]["cov90"]},
         "p_active": {"auc": act["probabilities"]["model"]["auc"], "auc_rate": act["probabilities"]["appearance_rate"]["auc"]},
+        "p_active_calibration": {"model": act["calibration_model"], "rate": act["calibration_appearance_rate"]},
+        "coverage_by_position_90": bands["coverage_by_position_90"],
         "prospects": {"m1": pro["all"]["rmse"]["M1_capital"], "m3": pro["all"]["rmse"]["M3_capital_athletic"],
                       "delta": pro["all"]["delta_rmse_ci95"]["M3_capital_athletic_minus_M1_capital"]},
         "live": live,
