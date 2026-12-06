@@ -76,3 +76,31 @@ class ActiveModel:
     def predict_baseline_platt(self, d: pl.DataFrame) -> np.ndarray:
         p = np.clip(d["p_active"].to_numpy(), 1e-3, 1 - 1e-3)
         return self.platt.predict_proba(np.log(p / (1 - p))[:, None])[:, 1]
+
+
+HISTORY_FEATURES = ["report_streak", "prev_report_code", "missed_last", "missed_l4"]
+
+
+def add_history(d: pl.DataFrame) -> pl.DataFrame:
+    """p-active-v3 candidates, built only from strictly earlier weeks: how long he has been on the injury report, his last designation, recent misses.
+    Needs `played` for earlier rows only; a row's own `played` never enters its own features."""
+    inj = injury_table().filter(pl.col("report_code") + pl.col("practice_code") > 0)
+    code = {(s, w, p): rc for s, w, p, rc in inj.select("season", "week", "player_id", "report_code").iter_rows()}
+    streak, prev = [], []
+    for s, w, p in d.select("season", "week", "player_id").iter_rows():
+        k = 0
+        while (s, w - 1 - k, p) in code and w - 1 - k >= 1:
+            k += 1
+        streak.append(k)
+        pc = 0
+        for back in (1, 2, 3):
+            if (s, w - back, p) in code:
+                pc = code[(s, w - back, p)]
+                break
+        prev.append(pc)
+    d = d.with_columns(pl.Series("report_streak", streak, dtype=pl.Int32), pl.Series("prev_report_code", prev, dtype=pl.Int32)).with_row_index("_ord")
+    s = d.sort("player_id", "season", "week").with_columns(
+        (~pl.col("played")).cast(pl.Int32).alias("_miss")).with_columns(
+        pl.col("_miss").shift(1).over("player_id").fill_null(0).alias("missed_last"),
+        sum(pl.col("_miss").shift(i).over("player_id").fill_null(0) for i in range(1, 5)).alias("missed_l4"))
+    return s.sort("_ord").drop("_ord", "_miss")

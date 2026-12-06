@@ -46,3 +46,16 @@ Protocol in `docs/PLAN_V2.md`, written before the run; code `backtest/active_rec
 | 2024-2026 | isotonic | 0.11761 | 0.36582 | 0.9083 | 0.0185 | 3.4939 |
 
 Brier, Platt minus raw: +0.00063 (95% CI -0.00066 to +0.00223); isotonic minus raw: +0.00107 (-0.00030 to +0.00262). The rule required a Brier improvement with a CI excluding zero, so **no recalibration is adopted**. The maps reduce the calibration error and lower unconditional MAE a little (about 0.014 to 0.015 in 2024-2026), but these were not the declared criteria and were not given intervals, so they are a lead, not a finding. The under-confidence seen in 2025-2026 is therefore not removed by a one-season-lag correction; it may be sampling noise across only 1,238 rows per decile.
+
+## Chunk 2: history features for P(active) (2026-12-06, exploratory; adopted as p-active-v3 under the declared rule)
+
+Protocol in `docs/PLAN_V2.md`, written before any score; code `backtest/active_hist.py`, features in `models/active.py::add_history`. Four inputs built only from strictly earlier weeks: `report_streak` (directly preceding weeks on the injury report), `prev_report_code` (last designation within three weeks, 0 if none), `missed_last` (did not play his team's previous game in the table) and `missed_l4` (games missed of the last four). The design is p-active-v2 plus these four; same LightGBM; walk-forward test seasons 2022-2026. A unit test in `tests/leakage/test_active_reports.py` flips a row's own outcome and checks that its own features do not move.
+
+| rows | version | Brier | log loss | AUC | unconditional MAE |
+|---|---|---|---|---|---|
+| 2024-2026 | v2 | 0.11655 | 0.36495 | 0.9106 | 3.5087 |
+| 2024-2026 | v2 + history (v3) | 0.10298 | 0.33003 | 0.9274 | 3.4257 |
+| 2022-2026 | v2 | 0.11577 | 0.36402 | 0.9119 | 3.5488 |
+| 2022-2026 | v2 + history (v3) | 0.10244 | 0.32934 | 0.9280 | 3.4591 |
+
+Brier, v3 minus v2: -0.0136 [-0.0173, -0.0096] (2024-2026) and -0.0133 [-0.0159, -0.0107] (2022-2026), week-clustered bootstrap. Unconditional MAE, v3 minus v2: -0.083 [-0.102, -0.062] and -0.090 [-0.106, -0.074]. Both parts of the rule are met. This is the largest single gain in the P(active) line so far, and it comes from information the earlier model only held in a six-game average. It recovers roughly 15% of the gap between the old unconditional MAE (3.51) and the oracle (about 2.84). Limits: exploratory (2022-2026 were seen); `played` means any offensive snap or stat line; a prior-season last game counts as the previous game for week 1. The frozen forecast is unchanged; v3 appears only in the prospective v3 line.

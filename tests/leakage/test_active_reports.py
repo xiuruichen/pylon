@@ -38,3 +38,16 @@ def test_listed_from_row_survives_missing_report_dates(monkeypatch):
     assert old["listed"].to_list() == [False, False, False]
     assert new["listed"].to_list() == [True, False, False]       # b's report is stamped on gameday: still treated as unknown
     assert "_has_row" not in new.columns
+
+
+def test_history_features_ignore_own_row(monkeypatch):
+    """p-active-v3 history features use only strictly earlier weeks: flipping a row's own outcome must not move its own features."""
+    inj = pl.DataFrame({"season": [2026, 2026, 2026], "week": [10, 11, 12], "player_id": ["a"] * 3, "report_code": [2, 2, 4], "practice_code": [2, 2, 3],
+                        "report_date": [None] * 3}, schema_overrides={"report_date": pl.Date}).with_columns(
+        pl.col("season").cast(pl.Int32), pl.col("week").cast(pl.Int32), pl.col("report_code").cast(pl.Int32), pl.col("practice_code").cast(pl.Int32))
+    monkeypatch.setattr(active, "injury_table", lambda: inj)
+    mk = lambda pl_: pl.DataFrame({"season": [2026] * 4, "week": [9, 10, 11, 12], "player_id": ["a"] * 4, "played": pl_}).with_columns(pl.col("season").cast(pl.Int32), pl.col("week").cast(pl.Int32))
+    a = active.add_history(mk([True, False, True, True]))
+    b = active.add_history(mk([True, False, True, False]))       # only the last row's own outcome differs
+    assert a.row(3) [3:] == b.row(3)[3:] or a.select(active.HISTORY_FEATURES).row(3) == b.select(active.HISTORY_FEATURES).row(3)
+    assert a.select(active.HISTORY_FEATURES).rows() == [(0, 0, 0, 0), (0, 0, 0, 0), (1, 2, 1, 1), (2, 2, 0, 1)]
