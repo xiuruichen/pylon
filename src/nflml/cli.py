@@ -444,5 +444,21 @@ def decisions(through: int = 2025, first: int = 2018, last: int = 2025):
     typer.echo(json.dumps(res, indent=2))
 
 
+@app.command()
+def wire_poll(force: bool = typer.Option(False, help="Ignore the per-source minimum interval")):
+    """Fetch the public injury sources once and archive any change with the time it was seen (<data_dir>/wire)."""
+    from nflml.wire.capture import poll_once
+
+    typer.echo(json.dumps(poll_once(force=force), indent=2))
+
+
+@app.command()
+def wire_watch(interval: int = typer.Option(900, help="Seconds between polls (minimum 300)")):
+    """Poll the injury sources until stopped. Run it during practice-report days and game days so every release is captured."""
+    from nflml.wire.capture import watch
+
+    watch(interval=interval)
+
+
 if __name__ == "__main__":
     app()
