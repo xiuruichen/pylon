@@ -13,7 +13,8 @@ PARAMS = dict(n_estimators=250, learning_rate=0.04, num_leaves=15, min_child_sam
 
 
 class UsageModel:
-    def __init__(self) -> None:
+    def __init__(self, features: list[str] | None = None) -> None:
+        self.features = features or FEATURES
         self.tgt = lgb.LGBMRegressor(**PARAMS)
         self.car = lgb.LGBMRegressor(**PARAMS)
 
@@ -21,12 +22,12 @@ class UsageModel:
         d = rosters.filter(pl.col("played"))
         t = d.filter(pl.col("position").is_in(["RB", "WR"])).drop_nulls("tgt_share")
         c = d.drop_nulls("carry_share")
-        self.tgt.fit(t.select(FEATURES).to_numpy(), t["tgt_share"].to_numpy())
-        self.car.fit(c.select(FEATURES).to_numpy(), c["carry_share"].to_numpy())
+        self.tgt.fit(t.select(self.features).to_numpy(), t["tgt_share"].to_numpy())
+        self.car.fit(c.select(self.features).to_numpy(), c["carry_share"].to_numpy())
         return self
 
     def predict(self, rosters: pl.DataFrame) -> pl.DataFrame:
-        X = rosters.select(FEATURES).to_numpy()
+        X = rosters.select(self.features).to_numpy()
         tgt = np.clip(self.tgt.predict(X), 0, None)
         car = np.clip(self.car.predict(X), 0, None)
         tgt = np.where(rosters["position"].to_numpy() == "QB", 0.0, tgt)
