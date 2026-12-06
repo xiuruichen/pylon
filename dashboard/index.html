@@ -194,7 +194,7 @@ select,input[type=search]{border-radius:10px}
 .view.on{animation:vin .18s ease-out}
 @keyframes vin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .clean .view.on{animation:none}
-@media (prefers-reduced-motion:reduce){.view.on{animation:none}*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.view.on{animation:none}*{transition:none!important}.lvdot,.lvscore.flash,.lvtp{animation:none!important}}
 button:focus-visible,select:focus-visible,input:focus-visible,.game:focus-visible,tr.row:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
 input[type=search]:focus,select:focus{border-color:var(--purple);outline:none}
 html{scrollbar-color:#23232c transparent}
@@ -1140,26 +1140,27 @@ addEventListener('resize',()=>{cancelAnimationFrame(resizeRaf);resizeRaf=request
 // The page makes NO external request until GO LIVE is pressed. Then the viewer's browser polls ESPN's public scoreboard every 20 s and a game's
 // box score every 40 s while that game is live. Points are computed from box-score lines only (passing, rushing, receiving, lost fumbles): they
 // exclude two-point conversions and return scores, so they can differ from official fantasy totals. Nothing here changes an archived forecast.
-const LV={on:false,ev:{},box:{},sum:{},tape:[],prev:{},flash:new Set(),pv:{},err:null,at:null,f:'all',t:0,sumAt:{}};
+const LV={on:false,ev:{},box:{},sum:{},tape:[],prev:{},flash:new Set(),pv:{},err:null,at:null,f:'all',t:0,sumAt:{},sumFinal:{}};
 const SB_URL='https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard',SUM_URL='https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=';
 const TAL={WSH:'WAS',LAR:'LA',JAC:'JAX',LVR:'LV',OAK:'LV',SD:'LAC',STL:'LA',ARZ:'ARI'},tnorm=a=>TAL[a]||a;
 async function getJ(url){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(url,{cache:'no-store',signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+const X_=s=>String(s==null?'':s).replace(/[&<>"'`]/g,c=>'&#'+c.charCodeAt(0)+';');   // every ESPN string is escaped where it is parsed, before it can reach innerHTML
 const clk=c=>{const m=/^(\d+):(\d+)$/.exec(c||'');return m?+m[1]*60+ +m[2]:0};
 function elapsed(e){if(e.state==='post')return 1;if(e.state!=='in')return 0;if(e.period>4)return 1;if(/half/i.test(e.detail))return .5;return Math.min(1,((e.period-1)*900+(900-clk(e.clock)))/3600)}
-function parseEv(x){const c=x.competitions[0],h=c.competitors.find(t=>t.homeAway==='home'),a=c.competitors.find(t=>t.homeAway==='away'),s=c.situation||{},lp=s.lastPlay||{},st=x.status,ty=st.type,home=tnorm(h.team.abbreviation),away=tnorm(a.team.abbreviation);
+function parseEv(x){const c=x.competitions[0],h=c.competitors.find(t=>t.homeAway==='home'),a=c.competitors.find(t=>t.homeAway==='away'),s=c.situation||{},lp=s.lastPlay||{},st=x.status,ty=st.type,home=X_(tnorm(h.team.abbreviation)),away=X_(tnorm(a.team.abbreviation));
   const poss=s.possession==h.team.id?home:s.possession==a.team.id?away:null,o=(c.odds&&c.odds[0])||{};
-  return {id:x.id,state:ty.state,detail:ty.shortDetail||ty.detail,period:st.period,clock:st.displayClock,start:x.date,home,away,hs:+h.score||0,as:+a.score||0,down:s.shortDownDistanceText||'',spot:s.possessionText||'',poss,rz:!!s.isRedZone,wp:lp.probability?lp.probability.homeWinPercentage:null,ou:o.overUnder||null}}
-function parseBox(d){const out={};((d.boxscore||{}).players||[]).forEach(tm=>{const team=tnorm(tm.team.abbreviation);(tm.statistics||[]).forEach(cat=>{const K=cat.keys||[];(cat.athletes||[]).forEach(a=>{const id=a.athlete.id,o=out[id]||(out[id]={id,name:a.athlete.displayName,team,py:0,ptd:0,int:0,ry:0,rtd:0,rec:0,cy:0,ctd:0,fl:0}),g=k=>{const i=K.indexOf(k);return i<0?0:parseFloat(a.stats[i])||0};
+  return {id:X_(x.id),state:X_(ty.state),detail:X_(ty.shortDetail||ty.detail),period:+st.period||0,clock:X_(st.displayClock),start:x.date,home,away,hs:+h.score||0,as:+a.score||0,down:X_(s.shortDownDistanceText),spot:X_(s.possessionText),poss,rz:!!s.isRedZone,wp:lp.probability?lp.probability.homeWinPercentage:null,ou:o.overUnder||null}}
+function parseBox(d){const out={};((d.boxscore||{}).players||[]).forEach(tm=>{const team=X_(tnorm(tm.team.abbreviation));(tm.statistics||[]).forEach(cat=>{const K=cat.keys||[];(cat.athletes||[]).forEach(a=>{const id=String(a.athlete.id),o=out[id]||(out[id]={id,name:X_(a.athlete.displayName),team,py:0,ptd:0,int:0,ry:0,rtd:0,rec:0,cy:0,ctd:0,fl:0}),g=k=>{const i=K.indexOf(k);return i<0?0:parseFloat(a.stats[i])||0};
   if(cat.name==='passing'){o.py=g('passingYards');o.ptd=g('passingTouchdowns');o.int=g('interceptions')}
   else if(cat.name==='rushing'){o.ry=g('rushingYards');o.rtd=g('rushingTouchdowns')}
   else if(cat.name==='receiving'){o.rec=g('receptions');o.cy=g('receivingYards');o.ctd=g('receivingTouchdowns')}
   else if(cat.name==='fumbles'){o.fl=g('fumblesLost')}})})});return out}
 const lppr=s=>s.py*.04+s.ptd*4-s.int*2+s.ry*.1+s.rtd*6+s.rec+s.cy*.1+s.ctd*6-s.fl*2;
 function tapeAdd(txt){LV.tape.unshift({t:Date.now(),txt});if(LV.tape.length>200)LV.tape.pop()}
-async function pollSum(id,live){const n=Date.now();if(live?n-(LV.sumAt[id]||0)<38000:LV.sum[id])return;LV.sumAt[id]=n;
-  try{const d=await getJ(SUM_URL+id);LV.box[id]=parseBox(d);LV.sum[id]={plays:(d.scoringPlays||[]).map(p=>({id:p.id,type:p.type&&p.type.text,team:p.team&&tnorm(p.team.abbreviation),q:p.period&&p.period.number,clk:p.clock&&p.clock.displayValue,as:p.awayScore,hs:p.homeScore}))}}catch(e){}}
+async function pollSum(id,live){const n=Date.now();if(live?n-(LV.sumAt[id]||0)<38000:LV.sumFinal[id])return;LV.sumAt[id]=n;   // a game's box score is refetched once more after the final whistle
+  try{const d=await getJ(SUM_URL+id);LV.box[id]=parseBox(d);LV.sumFinal[id]=!live;LV.sum[id]={plays:(d.scoringPlays||[]).map(p=>({id:X_(p.id),type:X_(p.type&&p.type.text),team:X_(p.team&&tnorm(p.team.abbreviation)),q:+(p.period&&p.period.number)||0,clk:X_(p.clock&&p.clock.displayValue),as:+p.awayScore||0,hs:+p.homeScore||0}))}}catch(e){}}
 async function pollScore(){if(!LV.on||document.hidden)return;
-  try{const d=await getJ(SB_URL),evs=(d.events||[]).map(parseEv);
+  try{const d=await getJ(SB_URL),evs=(d.events||[]).flatMap(x=>{try{return [parseEv(x)]}catch(_){return []}});   // one odd event (bye, TBD) must not drop the rest
     evs.forEach(e=>{const p=LV.prev[e.id];
       if(p){if(e.as!==p.as||e.hs!==p.hs){const t=e.as>p.as?e.away:e.home,df=Math.max(e.as-p.as,e.hs-p.hs);tapeAdd(`<b>${e.away} ${e.as}–${e.hs} ${e.home}</b> · ${t} +${df} · ${e.detail}`);LV.flash.add(e.id);sfx(880,.09,.04);setTimeout(()=>sfx(1175,.12,.035),90)}
         if(p.state==='pre'&&e.state==='in')tapeAdd(`<b>${e.away} @ ${e.home}</b> · kickoff`);
@@ -1168,7 +1169,7 @@ async function pollScore(){if(!LV.on||document.hidden)return;
       LV.prev[e.id]=e;LV.ev[e.id]=e});
     LV.at=Date.now();LV.err=null;renderLive();
     await Promise.all(evs.filter(e=>e.state==='in'||e.state==='post').map(e=>pollSum(e.id,e.state==='in')));
-  }catch(err){LV.err=String(err.message||err)}
+  }catch(err){LV.err=X_(String(err.message||err).slice(0,120))}
   renderLive()}
 function liveSet(on){LV.on=on;clearInterval(LV.t);const b=$('#lvgo');b.textContent=on?'LIVE ●':'GO LIVE';b.classList.toggle('on',on);if(on){pollScore();LV.t=setInterval(pollScore,20000)}renderLive()}
 function initLive(){
@@ -1180,7 +1181,7 @@ function initLive(){
 function lvStatus(){const s=$('#lvstat');s.innerHTML=!LV.on?'off':LV.err?`<span class="bad" style="color:var(--red)">${LV.err}</span>`:LV.at?`<i class="lvdot"></i>${Math.round((Date.now()-LV.at)/1000)} s ago`:'loading…'}
 function renderLive(){lvStatus();
   $('#lvnote').textContent=LV.on?'ESPN scoreboard and box score · box-score points only':'contacts site.api.espn.com from this browser once pressed';
-  const evs=Object.values(LV.ev).sort((a,b)=>({in:0,pre:1,post:2})[a.state]-({in:0,pre:1,post:2})[b.state]||(+(b.home===MY||b.away===MY)-+(a.home===MY||a.away===MY))||new Date(a.start)-new Date(b.start));
+  const SO={in:0,pre:1,post:2},evs=Object.values(LV.ev).sort((a,b)=>(SO[a.state]??3)-(SO[b.state]??3)||(+(b.home===MY||b.away===MY)-+(a.home===MY||a.away===MY))||new Date(a.start)-new Date(b.start));
   const G=$('#lvgames');
   if(!evs.length){G.innerHTML=`<div class="wempty">${LV.on?(LV.err?'Could not load scores. The scoreboard may be unreachable from this network; it will keep trying.':'Loading scoreboard…'):'Press GO LIVE to load scores, situation, win probability and box-score fantasy points for this week\'s games. The page contacts ESPN only after you press it.'}</div>`}
   else G.innerHTML=evs.map(e=>{const g=D&&D.games.find(x=>x.home===e.home&&x.away===e.away),live=e.state==='in',mine=e.home===MY||e.away===MY,el=elapsed(e);
@@ -1200,7 +1201,8 @@ function renderLive(){lvStatus();
       ${call?`<div class="st"><span>${call}</span></div>`:''}
       ${plays?`<div class="sc">${plays}</div>`:''}</div>`}).join('');
   // fantasy board: box-score lines of forecast players, by id
-  const rowsL=[];Object.entries(LV.box).forEach(([eid,box])=>{const e=LV.ev[eid];Object.values(box).forEach(a=>{const gs=ESPNID[a.id],p=gs&&D&&D.players.find(q=>q.id===gs);if(p&&e)rowsL.push({p,e,v:lppr(a)})})});
+  const rowsL=[];Object.entries(LV.box).forEach(([eid,box])=>{const e=LV.ev[eid];Object.values(box).forEach(a=>{const gs=ESPNID[a.id],p=gs&&D&&D.players.find(q=>q.id===gs);if(p&&e&&((p.team===e.home&&p.opp===e.away)||(p.team===e.away&&p.opp===e.home)))rowsL.push({p,e,v:lppr(a)})})});   // only the game the forecast is for
+  const ae=document.activeElement,keepI=ae&&ae.closest&&ae.closest('#lvboard')&&ae.dataset?ae.dataset.i:null;   // keep keyboard focus across the rewrite
   let r=rowsL.sort((a,b)=>b.v-a.v);if(LV.f==='mine')r=r.filter(x=>x.p.team===MY);else if(LV.f==='top')r=r.slice(0,15);r=r.slice(0,60);
   $('#lvboard').innerHTML=!rowsL.length?`<div class="wempty">${LV.on?'Waiting for box-score lines from games in progress or finished.':'Live fantasy points for forecast players appear here once LIVE is on and games have started: points so far against the pre-game forecast and its 50% and 90% ranges.'}</div>`:
    `<table><thead><tr><th style="text-align:left;padding-left:14px">Player</th><th>Live</th><th>Forecast</th><th style="text-align:right">Against its range</th><th>Game</th></tr></thead><tbody>`+r.map(({p,e,v})=>{const b=bandOf(p),mx=Math.max(b.hi90*1.1,10,v*1.05),X=z=>(Math.max(0,Math.min(1,z/mx))*100).toFixed(1),up=(LV.pv[p.id]||0)<v-.05;LV.pv[p.id]=v;
@@ -1208,11 +1210,12 @@ function renderLive(){lvStatus();
     <td class="big"><span class="lvscore${up?' flash':''}">${v.toFixed(1)}</span></td><td>${f1(p.stack)}</td>
     <td><div class="lvbar" title="live ${v.toFixed(1)} · forecast ${f1(p.stack)} · 50% ${f1(b.lo50)}–${f1(b.hi50)} · 90% ${f1(b.lo90)}–${f1(b.hi90)}"><i class="b90" style="left:${X(b.lo90)}%;width:${X(b.hi90)-X(b.lo90)}%"></i><i class="b50" style="left:${X(b.lo50)}%;width:${X(b.hi50)-X(b.lo50)}%"></i><i class="mk" style="left:${X(p.stack)}%"></i><i class="lv" style="left:${X(v)}%"></i></div></td>
     <td>${Math.round(elapsed(e)*100)}%</td></tr>`}).join('')+`</tbody></table>`;
+  if(keepI!=null){const k=document.querySelector(`#lvboard tr.row[data-i="${+keepI}"]`);if(k)k.focus({preventScroll:true})}
   document.querySelectorAll('#lvboard tr.row').forEach(tr=>tr.onclick=()=>{showView('forecast');select(D.players[+tr.dataset.i]);const x=document.querySelector('tr.row.sel');if(x)x.scrollIntoView({block:'nearest'})});
   $('#lvtape').innerHTML=LV.tape.length?LV.tape.map(t=>`<div class="lvtp"><span class="t">${new Date(t.t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',second:'2-digit'})}</span>${t.txt}</div>`).join(''):'<div class="wempty">Scores, kickoffs, halftimes and finals appear here as they happen while LIVE is on.</div>';
   // live chips on the Forecast tab's game cards
   document.querySelectorAll('#games .game').forEach(el=>{const g=D&&D.games[+el.dataset.i],c=el.querySelector('.lvchip');if(c)c.remove();const e=g&&Object.values(LV.ev).find(x=>x.home===g.home&&x.away===g.away);
-    if(e&&e.state!=='pre')el.querySelector('.g1 span').insertAdjacentHTML('beforebegin',`<i class="lvchip${e.state==='post'?' fin':''}">${e.state==='post'?'F':'LIVE'} ${e.as}–${e.hs}</i>`)});
+    const sp=el.querySelector('.g1 span');if(e&&e.state!=='pre'&&sp)sp.insertAdjacentHTML('beforebegin',`<i class="lvchip${e.state==='post'?' fin':''}">${e.state==='post'?'F':'LIVE'} ${e.as}–${e.hs}</i>`)});
   setTimeout(()=>{LV.flash.clear()},1200)}
 /* ---------------- wire: official injury reports, every release ---------------- */
 // Source: wire.json (nflml wire-build) from timestamped captures of the official NFL injury report, ESPN and Sleeper. The time shown is when the
