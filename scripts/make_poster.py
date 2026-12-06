@@ -17,7 +17,7 @@ fig.text(0.05, 0.965, "Pylon: calibrated, pre-registered NFL forecasting", fonts
 fig.text(0.05, 0.945, "Open source, free data; walk-forward evaluation, a locked test season, hash-archived live forecasts, and the negative results.\ngithub.com/xiuruichen/pylon", fontsize=10.5, color=MUT, va="top")
 facts = [
     ("Against the market", "Football-only game models trail the Vegas closing line by about 0.02 log loss. Adding the line gets close, never ahead; a search-adjusted test finds no model that beats it (p = 1.00)."),
-    ("Fantasy points", "On the pre-registered 2022-2025 test, simulator error 4.776 against 4.983 for consensus (difference -0.207, CI -0.265 to -0.149); about half of the margin is a stale consensus curve; consensus still ranks players better and no lineup edge was found."),
+    ("Fantasy points", "On the pre-registered 2022-2025 test, simulator error 4.776 against 4.983 for consensus (difference -0.207, CI -0.265 to -0.148); about half of the margin is a stale consensus curve; consensus still ranks players better and no lineup edge was found."),
     ("What failed", "A market-free game simulator failed validation (0.6388 against 0.6072 log loss) and was not frozen; the pre-specified quarterback-absence study failed its pre-trend check."),
     ("Live record", "Weeks 13 to 18 of 2026 are pre-registered; each forecast is archived with a SHA-256 before kickoff and scored only on games played afterwards."),
 ]

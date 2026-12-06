@@ -3,7 +3,7 @@
 Status: structure and facts only. The voice-over, the opening and closing lines, and anything about the applicant's own role, motivation or learning are the applicant's to write and speak (see `docs/application/FACTS.md`; any AI-assistance disclosure should follow each program's own policy). Nothing here is written in the first person on purpose.
 
 ## Technical plan
-- Screen footage: `uv run --with playwright python scripts/capture_video.py` records only the demo dashboard at 1600 by 900 (WebM and MP4), with fixed waits so it can be re-made identically; `docs/video/capture_timeline.json` lists when each tab is on screen.
+- Screen footage: `uv run --with playwright python scripts/capture_video.py` records only the demo dashboard at 1600 by 900 (WebM and MP4), with fixed waits and fixed slider values, so it can be re-made with the same cut (scene timings repeat to about a tenth of a second; the MP4 needs ffmpeg); `docs/video/capture_timeline.json` lists when each tab is on screen.
 - Layout: the screen capture sits inside the applicant's own camera footage (a framed inset); the applicant records their own camera and voice.
 - Captions: `docs/video/captions.srt` carries factual on-screen labels timed to the capture (offset 1.5 seconds for the page load). They describe what is shown and are not narration.
 - No NFL footage, team logos or league marks; the only imagery is this project's dashboard and charts (`docs/paper/figs/`).
