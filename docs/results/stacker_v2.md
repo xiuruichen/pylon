@@ -53,3 +53,15 @@ Lineup points: stacker 81.61 vs consensus 81.37 (+0.24, CI [-0.10, 0.59]); win r
 ## Limits
 Linear stack weights are fit on a few seasons; QB intervals are slightly narrow; the 2026 season is partial; all of this is post-hoc relative to the locked test, so the confirmatory check is the pre-registered 2026 weeks 13-18
 holdout (`configs/preregistration_2026_w13_w18.json` and its addendum).
+
+## Chunk 3: interval band designs (2026-12-06, exploratory)
+
+Protocol in `docs/PLAN_V2.md`, written before scoring; code `backtest/bands_eval.py` on the saved walk-forward residual table (test seasons 2024-2026, n = 12,374). A = current (all earlier seasons, by position and simulator-sd tercile); B = only the two most recent earlier seasons; C = adaptive conformal inference on residuals scaled by simulator sd.
+
+| design | mean gap to nominal (QB/RB/WR x 50/80/90/95) | QB 90% coverage | RB 90% | WR 90% | 90% interval score (all) | 90% width (all) |
+|---|---|---|---|---|---|---|
+| A all earlier | 0.0182 | 84.5% | 89.7% | 90.0% | 23.62 | 17.36 |
+| B last two seasons | 0.0147 | 85.3% | 89.0% | 90.2% | 23.62 | 17.40 |
+| C ACI, scaled | 0.0122 | 86.5% | 89.1% | 89.7% | 24.05 | 15.98 |
+
+By the declared rule B and C are tied (gap within 0.005), and the lower interval score picks B, which improves the gap over A by 0.0035. That is a small gain. **The QB shortfall is not fixed by any design** (84.5% to 86.5% at a nominal 90%), so it is not an error-scale drift that recency or adaptation removes; QB scores are more heavy-tailed than the residual bands allow. A lead, not a finding: C gives RB and WR intervals about 12% narrower at the same coverage (90% width 14.6 against 16.5), but its QB intervals are wider and its overall interval score is worse. No band design is changed in the frozen forecast.
