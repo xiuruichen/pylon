@@ -72,3 +72,39 @@ def run_active_eval() -> dict:
     d.select("season", "week", "team", "player_id", "p_active", "p_platt", "p_model", "played").write_parquet(p)
     (settings.data_dir / "runs" / f"active_eval_{datetime.now():%Y%m%d_%H%M%S}.json").write_text(json.dumps(out, indent=2, default=float), encoding="utf-8")
     return out
+
+
+def run_listed_compare() -> dict:
+    """p-active-v2 protocol (docs/PLAN_V2.md): same model and walk-forward, only the definition of `listed` differs.
+    A = from date_modified (false for 2025-2026). B = a report row exists. Exploratory."""
+    base = pl.read_parquet(FINAL).filter(pl.col("sim").is_not_null())
+    res, parts = {}, {}
+    for name, flag in (("A_date_modified", False), ("B_row_present", True)):
+        ev = add_features(base, listed_from_row=flag)
+        ps = []
+        for s in TEST_SEASONS:
+            tr, te = ev.filter(pl.col("season") < s), ev.filter(pl.col("season") == s)
+            ps.append(te.with_columns(pl.Series("p", ActiveModel().fit(tr).predict(te)), pl.lit(float(te["listed"].mean())).alias("listed_frac_s")))
+        parts[name] = pl.concat(ps)
+    a, b = parts["A_date_modified"], parts["B_row_present"]
+    y = a["played"].cast(pl.Int32).to_numpy()
+    for sub, mask in (("all_2022_2026", np.ones(a.height, bool)), ("2025_2026", (a["season"] >= 2025).to_numpy())):
+        r = {n: _prob_scores(y[mask], d["p"].to_numpy()[mask]) for n, d in parts.items()}
+        rng = np.random.default_rng(0)
+        keys = (a["season"].cast(pl.Utf8) + "-" + a["week"].cast(pl.Utf8)).to_numpy()[mask]
+        ua = np.unique(keys)
+        pa, pb, yy = np.clip(a["p"].to_numpy()[mask], 1e-4, 1 - 1e-4), np.clip(b["p"].to_numpy()[mask], 1e-4, 1 - 1e-4), y[mask]
+        da = (pb - yy) ** 2 - (pa - yy) ** 2
+        idx = {k: np.where(keys == k)[0] for k in ua}
+        boots = [da[np.concatenate([idx[k] for k in rng.choice(ua, len(ua))])].mean() for _ in range(1000)]
+        r["brier_B_minus_A"] = {"diff": float(da.mean()), "ci95": [float(np.percentile(boots, 2.5)), float(np.percentile(boots, 97.5))]}
+        # unconditional expected points
+        pts = a["ppr_actual"].to_numpy()[mask]
+        sim = a["sim"].to_numpy()[mask]
+        r["uncond_mae"] = {"A": float(np.mean(np.abs(pts - pa * sim))), "B": float(np.mean(np.abs(pts - pb * sim)))}
+        res[sub] = r
+    res["listed_frac"] = {n: {int(s): float(g["listed"].mean()) for (s,), g in d.group_by("season")} for n, d in parts.items()}
+    res["calibration_B_2025_2026"] = (parts["B_row_present"].filter(pl.col("season") >= 2025).with_columns(pl.col("p").qcut(10, allow_duplicates=True).alias("bin"))
+                                      .group_by("bin").agg(pl.col("p").mean().alias("pred"), pl.col("played").cast(pl.Float64).mean().alias("obs"), pl.len().alias("n")).sort("pred").select("pred", "obs", "n").to_dicts())
+    (settings.data_dir / "runs" / f"active_listed_compare_{datetime.now():%Y%m%d_%H%M%S}.json").write_text(json.dumps({**stamp(), "exploratory": True, **res}, indent=2, default=float), encoding="utf-8")
+    return res

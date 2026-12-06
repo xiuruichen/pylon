@@ -21,3 +21,16 @@ appearance-rate version (difference -0.412, 95% CI [-0.457, -0.367]); within-pos
 to the diagonal (e.g. 0.68 predicted, 0.67 observed). In the stacker's evaluation (design A x this probability, `stacker_v2.md`) the same comparison gives 3.448 vs 3.822.
 
 Limits: the final injury report is the last pre-gameday update, not the Sunday inactive list; "played" includes any snap; seasons 2020-2021 only provide training data for the earliest test year.
+
+## p-active-v2 check: the `listed` defect (2026-12-06, exploratory)
+
+The `listed` feature was built from `date_modified`, which is null for every 2025 and 2026 row (see `wire.md`), so it was false for all of those rows. The protocol was written in `docs/PLAN_V2.md` before the run. Variant B defines `listed` as "a report row exists for the player-week" in every season (the late-report guard is kept where a report date exists). Everything else is unchanged: same features, same LightGBM, walk-forward test seasons 2022-2026. Reproduce: `run_listed_compare()` in `backtest/active_eval.py`.
+
+| rows | Brier A (date) | Brier B (row) | B minus A (95% CI, week-clustered bootstrap) | unconditional MAE A / B |
+|---|---|---|---|---|
+| 2022-2026 | 0.11586 | 0.11577 | -0.00010 [-0.00017, -0.00003] | 3.5484 / 3.5488 |
+| 2025-2026 | 0.11425 | 0.11398 | -0.00027 [-0.00044, -0.00008] | 3.4519 / 3.4528 |
+
+Reading: the declared rule is met (the interval excludes zero), but the effect is tiny and does not reach expected points (unconditional MAE is not better). The defect was real but nearly harmless, because the report status and practice codes already carry the information `listed` adds. B is adopted as `p-active-v2` for correctness (train and serve now use the same definition); it should not be described as an accuracy gain. The frozen model is unchanged.
+
+A different problem shows in the 2025-2026 calibration table of B: at the low end the model over-predicts (predicted 0.09, observed 0.05; predicted 0.22, observed 0.14) and at the high end it under-predicts (predicted 0.985, observed 0.998). The model is under-confident in the recent seasons. That is a calibration drift, not a feature defect, and the next test is a recalibration step fitted on the previous season only.

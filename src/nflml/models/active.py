@@ -29,20 +29,23 @@ def injury_table() -> pl.DataFrame:
     ).unique(["season", "week", "player_id"], keep="last")
 
 
-def add_features(ev: pl.DataFrame) -> pl.DataFrame:
-    inj = injury_table()
+def add_features(ev: pl.DataFrame, listed_from_row: bool = False) -> pl.DataFrame:
+    """listed_from_row=True (p-active-v2): `listed` means a report row exists for the player-week, in every season.
+    The default keeps the original definition, which needs `date_modified` and is false for all of 2025-2026."""
+    inj = injury_table().with_columns(pl.lit(True).alias("_has_row"))
     d = ev.join(inj, on=["season", "week", "player_id"], how="left")
     # leakage guard: a report stamped on/after gameday is treated as unknown
     late = pl.col("report_date").is_not_null() & (pl.col("report_date") >= pl.col("gameday"))
+    listed = (pl.col("_has_row").fill_null(False) & ~late) if listed_from_row else (pl.col("report_date").is_not_null() & ~late)
     d = d.with_columns(
         pl.when(late).then(None).otherwise(pl.col("report_code")).alias("report_code"),
         pl.when(late).then(None).otherwise(pl.col("practice_code")).alias("practice_code"),
-        (pl.col("report_date").is_not_null() & ~late).alias("listed"),
+        listed.alias("listed"),
         late.alias("report_late"),
         pl.col("position").replace_strict({"QB": 0, "RB": 1, "WR": 2}, default=-1).alias("pos_code"),
         pl.col("ecr_rank").is_null().alias("ecr_missing"),
     )
-    return d.with_columns(pl.col("report_code").fill_null(0), pl.col("practice_code").fill_null(0))
+    return d.with_columns(pl.col("report_code").fill_null(0), pl.col("practice_code").fill_null(0)).drop("_has_row")
 
 
 INJURY_FEATURES = ["report_code", "practice_code", "listed"]
