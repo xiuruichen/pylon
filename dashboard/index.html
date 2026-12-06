@@ -1199,7 +1199,7 @@ const curView=()=>(document.querySelector('.view.on')||{id:'v-forecast'}).id.sli
 addEventListener('keydown',e=>{
   const t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA'||e.metaKey||e.ctrlKey||e.altKey)return;
   const v=curView();
-  if(e.key==='Enter'&&(e.target.classList.contains('row')||e.target.classList.contains('game'))){e.preventDefault();e.target.click();return}
+  if(e.key==='Enter'&&(e.target.classList.contains('row')||e.target.classList.contains('game')||e.target.classList.contains('wev'))){e.preventDefault();e.target.click();return}
   if(e.key>='1'&&e.key<='8'){showView(VIEWS[+e.key-1]);return}
   if(v!=='forecast'||!D)return;
   if(e.key==='/'){e.preventDefault();showView('forecast');$('#q').focus()}

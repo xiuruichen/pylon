@@ -62,7 +62,9 @@ def kickoffs(season: int, week: int) -> dict:
     et = ZoneInfo("America/New_York")
     out = {}
     for r in s.iter_rows(named=True):
-        ko = datetime.fromisoformat(f"{r['gameday']}T{r['gametime']}").replace(tzinfo=et).astimezone(timezone.utc)
+        if not r["gametime"]:   # kickoff not set yet: the team stays out of the map, so its players are treated as locked (never changed)
+            continue
+        ko =datetime.fromisoformat(f"{r['gameday']}T{r['gametime']}").replace(tzinfo=et).astimezone(timezone.utc)
         out[r["home_team"]] = out[r["away_team"]] = ko
     return out
 
@@ -107,7 +109,7 @@ def make_update(forecast: dict, snaps: list[dict], tab: dict, ko: dict, now: dat
             rc = pc = None
             if r and r["status"] in RC:
                 rc, pc, why = RC[r["status"]], PC[r["practice"]], f"official report: {r['status']}"
-            elif p["id"] in espn_out:
+            elif r is None and p["id"] in espn_out:   # ESPN only fills in for players the official page does not list
                 rc, pc, why = 4, 0, "ESPN lists out (newer than the forecast)"
             if rc:
                 v, n = lookup(tab, rc, pc, p["pos"])
@@ -135,10 +137,11 @@ def run(season: int, week: int, now: datetime | None = None) -> dict:
         return {"written": False, "reason": "no game-status report yet, or nothing would change"}
     ARCHIVE.mkdir(parents=True, exist_ok=True)
     sig = hashlib.sha256(json.dumps([(p["id"], round(p["p_active"], 6)) for p in out["players"]]).encode()).hexdigest()
-    for f in sorted(ARCHIVE.glob(f"forecast_{season}_w{week:02d}_{MODEL}_*.json")):
-        prev = json.loads(f.read_text(encoding="utf-8"))
+    files = sorted(ARCHIVE.glob(f"forecast_{season}_w{week:02d}_{MODEL}_*.json"))
+    if files:   # only the NEWEST file counts: a report that reverts to an older state must still produce a new newest file
+        prev = json.loads(files[-1].read_text(encoding="utf-8"))
         if hashlib.sha256(json.dumps([(p["id"], round(p["p_active"], 6)) for p in prev["players"]]).encode()).hexdigest() == sig:
-            return {"written": False, "reason": f"same probabilities as {f.name}"}
+            return {"written": False, "reason": f"same probabilities as {files[-1].name}"}
     name = f"forecast_{season}_w{week:02d}_{MODEL}_{now.strftime('%Y%m%dT%H%M%SZ')}.json"
     body = json.dumps(out, default=float)
     (ARCHIVE / name).write_text(body, encoding="utf-8")

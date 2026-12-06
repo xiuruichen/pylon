@@ -72,7 +72,7 @@ def diff_snapshots(prev: dict, cur: dict, resolver: Resolver | None = None) -> l
             d = STATUS_RANK.get(n["status"], 0) - STATUS_RANK.get(o["status"], 0)
             kind = "listed" if old is None else "cleared" if new is None else "downgrade" if d > 0 else "upgrade" if d < 0 else "status"
             ev.append({**base, "kind": kind, "field": "game status", "old": o["status"], "new": n["status"], "step": d})
-        if o["practice"] != n["practice"] and cur["source"] == "nfl":
+        if o["practice"] != n["practice"] and cur["source"] == "nfl" and old is not None and new is not None:   # a row appearing or vanishing is not a practice change
             d = PRACTICE_RANK.get(n["practice"], 0) - PRACTICE_RANK.get(o["practice"], 0)
             ev.append({**base, "kind": "practice", "field": "practice", "old": o["practice"], "new": n["practice"], "step": d})
         if old and new and o["body"] != n["body"] and o["status"] == n["status"] and o["practice"] == n["practice"]:
@@ -116,7 +116,7 @@ def board(snaps: list[dict], resolver: Resolver | None = None) -> list[dict]:
     rows = list(out.values())
     for e in rows:
         off = e["src"].get("nfl")
-        e["status"] = (off or e["src"].get("espn") or e["src"].get("sleeper"))["status"]
+        e["status"] = max((s["status"] for s in e["src"].values()), key=lambda x: STATUS_RANK.get(x, 0))   # the most serious designation any source shows (an official practice-only row must not hide ESPN's)
         e["practice"] = off["practice"] if off else "none"
         e["official"] = off is not None
     return sorted(rows, key=lambda e: (-STATUS_RANK.get(e["status"], 0), e["team"], e["name"]))

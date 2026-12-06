@@ -57,7 +57,8 @@ def poll_source(source: str, fetch=S.fetch_bytes, now: datetime | None = None, f
     t = now or _now()
     polls = read_polls(d)
     last = _last(polls, source, "hash")
-    if not force and last and (t - datetime.fromisoformat(last["fetched_at"])).total_seconds() < MIN_INTERVAL[source]:
+    recent = next((r for r in reversed(polls) if r["source"] == source), None)   # any attempt, failed or not, counts toward the interval
+    if not force and recent and (t - datetime.fromisoformat(recent["fetched_at"])).total_seconds() < MIN_INTERVAL[source]:
         return {"source": source, "skipped": "polled too recently"}
     url, parse, ext = SOURCES[source]
     rec = {"fetched_at": t.isoformat(timespec="seconds"), "source": source, "hash": None, "changed": False, "rows": None, "error": None}
@@ -65,7 +66,7 @@ def poll_source(source: str, fetch=S.fetch_bytes, now: datetime | None = None, f
     try:
         raw = fetch(url)
         parsed = parse(raw)
-        rows = parsed["rows"]
+        rows = S.sanitize(parsed["rows"])
         rec["rows"], rec["hash"] = len(rows), S.content_hash(rows)
         rec["season"], rec["week"] = parsed.get("season"), parsed.get("week")
         if not last or last["hash"] != rec["hash"]:

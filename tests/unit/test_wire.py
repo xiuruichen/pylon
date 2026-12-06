@@ -125,3 +125,19 @@ def test_wire_update_rules():
     # a practice-only report (almost no game designations) must not change anything
     practice_only = [snap("2026-12-03T21:00:00+00:00", [row("A One", "limited", "none")] * 3)]
     assert U.make_update(fc, practice_only, tab, ko, datetime(2026, 12, 4, tzinfo=timezone.utc), res) is None
+
+
+def test_checker_fixes():
+    # board shows the most serious designation any source has
+    s_nfl = {"source": "nfl", "fetched_at": "2026-12-02T20:00:00+00:00", "season": 2026, "week": 13, "hash": "a", "rows": [row("A One", "limited", "none")]}
+    s_espn = {"source": "espn", "fetched_at": "2026-12-02T20:01:00+00:00", "season": 2026, "week": None, "hash": "b", "rows": [row("A One", "none", "out", source="espn")]}
+    assert feed.board([s_nfl, s_espn])[0]["status"] == "out"
+    # a row vanishing is 'cleared', never a practice change
+    a = snap("2026-12-03T20:00:00+00:00", [row("A One", "limited", "questionable")])
+    b = snap("2026-12-04T20:00:00+00:00", [])
+    assert {e["kind"] for e in feed.build_events([a, b])} == {"cleared"}
+    # a table with no team title fails loudly instead of borrowing the previous team's
+    with pytest.raises(ValueError):
+        S.parse_nfl(HTML.replace('<div class="nfl-t-stats__title"><div class="d3-o-section-sub-title"><span>Rams</span></div></div>', ""))
+    # markup characters from third-party pages are stripped before they can reach the dashboard
+    assert S.sanitize([{"name": 'A<img src=x onerror="y">', "body": "", "pos": "", "team": "KC"}])[0]["name"] == "Aimg src=x onerror=y"

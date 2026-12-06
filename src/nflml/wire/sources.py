@@ -112,7 +112,9 @@ class _NflParser(HTMLParser):
             self._cells = None
         elif tag == "table" and self._in_table:
             self.tables.append((self._title or "", self._rows, self._slugs))
-            self._in_table = False
+            if not self._title:
+                raise ValueError("nfl.com injury page: a report table has no team title (page layout changed?)")
+            self._in_table, self._title = False, None   # each table must bring its own title
 
     def handle_data(self, data):
         if self._cap and self._cap[0] in ("abbr", "nick", "title", "cell"):
@@ -167,6 +169,14 @@ def parse_sleeper(raw: bytes) -> dict:
                      "body": v.get("injury_body_part") or "", "practice": "none", "status": norm_status(v["injury_status"]), "ts": None,
                      "slug": None, "espn_id": v.get("espn_id") and str(v["espn_id"]), "gsis_id": v.get("gsis_id")})
     return {"rows": rows}
+
+
+def sanitize(rows: list[dict]) -> list[dict]:
+    """Strip markup characters from text fields: they come from third-party pages and are later shown in the dashboard."""
+    for r in rows:
+        for k in ("name", "body", "pos", "team"):
+            r[k] = re.sub(r"[<>\"`]", "", r.get(k) or "")
+    return rows
 
 
 def content_hash(rows: list[dict]) -> str:
