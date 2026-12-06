@@ -54,7 +54,7 @@ def test_content_hash_ignores_row_order_and_changes_with_facts():
 
 
 def snap(t, rows, week=13, source="nfl"):
-    return {"source": source, "fetched_at": t, "season": 2026, "week": week, "rows": rows}
+    return {"source": source, "fetched_at": t, "season": 2026, "week": week, "hash": "h" + t, "rows": rows}
 
 
 def row(name, practice="full", status="none", team="KC", **kw):
@@ -100,3 +100,28 @@ def test_poll_logs_archives_only_on_change(tmp_path, monkeypatch):
     assert len(list((tmp_path / "wire" / "snap").glob("nfl_*.json"))) == 1   # unchanged page: logged, not re-archived
     bad = capture.poll_source("nfl", fetch=lambda u: b"<html></html>", force=True)
     assert bad["error"] and len(capture.read_polls()) == 3   # a layout failure is logged, never raised
+
+
+def test_wire_update_rules():
+    from datetime import datetime, timezone
+
+    from nflml.wire import update as U
+
+    tab = {"level": {2: (68, 100), 4: (0, 100)}, "cell": {(2, 2, "WR"): (30, 50)}}
+    v, n = U.lookup(tab, 2, 2, "WR")
+    assert n == 50 and abs(v - (30 + 10 * 0.68) / 60) < 1e-9          # cell rate shrunk toward the designation level
+    assert U.lookup(tab, 4, 3, "RB")[0] == 0.0                          # an 'out' designation has never played in the lookup
+    res = feed.Resolver([{"gsis_id": "g1", "name": "A One", "team": "KC"}, {"gsis_id": "g2", "name": "B Two", "team": "KC"}, {"gsis_id": "g3", "name": "C Three", "team": "DAL"}])
+    rows = [row("A One", "limited", "questionable")] + [row(f"X{i}", "dnp", "out") for i in range(12)] + [row("C Three", "limited", "out", team="DAL")]
+    snaps = [snap("2026-12-05T21:00:00+00:00", rows)]
+    mk = lambda i, t: {"id": i, "name": i, "team": t, "pos": "WR", "p_active": 0.9, "stack": 10.0, "expected": 9.0}
+    fc = {"season": 2026, "week": 13, "generated_at": "2026-12-05T03:00:00+00:00", "model_version": "stacker-v2", "players": [mk("g1", "KC"), mk("g2", "KC"), mk("g3", "DAL")]}
+    ko = {"KC": datetime(2026, 12, 6, 18, 0, tzinfo=timezone.utc), "DAL": datetime(2026, 12, 6, 15, 0, tzinfo=timezone.utc)}
+    out = U.make_update(fc, snaps, tab, ko, datetime(2026, 12, 6, 16, 0, tzinfo=timezone.utc), res)
+    by = {p["id"]: p for p in out["players"]}
+    assert abs(by["g1"]["p_active"] - 0.9) > 0.01 and by["g1"]["p_active_forecast"] == 0.9 and abs(by["g1"]["expected"] - 10 * by["g1"]["p_active"]) < 1e-9
+    assert by["g2"]["wire"] == {"unchanged": True}                      # not on the report: untouched
+    assert by["g3"]["wire"] == {"locked": True} and by["g3"]["p_active"] == 0.9   # kicked off already: untouched and excluded from scoring
+    # a practice-only report (almost no game designations) must not change anything
+    practice_only = [snap("2026-12-03T21:00:00+00:00", [row("A One", "limited", "none")] * 3)]
+    assert U.make_update(fc, practice_only, tab, ko, datetime(2026, 12, 4, tzinfo=timezone.utc), res) is None

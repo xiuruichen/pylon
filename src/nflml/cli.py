@@ -468,5 +468,21 @@ def wire_build():
     typer.echo(json.dumps(build(), indent=2))
 
 
+@app.command()
+def wire_update(season: int = 2026, week: int = 13):
+    """Write a stacker-v2-wire forecast (P(active) updated from the latest official report) into forecasts/wire/. Prospective only."""
+    from nflml.wire.update import run
+
+    typer.echo(json.dumps(run(season, week), indent=2))
+
+
+@app.command()
+def wire_score(season: int = 2026, week: int = 13):
+    """Score every wire update of a week against who played (before vs after the update, unlocked players, finished games)."""
+    from nflml.wire.update import score
+
+    typer.echo(json.dumps(score(season, week), indent=2))
+
+
 if __name__ == "__main__":
     app()
