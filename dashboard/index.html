@@ -31,7 +31,8 @@ nav button{background:none;border:0;border-bottom:2px solid transparent;color:va
 nav button.on{color:var(--ink);border-bottom-color:var(--purple)}
 .view{display:none;min-height:0} .view.on{display:grid}
 #v-forecast{grid-template-columns:300px minmax(0,1fr) 380px}
-@media (max-width:1320px) and (min-width:1001px){#v-forecast{grid-template-columns:250px minmax(0,1fr) 330px}}
+#v-wire{grid-template-columns:290px minmax(0,1fr) 370px}
+@media (max-width:1320px) and (min-width:1001px){#v-forecast{grid-template-columns:250px minmax(0,1fr) 330px}#v-wire{grid-template-columns:250px minmax(0,1fr) 330px}}
 section{border-right:1px solid var(--line);min-height:0;display:flex;flex-direction:column}
 section:last-child{border-right:0}
 .hd{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;color:var(--mut);text-transform:uppercase}
@@ -238,6 +239,26 @@ nav button.on{border-bottom-color:transparent}
 }
 .card:hover,.game:hover{background-image:radial-gradient(200px circle at var(--cx,50%) var(--cy,50%),rgba(139,123,255,.075),transparent 70%)}
 .clean .detail>*,.clean .gb i{animation:none}
+/* wire: the injury-report feed */
+.wsep{width:1px;height:18px;background:var(--line2);margin:0 2px}
+.wside{padding:12px 14px;font-family:var(--mono);font-size:11px;color:var(--mut);line-height:1.6}
+.wside h5{margin:14px 0 6px;font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)} .wside h5:first-child{margin-top:0}
+.wsrc{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--line)} .wsrc b{color:var(--ink);font-weight:500} .wsrc em{font-style:normal;color:var(--dim)}
+.wsrc .live{color:var(--teal)} .wsrc .stale{color:var(--yellow)} .wsrc .bad{color:var(--red)}
+.wday{padding:7px 14px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
+.wev{display:grid;grid-template-columns:58px 22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid #15151a;cursor:pointer;font-family:var(--mono);font-size:11px;transition:background-color .14s,box-shadow .14s}
+.wev:hover{background:#12121a} .wev.sel{background:#161625;box-shadow:inset 3px 0 0 var(--tc,var(--purple))}
+.wev .wt{color:var(--dim)} .wev .ar{font-weight:700;text-align:center}
+.wev .ar.dn{color:var(--red)} .wev .ar.up{color:var(--teal)} .wev .ar.ls{color:var(--yellow)} .wev .ar.nt{color:var(--mut)}
+.wev .wm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut)} .wev .wm b{color:var(--ink);font-family:var(--sans);font-size:13px;font-weight:500;margin-right:6px}
+.wev .wsrcTag{font-size:9.5px;letter-spacing:.1em;color:var(--dim);border:1px solid var(--line2);border-radius:99px;padding:1px 7px}
+.wchip{display:inline-block;font-family:var(--mono);font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:3px;margin-left:6px;color:var(--bg);vertical-align:1px}
+.wchip.questionable{background:var(--yellow)} .wchip.doubtful{background:#ff9f43} .wchip.out,.wchip.inactive{background:var(--red)} .wchip.ir,.wchip.pup,.wchip.nfi,.wchip.suspended,.wchip.covid,.wchip.na{background:#7a7a88}
+.wprac{display:inline-block;font-family:var(--mono);font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:3px}
+.wprac.dnp{background:rgba(255,107,107,.18);color:var(--red)} .wprac.limited{background:rgba(255,200,87,.16);color:var(--yellow)} .wprac.full{background:rgba(46,230,194,.14);color:var(--teal)} .wprac.none{color:var(--dim)}
+.wtl{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.wtl div{display:grid;grid-template-columns:96px auto 1fr;gap:10px;align-items:center;font-family:var(--mono);font-size:11px;color:var(--mut)}
+.wempty{padding:28px 18px;font-family:var(--mono);font-size:11.5px;color:var(--mut);line-height:1.7;max-width:640px}
 /* team colors: the page picks up the color of the selected player's team */
 .tdot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:0}
 .game::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--ta,var(--purple)),var(--tc,var(--purple)));opacity:0;transition:opacity .14s}
@@ -262,7 +283,7 @@ tr.row:not(.cmp):not(.sel):hover td:first-child{box-shadow:inset 2px 0 0 var(--t
   <div class="prov" id="prov"></div>
 </header>
 <nav id="nav"><i id="nbar"></i>
-  <button data-v="forecast" class="on">Forecast</button><button data-v="games">Games</button><button data-v="field">Field</button><button data-v="decide">Decide</button><button data-v="prospects">Prospects</button>
+  <button data-v="forecast" class="on">Forecast</button><button data-v="games">Games</button><button data-v="wire">Wire</button><button data-v="field">Field</button><button data-v="decide">Decide</button><button data-v="prospects">Prospects</button>
   <button data-v="record">Track record</button><button data-v="how">How it works</button>
 </nav>
 <div class="view on" id="v-forecast">
@@ -284,6 +305,26 @@ tr.row:not(.cmp):not(.sel):hover td:first-child{box-shadow:inset 2px 0 0 var(--t
   </section>
 </div>
 <div class="view" id="v-games"><div class="card" id="g-table"></div><div class="card" id="g-eval"></div><div class="card" id="g-match"></div></div>
+<div class="view" id="v-wire">
+  <section>
+    <div class="hd">Capture <span class="sp"></span><span id="wstat"></span></div>
+    <div class="scroll"><div id="wside" class="wside"></div></div>
+  </section>
+  <section>
+    <div class="tools">
+      <button class="pill on" data-wm="feed">FEED</button><button class="pill" data-wm="board">BOARD</button>
+      <span class="wsep"></span>
+      <button class="pill on" data-wf="all">ALL</button><button class="pill" data-wf="down">DOWNGRADES</button><button class="pill" data-wf="up">UPGRADES</button>
+      <select id="wteam" aria-label="team"></select>
+      <input type="search" id="wq" placeholder="search player">
+    </div>
+    <div class="tblwrap"><div id="wmain"></div></div>
+  </section>
+  <section>
+    <div class="hd">Player <span class="sp"></span><span>click a row</span></div>
+    <div class="scroll"><div id="wdetail" class="detail"></div></div>
+  </section>
+</div>
 <div class="view" id="v-field">
   <section>
     <div class="tools"><select id="fgame" aria-label="game"></select><button class="pill on" data-fs="away"></button><button class="pill" data-fs="home"></button><span class="sp"></span>
@@ -330,14 +371,14 @@ async function load(){
   $('#wk').innerHTML=ALL.forecasts.map((f,i)=>`<option value="${i}">${f.season} · week ${f.week} · ${f.model_version||'stacker-v1'}${f.replay?' · REPLAY (mock-live)':''}</option>`).join('');
   $('#wk').value=state.fi; $('#wk').onchange=e=>{state.fi=+e.target.value;setForecast()};
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{showView(b.dataset.v);tick(520)});
-  setForecast(); initDecide(); initProspects(); renderRecord(); renderHow(); renderGames(); renderMatchup();
+  setForecast(); initDecide(); initProspects(); renderRecord(); renderHow(); renderGames(); renderMatchup(); initWire(); drawTable();
 }
 function showView(v){cancelAnimationFrame(state.anim);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));placeNav();
   $('#wk').style.display=v==='forecast'?'':'none';
   if(v==='forecast')state.sel&&renderDetail(); if(v==='prospects')drawProspects();
   if(v==='field'){fieldStart()}else fieldStop();
-  document.title='Pylon · '+({forecast:'forecasts',games:'games',field:'field',decide:'decide',prospects:'prospects',record:'track record',how:'how it works'})[v];writeHash();}
+  document.title='Pylon · '+({forecast:'forecasts',games:'games',wire:'injury wire',field:'field',decide:'decide',prospects:'prospects',record:'track record',how:'how it works'})[v];writeHash();}
 
 function setForecast(){
   D=ALL.forecasts[state.fi]; state.sel=null;state.cmp=null;state.game=null;
@@ -427,7 +468,7 @@ function fan(c,p,hx=null){
 }
 function drawTable(){
   const all=rows(),r=all.slice(0,MAXROWS);
-  $('#tbl tbody').innerHTML=r.map(p=>`<tr tabindex="0" class="row ${state.sel===p?'sel':''} ${state.cmp===p?'cmp':''}" data-i="${p._i}" style="--tc:${tcol(p.team)}"><td class="nm"><span class="pos ${p.pos}">${p.pos}</span>${p.name}<small><i class="tdot" style="background:${tcol(p.team)}"></i>${p.team} vs ${p.opp}${p.status?` · <span class="st">${p.status}</span>`:''}</small></td>
+  $('#tbl tbody').innerHTML=r.map(p=>`<tr tabindex="0" class="row ${state.sel===p?'sel':''} ${state.cmp===p?'cmp':''}" data-i="${p._i}" style="--tc:${tcol(p.team)}"><td class="nm"><span class="pos ${p.pos}">${p.pos}</span>${p.name}${wchip(WBY[p.id]&&WBY[p.id].status)}<small><i class="tdot" style="background:${tcol(p.team)}"></i>${p.team} vs ${p.opp}${p.status?` · <span class="st">${p.status}</span>`:''}</small></td>
     <td>${pct(p.p_active)}</td><td class="big">${f1(p.stack)}</td><td>${f1(p.expected)}</td><td>${f1(p.sim_if_plays)}</td><td>${f1(p.ecr_pts)}</td><td><canvas class="fan" data-i="${p._i}" aria-label="${fanTip(p)}"></canvas></td></tr>`).join('')||'<tr><td colspan="7" class="empty">no players match</td></tr>';
   if(all.length>MAXROWS)$('#tbl tbody').insertAdjacentHTML('beforeend',`<tr><td colspan="7" class="empty">showing the first ${MAXROWS} of ${all.length} players: filter or search to narrow</td></tr>`);
   document.querySelectorAll('canvas.fan').forEach(c=>fan(c,D.players[+c.dataset.i]));
@@ -494,8 +535,12 @@ function renderDetail(){
     <div><span>Simulator</span>${f1(p.sim_if_plays)}</div><div><span>Consensus</span>${f1(p.ecr_pts)}</div>
     <div><span>Δ vs consensus</span>${d==null?'–':(d>=0?'+':'')+d.toFixed(1)}</div><div><span>ECR rank</span>${p.ecr_rank==null?'–':p.ecr_rank.toFixed(1)}</div>
     <div><span>Target share</span>${p.tgt_share==null?'–':pct(p.tgt_share)}</div><div><span>Carry share</span>${p.carry_share==null?'–':pct(p.carry_share)}</div></div></div>`;
+  const wb=WBY[p.id];
+  if(wb)h+=`<div class="card"><h4>Injury wire · latest</h4><div class="kv"><div><span>Status now</span>${wchip(wb.status)||'no designation'}</div><div><span>Practice (official)</span>${wprac(wb.practice)}</div></div>
+    <button class="pill" id="wgo" style="margin-top:10px">open in wire</button><div class="note" style="margin-top:8px">This forecast was made before kickoff and does not change when a later report arrives.</div></div>`;
   h+=`<div class="note">${D.notes.join('<br><br>')}</div>`;
   $('#detail').innerHTML=h;
+  {const g=$('#wgo');if(g)g.onclick=()=>{WS.sel=wb;showView('wire');renderWire()}}
   $('#cmpbtn').onclick=()=>{if(state.cmp){state.cmp=null;state.cmpMode=false}else state.cmpMode=!state.cmpMode;drawTable();renderDetail()};
   const series=[{p,col:c1}].concat(q?[{p:q,col:c2}]:[]),fresh=state.shown!==p;state.shown=p;
   cancelAnimationFrame(state.anim);
@@ -1057,15 +1102,102 @@ function renderHow(){
 let resizeRaf=0;
 addEventListener('resize',()=>{cancelAnimationFrame(resizeRaf);resizeRaf=requestAnimationFrame(()=>{fieldSize();state.sel&&$('#v-forecast').classList.contains('on')&&renderDetail();$('#v-prospects').classList.contains('on')&&drawProspects()})});
 
+/* ---------------- wire: official injury reports, every release ---------------- */
+// Source: wire.json (nflml wire-build) from timestamped captures of the official NFL injury report, ESPN and Sleeper. The time shown is when the
+// poller FIRST SAW a state, which can be later than the moment it was published; commentary text from the sources is not shown.
+const WS={m:'feed',f:'all',team:'ALL',q:'',sel:null};
+const SNAME={questionable:'questionable',doubtful:'doubtful',out:'out',inactive:'inactive',ir:'injured reserve',pup:'PUP',nfi:'NFI',suspended:'suspended',covid:'COVID list',na:'not available',probable:'probable',none:'no designation'};
+const SABB={questionable:'Q',doubtful:'D',out:'OUT',inactive:'OUT',ir:'IR',pup:'PUP',nfi:'NFI',suspended:'SUS',covid:'COV',na:'NA',probable:'P',none:'–'};
+const PRAC={dnp:['DNP','did not practice'],limited:['LP','limited'],full:['FP','full'],none:['–','none listed']};
+const SRC={nfl:'NFL',espn:'ESPN',sleeper:'SLEEPER'};
+let WIRE=null,WBY={};
+const wtime=t=>new Date(t).toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'});
+const wday=t=>new Date(t).toLocaleDateString([], {weekday:'long',month:'short',day:'numeric'});
+const ago=t=>{const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000));return m<2?'just now':m<90?m+' min ago':m<48*60?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+function wchip(st){return st&&st!=='none'?`<span class="wchip ${st}" title="${SNAME[st]||st}">${SABB[st]||st}</span>`:''}
+function wprac(p){const x=PRAC[p]||PRAC.none;return `<span class="wprac ${PRAC[p]?p:'none'}" title="${x[1]}">${x[0]}</span>`}
+function evText(e){
+  if(e.kind==='listed')return `listed ${SNAME[e.new]||e.new}`;
+  if(e.kind==='cleared')return `cleared (was ${SNAME[e.old]||e.old})`;
+  if(e.kind==='practice')return `practice: ${(PRAC[e.old]||PRAC.none)[1]} → ${(PRAC[e.new]||PRAC.none)[1]}`;
+  if(e.kind==='body')return `injury: ${e.old||'–'} → ${e.new||'–'}`;
+  return `${SNAME[e.old]||e.old} → ${SNAME[e.new]||e.new}`}
+const evDir=e=>e.kind==='listed'?(['questionable','doubtful','out','ir','inactive','pup','nfi','suspended','covid','na'].includes(e.new)?-1:0):e.kind==='cleared'?1:e.kind==='body'?0:-Math.sign(e.step||0);   // -1 worse, +1 better
+function wentry(e){return WIRE.board.find(b=>b.team===e.team&&b.name===e.name)||{team:e.team,name:e.name,pos:e.pos,gsis:e.gsis,status:e.new,practice:'none',src:{},tl:[],official:false}}
+function initWire(){
+  const W=WIRE=ALL.wire;
+  if(!W||!W.summary){$('#wmain').innerHTML='<div class="wempty">No injury-report captures in this build. Run <b>nflml wire-poll</b> (or <b>wire-watch</b>) and rebuild.</div>';$('#wside').innerHTML='';return}
+  WBY={};W.board.forEach(b=>{if(b.gsis)WBY[b.gsis]=b});
+  const teams=[...new Set(W.board.map(b=>b.team))].sort();
+  $('#wteam').innerHTML='<option value="ALL">all teams</option>'+teams.map(t=>`<option value="${t}">${t}</option>`).join('');
+  $('#wteam').onchange=e=>{WS.team=e.target.value;renderWire()};
+  $('#wq').oninput=e=>{WS.q=e.target.value.toLowerCase();renderWire()};
+  document.querySelectorAll('.pill[data-wm]').forEach(b=>b.onclick=()=>{WS.m=b.dataset.wm;document.querySelectorAll('.pill[data-wm]').forEach(x=>x.classList.toggle('on',x===b));renderWire()});
+  document.querySelectorAll('.pill[data-wf]').forEach(b=>b.onclick=()=>{WS.f=b.dataset.wf;document.querySelectorAll('.pill[data-wf]').forEach(x=>x.classList.toggle('on',x===b));renderWire()});
+  WS.sel=W.board.find(b=>b.status!=='none'&&b.gsis&&D&&D.players.some(p=>p.id===b.gsis&&p.team===MY))||W.board.find(b=>b.status!=='none')||W.board[0]||null;
+  renderWire();
+}
+function renderWire(){wireSide();wireMain();wireDetail()}
+function wireSide(){
+  const S=WIRE.summary,st=S.sources,old=S.last_poll&&(Date.now()-new Date(S.last_poll))>3*3600e3;
+  $('#wstat').innerHTML=S.last_poll?`<span class="${old?'stale':'live'}">${old?'last capture ':''}${ago(S.last_poll)}</span>`:'';
+  const src=(k,l,note)=>{const x=st[k];return `<div class="wsrc"><b>${l}</b><span>${x.polls?x.rows+' rows':'–'}</span><em>${note}</em><em>${x.polls} poll${x.polls===1?'':'s'} · ${x.changes} change${x.changes===1?'':'s'}${x.errors?` · <span class="bad">${x.errors} errors</span>`:''}</em></div>`};
+  const lst=WIRE.board.filter(b=>b.status!=='none'),cnt=k=>lst.filter(b=>b.status===k).length;
+  $('#wside').innerHTML=`<h5>Week ${WIRE.week}, ${WIRE.season}</h5>
+    <div>${lst.length} players with a designation<br>${cnt('out')+cnt('inactive')} out · ${cnt('doubtful')} doubtful · ${cnt('questionable')} questionable · ${cnt('ir')} on IR</div>
+    <h5>Sources</h5>${src('nfl','NFL official report','practice level and game status')}${src('espn','ESPN','status, body part, entry time')}${src('sleeper','Sleeper','status (read once a day)')}
+    <h5>How to read this</h5>
+    <div>Capture started ${wtime(S.first_poll)} (${wday(S.first_poll)}). Nothing earlier was recorded.<br>Each time is when the poller first saw a state, not when it was published: the gap is at most the polling interval, and longer if the poller was not running.<br>${S.events} changes seen so far. ${S.listed_unmatched} listed players could not be matched to a player id (no fuzzy matching).<br>Commentary text from ESPN and Sleeper is not shown here: only status, practice level, body part and times.</div>`;
+}
+function wireMain(){
+  const m=$('#wmain'),W=WIRE,q=WS.q,okT=x=>WS.team==='ALL'||x.team===WS.team,okQ=x=>!q||x.name.toLowerCase().includes(q);
+  if(WS.m==='board'){
+    const rows=W.board.filter(b=>okT(b)&&okQ(b)&&(b.status!=='none'||b.practice==='dnp'||b.practice==='limited')).slice(0,400);   // everyone with a designation or a non-full practice
+    m.innerHTML=`<table><thead><tr><th style="text-align:left;padding-left:14px">Player</th><th>Practice</th><th>Status</th><th>Injury</th><th>ESPN</th><th>Updated</th></tr></thead><tbody>`+rows.map(b=>{const o=b.src.nfl||{},e=b.src.espn||{};
+      return `<tr class="row${WS.sel===b?' sel':''}" tabindex="0" data-n="${b.team}|${b.name}" style="--tc:${tcol(b.team)}"><td class="nm"><span class="pos ${b.pos}">${b.pos}</span>${b.name}<small><i class="tdot" style="background:${tcol(b.team)}"></i>${b.team}</small></td>
+      <td>${wprac(b.practice)}</td><td>${wchip(b.status)||'<span class="dim">–</span>'}</td><td>${o.body||e.body||'–'}</td><td>${e.status?wchip(e.status)||'–':'–'}</td><td>${e.ts?wtime(e.ts):'–'}</td></tr>`}).join('')+`</tbody></table>`||'';
+    if(!rows.length)m.innerHTML='<div class="wempty">no players match</div>';
+    m.querySelectorAll('tr.row').forEach(tr=>tr.onclick=()=>{WS.sel=W.board.find(b=>b.team+'|'+b.name===tr.dataset.n);renderWire()});
+    return}
+  let ev=W.events.filter(e=>okT(e)&&okQ(e)).slice().reverse();
+  if(WS.f==='down')ev=ev.filter(e=>evDir(e)<0);else if(WS.f==='up')ev=ev.filter(e=>evDir(e)>0);
+  if(!ev.length){m.innerHTML=`<div class="wempty">${W.events.length?'No changes match these filters.':`No changes seen yet. The poller has recorded ${W.summary.polls} polls since ${wtime(W.summary.first_poll)} and the reports have not changed since the first capture. A change shows up here the next time a source updates (practice reports Wednesday to Friday, status and inactives through game day).`}</div>`;return}
+  let last='',h='';
+  ev.slice(0,300).forEach(e=>{const d=wday(e.t);if(d!==last){h+=`<div class="wday">${d}</div>`;last=d}
+    const dir=evDir(e),ar=dir<0?['▼','dn']:dir>0?['▲','up']:e.kind==='listed'?['+','ls']:['•','nt'];
+    h+=`<div class="wev${WS.sel&&WS.sel.team===e.team&&WS.sel.name===e.name?' sel':''}" tabindex="0" data-id="${e.id}" style="--tc:${tcol(e.team)}" title="first seen ${new Date(e.t).toLocaleString()}">
+      <span class="wt">${wtime(e.t).replace(/^\w+ /,'')}</span><span class="ar ${ar[1]}">${ar[0]}</span>
+      <span class="wm"><b>${e.name}</b><i class="tdot" style="background:${tcol(e.team)}"></i>${e.team} ${e.pos} · ${evText(e)}${e.body&&e.kind!=='body'?' · '+e.body:''}</span><span class="wsrcTag">${SRC[e.source]}</span></div>`});
+  m.innerHTML=h;
+  m.querySelectorAll('.wev').forEach(r=>r.onclick=()=>{WS.sel=wentry(W.events.find(e=>e.id===+r.dataset.id));renderWire()});
+}
+function wireDetail(){
+  const b=WS.sel,el=$('#wdetail');if(!b){el.innerHTML='<div class="wempty">no player selected</div>';return}
+  const o=b.src.nfl,e=b.src.espn,s=b.src.sleeper,fp=b.gsis&&D?D.players.find(p=>p.id===b.gsis):null;
+  const evs=WIRE.events.filter(x=>x.team===b.team&&x.name===b.name).slice().reverse().slice(0,8);
+  el.style.setProperty('--tc',tcol(b.team));
+  const line=(l,x)=>x?`<div><span>${l}</span>${wchip(x.status)||'none'}${x.body?' '+x.body:''}</div>`:`<div><span>${l}</span>not listed</div>`;
+  let h=`<div class="d1"><div class="dn"><h2>${b.name}</h2><div class="sub"><span class="pos ${b.pos}">${b.pos}</span><i class="tdot" style="background:${tcol(b.team)}"></i>${b.team}${b.gsis?'':' · no player id match'}</div></div>
+    <div class="bignum" style="font-size:30px">${b.status==='none'?'–':SABB[b.status]}<small>${b.status==='none'?'NO DESIGNATION':(SNAME[b.status]||b.status).toUpperCase()}</small></div></div>
+    <div class="card"><h4>Right now, by source</h4><div class="kv">${line('Official (NFL)',o&&{status:o.status,body:o.body})}${line('ESPN',e&&{status:e.status,body:e.body})}
+      <div><span>Practice (official)</span>${o?wprac(o.practice):'–'}</div><div><span>Sleeper</span>${s?wchip(s.status)||'none':'not listed'}</div>
+      ${e&&e.ts?`<div><span>ESPN entry time</span>${wtime(e.ts)}</div>`:''}${e&&e.return?`<div><span>ESPN return date</span>${e.return}</div>`:''}</div></div>`;
+  h+=`<div class="card"><h4>Official report, this week (as first seen)</h4>${b.tl&&b.tl.length?`<div class="wtl">`+b.tl.map(x=>`<div><span>${wtime(x[0])}</span>${wprac(x[1])}<span>${wchip(x[2])||'no game designation'}</span></div>`).join('')+`</div>`:'<div class="note">no official-report state captured for this player this week</div>'}</div>`;
+  h+=`<div class="card"><h4>Changes seen</h4>${evs.length?evs.map(x=>`<div class="comp"><b>${evText(x)}</b><span>${SRC[x.source]} · ${wtime(x.t)}</span></div>`).join(''):'<div class="note">none since capture started</div>'}</div>`;
+  if(fp)h+=`<div class="card"><h4>Forecast, this week</h4><div class="kv"><div><span>Stack (if plays)</span>${f1(fp.stack)}</div><div><span>Chance of playing</span>${pct(fp.p_active)}</div><div><span>Expected</span>${f1(fp.expected)}</div><div><span>Archived status</span>${fp.status||'none'}</div></div>
+    <button class="pill" id="wopen" style="margin-top:10px">open in forecast</button><div class="note" style="margin-top:8px">The forecast above was generated before kickoff from the information it recorded; it does not change when a later report arrives.</div></div>`;
+  el.innerHTML=h;
+  const bt=$('#wopen');if(bt)bt.onclick=()=>{showView('forecast');select(fp);const r=document.querySelector('tr.row.sel');if(r)r.scrollIntoView({block:'nearest'})};
+}
 /* ---------------- keyboard and shareable state ---------------- */
-// keys: 1-7 switch tabs; "/" focuses search; up/down walk the forecast table; "c" starts a compare. The Field keeps its own arrows/space/N.
-const VIEWS=['forecast','games','field','decide','prospects','record','how'];
+// keys: 1-8 switch tabs; "/" focuses search; up/down walk the forecast table; "c" starts a compare. The Field keeps its own arrows/space/N.
+const VIEWS=['forecast','games','wire','field','decide','prospects','record','how'];
 const curView=()=>(document.querySelector('.view.on')||{id:'v-forecast'}).id.slice(2);
 addEventListener('keydown',e=>{
   const t=e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA'||e.metaKey||e.ctrlKey||e.altKey)return;
   const v=curView();
   if(e.key==='Enter'&&(e.target.classList.contains('row')||e.target.classList.contains('game'))){e.preventDefault();e.target.click();return}
-  if(e.key>='1'&&e.key<='7'){showView(VIEWS[+e.key-1]);return}
+  if(e.key>='1'&&e.key<='8'){showView(VIEWS[+e.key-1]);return}
   if(v!=='forecast'||!D)return;
   if(e.key==='/'){e.preventDefault();showView('forecast');$('#q').focus()}
   else if(e.key==='ArrowDown'||e.key==='ArrowUp'){const r=rows().slice(0,MAXROWS);if(!r.length)return;e.preventDefault();

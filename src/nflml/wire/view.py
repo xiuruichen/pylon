@@ -32,8 +32,12 @@ def build() -> dict:
     res = make_resolver()
     ev = feed.build_events(snaps, res)
     bd = feed.board(snaps, res)
-    out = {"summary": feed.summary(polls, ev, bd), "events": ev[-MAX_EVENTS:], "board": bd, "timelines": feed.timelines(snaps),
-           "season": max((s.get("season") or 0) for s in snaps), "week": max((s.get("week") or 0) for s in snaps if s["source"] == "nfl")}
+    season = max((s.get("season") or 0) for s in snaps)
+    week = max((s.get("week") or 0) for s in snaps if s["source"] == "nfl")
+    tl = feed.timelines(snaps)
+    for e in bd:   # each board row carries the sequence of official-report states seen this week (practice, game status)
+        e["tl"] = tl.get(f"{e['team']}|{feed.name_key(e['name'])}|{season}|{week}", [])
+    out = {"summary": feed.summary(polls, ev, bd), "events": ev[-MAX_EVENTS:], "board": bd, "season": season, "week": week}
     p = ROOT / "dashboard" / "data" / "wire.json"
     p.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
     return out["summary"]
