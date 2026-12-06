@@ -129,7 +129,7 @@ export const DecisionsSchema = z.object({
   actions: z.array(z.string()),
   ytg: z.array(z.number()),
   yl: z.array(z.number()),
-  q: z.array(z.array(z.array(z.number()))), // [ytg][yl][action] expected points
+  q: z.array(z.array(z.array(z.number().nullable()))), // [ytg][yl][action] expected points; null = choice unavailable
   kickoff_value: z.number(),
   fitted_through: z.number(),
 })
@@ -148,8 +148,8 @@ export type Drives = z.infer<typeof DrivesSchema>
 
 // ---- prospects ----------------------------------------------------------------------------------------------------------
 export const ProspectSchema = z.object({
-  name: z.string(), cls: z.number(), pos: z.string(), pick: z.number(), y1: z.number(), y2: z.number(), x: z.number(), y: z.number(),
-  comps: z.array(z.object({ name: z.string(), cls: z.number(), pick: z.number(), y1: z.number(), y2: z.number(), dist: z.number() })),
+  name: z.string(), cls: z.number(), pos: z.string(), pick: z.number(), y1: z.number().nullable(), y2: z.number().nullable(), x: z.number(), y: z.number(),
+  comps: z.array(z.object({ name: z.string(), cls: z.number(), pick: z.number(), y1: z.number().nullable(), y2: z.number().nullable(), dist: z.number() })).optional(),
 })
 export type Prospect = z.infer<typeof ProspectSchema>
 

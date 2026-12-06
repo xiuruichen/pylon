@@ -53,7 +53,14 @@ export function Forecast() {
   }, [visible, selectedId])
 
   if (err) return <Card className="p-6 text-sm">Could not load data: {err}. Run <code className="mono">uv run nflml export-web</code>.</Card>
-  if (!fc || !shown) return <Card className="p-4"><DotAssemble label="loading forecasts" height={360} /></Card>
+  if (!fc) return <Card className="p-4"><DotAssemble label="loading forecasts" height={360} /></Card>
+  if (!shown)
+    return (
+      <Card className="p-6 text-sm">
+        <div className="text-lg font-light">No such player in this forecast</div>
+        <p className="mt-2" style={{ color: 'var(--pylon-text-mid)' }}>The link may be from another week. Pick a forecast above, or <button className="underline" onClick={() => nav('/forecast')}>go to the ranked list</button>.</p>
+      </Card>
+    )
 
   const dist = distOf(shown)
   const accent = accentOf(shown)
