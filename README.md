@@ -30,8 +30,7 @@ uv sync
 uv run nflml ingest && uv run nflml pbp --long
 uv run nflml games-eval                      # game models vs Vegas
 uv run nflml walkforward && uv run nflml stacker-v2-eval
-uv run nflml drives && uv run nflml build-dashboard   # classic single-file dashboard: dashboard/dist/index.html
-uv run nflml export-web && (cd web && npm install && npm run dev)   # the React interface (Node 20+), see web/README.md
+uv run nflml drives && uv run nflml build-dashboard   # opens as dashboard/dist/index.html
 uv run pytest
 ```
 Package and CLI are named `nflml`. Data lives outside the repo (`NFLML_DATA_DIR`).
