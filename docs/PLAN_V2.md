@@ -41,8 +41,8 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - [x] 9.2 `docs/paper/` paper-style report with figures (paper.md, four figures from docs/paper/inputs.json via scripts/make_paper_figs.py)
 - [x] 9.3 clean-clone reproduction (commit 51baa10: 84 tests pass; games-eval matches; ml-extra chunks not re-run), reproducibility checklist in the paper; **GATE 3** (checker done, fixes applied; awaiting user review)
 - [x] 10.1 dashboard integration: Matchup panel (Bayesian ratings with spread, `nflml export-ratings`), Decide sandbox, no horizontal overflow at 400 px, no console errors; games-v2 not frozen so nothing to show there
-- [ ] 10.2 demo site (`scripts/build_demo.sh`, GitHub Pages); repo About text and topics
-- [ ] 10.3 video storyboard, capture script, captions; process portfolio; poster
+- [x] 10.2 demo site (`scripts/build_demo.sh`, `site/`, gated Pages workflow; owner enables Pages per docs/application/REPO_ABOUT.md); About text and topics provided, not applied (needs github.com)
+- [x] 10.3 video storyboard, deterministic capture script and captions, process log, poster PDF (narration and personal statements left to the applicant by design)
 - [ ] 11.1 tight ends: simulator, consensus audit, stack, P(active), prospects, decisions; `stacker-v3`
 - [ ] 11.2 pre-register and tag v3; extend the weekly script
 
@@ -62,6 +62,7 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - 2026-12-05 chunk 9 ANALYSIS PLAN, written before any result: question = how much a starting quarterback's absence changes the production of his team's pass catchers. Unit = team-season, time = the team's game number in the regular season. Starter at game t = the quarterback with the most pass attempts in the team's previous three games; treated at game g if he throws no pass at g (first such game; g from 5 to 13). Controls = team-seasons with no such absence through game g+4 (not yet treated). Cohort = the team's three top target-getters in games g-4 to g-1. Outcomes: cohort PPR points, cohort targets, team passing yards. Estimator = Callaway and Sant'Anna ATT(g,t) against base game g-1, aggregated to event time -4..+4, seasons 2016-2025, 95 percent intervals from a team-season bootstrap; headline = mean effect over event times 0 to 3 on cohort PPR points. Pre-trend check = event times -4 to -2. Primary outcome and window fixed here; other outcomes are secondary. Limits to state: absences are not random (injury, opponent, game script), backups differ, absences persist or end, cohort definition uses the backup's arrival only through the outcome.
 - 2026-12-05 chunk 9 done: staggered DiD (pre-specified analysis fails pre-trend; post hoc estimate), paper with four figures, clean-clone reproduction found and fixed one defect. Gate 3 pending.
 - 2026-12-05 chunk 7 and 9 corrections after review: DiD first-absence bug fixed (119 treated, post hoc -2.63 PPR), usage participation join made as-of (gain halved to 0.0005-0.0007), paper wording on the fantasy result, the line models, GRU, MDP verification and causal limits tightened.
+- 2026-12-05 chunk 10: Matchup panel, demo site build and gated Pages workflow, video capture + captions + storyboard, process log, poster, README research section. Needs the owner: enable Pages, apply About/topics, record own voice, write narration.
 
 ## DONE marker
 (not set)

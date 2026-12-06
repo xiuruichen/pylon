@@ -35,6 +35,17 @@ uv run pytest
 ```
 Package and CLI are named `nflml`. Data lives outside the repo (`NFLML_DATA_DIR`).
 
+## Research results (exploratory; negative results included)
+Write-up: [`docs/paper/paper.md`](docs/paper/paper.md). Each item links to its results file.
+- Dynamic Bayesian team ratings: about as good as Elo as a forecaster, well calibrated ([bayes_ratings](docs/results/bayes_ratings.md)).
+- Market-free generative game simulator: failed its validation rule against ridge, not frozen ([games_v2](docs/results/games_v2.md)).
+- Fourth-down decision model by dynamic programming, graded walk-forward against coaches, labelled model output not advice ([decisions_mdp](docs/results/decisions_mdp.md)).
+- Learned play models: gradient boosting beats a neural ensemble beats the empirical tables; a small drive-level gain ([play_nn](docs/results/play_nn.md)).
+- Participation and depth-chart features for usage: small gain, not servable for 2026 ([usage_v2](docs/results/usage_v2.md)).
+- Starting-quarterback absence and his pass catchers: the pre-specified study fails its pre-trend check; a post hoc estimate is suggestive only ([qb_injury](docs/results/qb_injury.md)).
+
+Extra commands: `nflml export-ratings`, `nflml decisions`, `nflml bayes-eval`, `nflml play-eval`, `nflml qb-injury`, `nflml usage-extra` (the model ones need `uv sync --extra ml`). Demo site: `bash scripts/build_demo.sh` ([setup](docs/application/REPO_ABOUT.md)).
+
 ## Live record
 Frozen at git tags, archived before kickoff: players `prereg-2026-r2` (`scripts/weekly_forecast.sh`), games `prereg-games-2026` (`scripts/weekly_games.sh`). Score with `nflml score-week`, `nflml score-games`, `nflml games-status`.
 

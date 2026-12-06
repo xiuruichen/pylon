@@ -1,0 +1,32 @@
+[
+ {
+  "tab": "forecast",
+  "start": 0.13,
+  "end": 14.14
+ },
+ {
+  "tab": "games",
+  "start": 14.21,
+  "end": 28.22
+ },
+ {
+  "tab": "decide",
+  "start": 28.31,
+  "end": 44.32
+ },
+ {
+  "tab": "field",
+  "start": 44.51,
+  "end": 60.52
+ },
+ {
+  "tab": "record",
+  "start": 60.69,
+  "end": 76.7
+ },
+ {
+  "tab": "how",
+  "start": 76.76,
+  "end": 86.77
+ }
+]
