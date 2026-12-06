@@ -16,5 +16,6 @@ A dated, factual list of what went wrong during the project and how each problem
 | 2026-12-05 | The usage-model feature join leaked information through missing rows, doubling the apparent gain | independent review | as-of join and a test; the gain fell by half and the docs were corrected |
 | 2026-12-05 | A clean-clone test failed because it needed a table only another command builds | clean-clone reproduction | test now skips when the table is absent |
 | 2026-12-05 | The paper draft overstated several results (consensus comparison, the line-augmented models, a GRU gain that vanishes on a subsample) | independent review | wording corrected and the caveats added |
+| 2026-12-06 | A full React rewrite of the dashboard changed the look the applicant preferred | owner review | reverted to the original dashboard; fixes made in place (overflow at 1100 px, duplicate key handlers, field loop not resuming after a hidden tab, touch, mobile board, keyboard and URL state) |
 
 Process notes: a separate checker reviewed the work at each gate (after chunks 3, 6 and 9) and an advisor review preceded each design and each gate; the other chunks had no independent checker. The plan and its ledger (`docs/PLAN_V2.md`) record deviations from the original plan.

@@ -74,8 +74,9 @@ canvas.dots{width:100%;height:170px;display:block}
 .legend{display:flex;gap:14px;font-family:var(--mono);font-size:10.5px;color:var(--mut);margin-top:8px;flex-wrap:wrap}
 .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
-.kv div{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:11.5px;border-bottom:1px dashed var(--line);padding-bottom:5px}
+.kv div{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;border-bottom:1px dashed var(--line);padding-bottom:5px}
 .kv span{color:var(--mut)}
+@media (max-width:1320px){.kv div{gap:8px}}
 .cmpbar{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;color:var(--mut)}
 .cmpbar b{color:var(--ink)}
 .prob{height:8px;border-radius:1px;background:linear-gradient(90deg,var(--purple) var(--p),var(--blue) var(--p));margin:8px 0 4px}
@@ -178,6 +179,15 @@ select,input[type=search]{border-radius:10px}
   .grow{min-width:600px} #g-table{overflow-x:auto}
 }
 .tblwrap{overflow:auto;min-height:0;flex:1}
+/* feel: short eased state changes; nothing moves at rest */
+.pill,nav button,select,input[type=search]{transition:background-color .14s,color .14s,border-color .14s,transform .1s}
+.pill:not(.on):hover{color:var(--ink);border-color:var(--mut)} nav button:not(.on):hover{color:var(--ink)}
+.pill:active,nav button:active{transform:scale(.97)}
+.game,tr.row td,.prow,.frow{transition:background-color .14s,box-shadow .14s,opacity .14s}
+.view.on{animation:vin .18s ease-out}
+@keyframes vin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.clean .view.on{animation:none}
+@media (prefers-reduced-motion:reduce){.view.on{animation:none}*{transition:none!important}}
 button:focus-visible,select:focus-visible,input:focus-visible,.game:focus-visible,tr.row:focus-visible{outline:2px solid var(--purple);outline-offset:2px}
 input[type=search]:focus,select:focus{border-color:var(--purple);outline:none}
 html{scrollbar-color:#23232c transparent}
@@ -253,7 +263,7 @@ const f1=x=>x==null?'–':x.toFixed(1), pct=x=>Math.round(x*100)+'%', f2=x=>x==n
 
 async function load(){
   if(!ALL){ // dev mode: fetch sibling files
-    const fc=await (await fetch('data/forecast_2026_w13_stacker-v2.json')).json();
+    let fc;try{fc=await (await fetch('data/forecast_2026_w13_stacker-v2.json')).json()}catch(e){document.querySelector('.app').insertAdjacentHTML('beforeend','<div class="empty">No forecast data found. Build the page with <code>uv run nflml build-dashboard</code>.</div>');return}
     ALL={forecasts:[fc],prospects:[],record:null};
     try{ALL.prospects=await (await fetch('data/prospects.json')).json()}catch(e){}
   }
@@ -264,7 +274,7 @@ async function load(){
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
   setForecast(); initDecide(); initProspects(); renderRecord(); renderHow(); renderGames(); renderMatchup();
 }
-function showView(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+function showView(v){cancelAnimationFrame(state.anim);document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $('#wk').style.display=v==='forecast'?'':'none';
   if(v==='forecast')state.sel&&renderDetail(); if(v==='prospects')drawProspects();
@@ -315,6 +325,7 @@ function rows(){
 const MAXROWS=250;
 function redrawSoon(){cancelAnimationFrame(state.rt);state.rt=requestAnimationFrame(drawTable)}   // coalesce bursts (typing in search) into one table build
 function bandOf(p){const b=p.band||{};return {lo90:b.lo90??p.q05,hi90:b.hi90??p.q95,lo50:b.lo50??p.q25,hi50:b.hi50??p.q75,cal:b.lo90!=null}}
+function fanTip(p){const b=bandOf(p);return `stack ${f1(p.stack)} · 50% range ${f1(b.lo50)}–${f1(b.hi50)} · 90% range ${f1(b.lo90)}–${f1(b.hi90)}${p.ecr_pts!=null?' · consensus '+f1(p.ecr_pts):''}`}
 function fan(c,p){
   const w=c.width=240,h=c.height=44,x=c.getContext('2d');x.clearRect(0,0,w,h);const b=bandOf(p);
   const mx=Math.max(b.hi90*1.1,10),X=v=>Math.min(w-4,Math.max(4,v/mx*w));
@@ -326,14 +337,15 @@ function fan(c,p){
 function drawTable(){
   const all=rows(),r=all.slice(0,MAXROWS);
   $('#tbl tbody').innerHTML=r.map(p=>`<tr tabindex="0" class="row ${state.sel===p?'sel':''} ${state.cmp===p?'cmp':''}" data-i="${p._i}"><td class="nm"><span class="pos ${p.pos}">${p.pos}</span>${p.name}<small>${p.team} vs ${p.opp}${p.status?` · <span class="st">${p.status}</span>`:''}</small></td>
-    <td>${pct(p.p_active)}</td><td class="big">${f1(p.stack)}</td><td>${f1(p.expected)}</td><td>${f1(p.sim_if_plays)}</td><td>${f1(p.ecr_pts)}</td><td><canvas class="fan" data-i="${p._i}"></canvas></td></tr>`).join('')||'<tr><td colspan="7" class="empty">no players match</td></tr>';
+    <td>${pct(p.p_active)}</td><td class="big">${f1(p.stack)}</td><td>${f1(p.expected)}</td><td>${f1(p.sim_if_plays)}</td><td>${f1(p.ecr_pts)}</td><td><canvas class="fan" data-i="${p._i}" title="${fanTip(p)}"></canvas></td></tr>`).join('')||'<tr><td colspan="7" class="empty">no players match</td></tr>';
   if(all.length>MAXROWS)$('#tbl tbody').insertAdjacentHTML('beforeend',`<tr><td colspan="7" class="empty">showing the first ${MAXROWS} of ${all.length} players: filter or search to narrow</td></tr>`);
   document.querySelectorAll('canvas.fan').forEach(c=>fan(c,D.players[+c.dataset.i]));
   document.querySelectorAll('tr.row').forEach(tr=>tr.onclick=e=>{const p=D.players[+tr.dataset.i];if((e.shiftKey||state.cmpMode)&&state.sel&&p!==state.sel){state.cmp=p;state.cmpMode=false;renderDetail()}else select(p)});
 }
 function select(p){state.sel=p;state.cmp=null;state.cmpMode=false;renderDetail();writeHash();document.querySelectorAll('tr.row').forEach(tr=>{tr.classList.toggle('sel',D.players[+tr.dataset.i]===p);tr.classList.remove('cmp')})}
-function dots(c,list){
-  const w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,w,h);
+function dots(c,list,prog=1){
+  const w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;if(!w||!h)return;   // hidden tab: nothing to measure
+  c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,w,h);
   const mx=Math.max(...list.map(s=>bandOf(s.p).hi90))*1.1+4, L=24,gap=3,rad=2.4,cols=Math.floor((w-24)/gap),base=h-22;
   const X=v=>12+v/mx*(cols-1)*gap;
   list.forEach((s,si)=>{const b=bandOf(s.p);x.fillStyle=si?'rgba(74,168,255,.08)':'rgba(139,123,255,.09)';x.fillRect(X(b.lo50),6,X(b.hi50)-X(b.lo50),base-6)});
@@ -342,7 +354,7 @@ function dots(c,list){
     const p=s.p,bin=new Array(cols).fill(0);
     p.hist.forEach((v,i)=>{const val=(i+.5)/L*p.hist_max;const k=Math.min(cols-1,Math.round(val/mx*(cols-1)));bin[k]+=v});
     const m=Math.max(...bin),rows=Math.floor((base-8)/(rad*2+1));
-    bin.forEach((v,k)=>{const n=Math.round(v/m*rows);for(let j=0;j<n;j++){x.fillStyle=s.col;x.globalAlpha=si?0.55:0.9;x.beginPath();x.arc(12+k*gap,base-j*(rad*2+1)-rad,rad*.9,0,7);x.fill()}});x.globalAlpha=1;
+    bin.forEach((v,k)=>{const n=Math.round(v/m*rows*prog);for(let j=0;j<n;j++){x.fillStyle=s.col;x.globalAlpha=si?0.55:0.9;x.beginPath();x.arc(12+k*gap,base-j*(rad*2+1)-rad,rad*.9,0,7);x.fill()}});x.globalAlpha=1;
     const b=bandOf(p);x.fillStyle=s.col;x.globalAlpha=.7;x.fillRect(X(b.lo90),base+10,X(b.hi90)-X(b.lo90),2);x.globalAlpha=1;
   });
   list.forEach(s=>{const p=s.p;x.fillStyle=COL.yellow;x.fillRect(X(p.stack)-1,6,2,base);if(p.ecr_pts!=null){x.fillStyle=COL.pink;x.fillRect(X(p.ecr_pts)-1,base-18,2,18)}});
@@ -371,7 +383,13 @@ function renderDetail(){
   h+=`<div class="note">${D.notes.join('<br><br>')}</div>`;
   $('#detail').innerHTML=h;
   $('#cmpbtn').onclick=()=>{if(state.cmp){state.cmp=null;state.cmpMode=false}else state.cmpMode=!state.cmpMode;drawTable();renderDetail()};
-  dots($('#dc'),[{p,col:COL.purple}].concat(q?[{p:q,col:COL.blue}]:[]));
+  const series=[{p,col:COL.purple}].concat(q?[{p:q,col:COL.blue}]:[]),fresh=state.shown!==p;state.shown=p;
+  cancelAnimationFrame(state.anim);
+  if(fresh&&!F.reduce&&!F.clean){   // a newly selected player: the dots rise into their columns and the stack number counts up (about a third of a second)
+    const t0=performance.now(),big=document.querySelector('.bignum').firstChild;
+    const step=now=>{const k=Math.min(1,(now-t0)/340),e=1-Math.pow(1-k,3);dots($('#dc'),series,e);big.nodeValue=f1(p.stack*e);if(k<1)state.anim=requestAnimationFrame(step);else big.nodeValue=f1(p.stack)};
+    state.anim=requestAnimationFrame(step);
+  }else dots($('#dc'),series);
   document.querySelectorAll('tr.row').forEach(tr=>tr.classList.toggle('cmp',state.cmp&&D.players[+tr.dataset.i]===state.cmp));
 }
 /* ---------------- field: a full simulated drive, replayed ---------------- */
@@ -924,14 +942,15 @@ addEventListener('keydown',e=>{
   else if(e.key==='ArrowDown'||e.key==='ArrowUp'){const r=rows().slice(0,MAXROWS);if(!r.length)return;e.preventDefault();
     const i=r.indexOf(state.sel),n=Math.max(0,Math.min(r.length-1,(i<0?0:i+(e.key==='ArrowDown'?1:-1))));select(r[n]);
     const row=document.querySelector('tr.row.sel');if(row)row.scrollIntoView({block:'nearest'})}
-  else if(e.key==='c'&&state.sel){state.cmpMode=!state.cmpMode;if(!state.cmpMode)state.cmp=null;drawTable();renderDetail()}
+  else if(e.key==='c'&&state.sel){if(state.cmp){state.cmp=null;state.cmpMode=false}else state.cmpMode=!state.cmpMode;drawTable();renderDetail()}
 });
 // the address bar carries the tab and player (#field, #forecast/<player id>) so a reload or a pasted link restores the view; ?clean stays in location.search untouched
-function writeHash(){const v=curView(),h='#'+v+(v==='forecast'&&state.sel?'/'+encodeURIComponent(state.sel.id||state.sel.name):'');if(location.hash!==h)history.replaceState(null,'',location.pathname+location.search+h)}
-function readHash(){const [v,id]=decodeURIComponent(HASH0.slice(1)).split('/');   // HASH0: the hash as it was on arrival, before the first selection rewrote it
+function writeHash(){const v=curView(),h='#'+v+(v==='forecast'&&state.sel?'/'+encodeURIComponent(state.sel.id||state.sel.name):'');if(location.hash!==h){try{history.replaceState(null,'',location.pathname+location.search+h)}catch(e){/* sandboxed frame (the artifact build): no URL state */}}}
+const parseHash=h=>{const [v,id]=h.slice(1).split('/');try{return [v,id==null?null:decodeURIComponent(id)]}catch(e){return [v,null]}};
+function readHash(){if(!D)return;const [v,id]=parseHash(HASH0);   // HASH0: the hash as it was on arrival, before the first selection rewrote it
   if(id&&D){const p=D.players.find(q=>(q.id||q.name)===id);if(p)select(p)}
   if(VIEWS.includes(v))showView(v)}
-addEventListener('hashchange',()=>{if(!D)return;const [v,id]=decodeURIComponent(location.hash.slice(1)).split('/');   // back/forward or a pasted link in the same tab
+addEventListener('hashchange',()=>{if(!D)return;const [v,id]=parseHash(location.hash);   // a hand-edited address or a pasted link in the same tab
   if(id){const p=D.players.find(q=>(q.id||q.name)===id);if(p&&p!==state.sel)select(p)}
   if(VIEWS.includes(v)&&v!==curView())showView(v)});
 load().then(readHash);
