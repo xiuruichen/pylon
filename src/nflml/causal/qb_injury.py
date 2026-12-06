@@ -44,7 +44,8 @@ def panel(first: int = 2016, last: int = 2025) -> tuple[pl.DataFrame, pl.DataFra
 
 def _units(pp: pl.DataFrame, games: pl.DataFrame) -> dict:
     """Per unit: first absence game G (inf if none) and, for each g, the relative-time outcome matrices of the cohort defined at base g-1."""
-    first_abs = games.filter(pl.col("absent") & pl.col("game").is_between(5, 16)).group_by("season", "team").agg(pl.col("game").min().alias("G"))
+    # first absence from game 4 on; a unit whose first absence is game 4 matches no group g (5 to 13) and is neither treated nor a control
+    first_abs = games.filter(pl.col("absent") & pl.col("game").is_between(4, 16)).group_by("season", "team").agg(pl.col("game").min().alias("G"))
     keys = games.select("season", "team").unique().sort("season", "team")
     Gmap = {(r["season"], r["team"]): r["G"] for r in first_abs.iter_rows(named=True)}
     py = pp.filter(pl.col("position").is_in(["WR", "TE", "RB"]))

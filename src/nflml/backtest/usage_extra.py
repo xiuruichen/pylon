@@ -2,8 +2,8 @@
 
 Player-level, point-in-time features added to the existing usage model (`models/usage.py`, a LightGBM on EWMA priors):
   on_prior, pass_on_prior, rush_on_prior   exponentially weighted share of the team's offensive snaps, dropbacks and rushes the player was on the field for, over
-                                           earlier games only (from participation data, 2016 to 2025)
-  last_on                                  the same measure in the player's previous game
+                                           strictly earlier games (from participation data, 2016 to 2025), joined as of the roster row's week
+  last_on                                  the same measure in the player's latest earlier game
   depth_rank                               the player's depth-chart position for the week (1 = starter), published before kickoff
 Participation is not published for 2026 yet, so any model that uses it cannot be served live this season (train/serve skew rule): the comparison below is a
 retrospective answer to "would it help", not a deployment.
@@ -17,7 +17,6 @@ import polars as pl
 from nflml.backtest.dataset import _norm
 from nflml.config import settings
 from nflml.data.extra import load_extra
-from nflml.features.pit import ewma_prior
 from nflml.models.usage import FEATURES, UsageModel
 
 HALF_LIFE = 3.0
@@ -39,10 +38,12 @@ def player_snap_table(plays: pl.DataFrame | None = None, part: pl.DataFrame | No
     s = s.select("season", "week", "team", pl.col("pid").alias("player_id"), (pl.col("snaps") / pl.col("n")).alias("on"),
                  (pl.col("pass_snaps") / pl.col("n_pass").clip(1, None)).alias("pass_on"),
                  ((pl.col("snaps") - pl.col("pass_snaps")) / (pl.col("n") - pl.col("n_pass")).clip(1, None)).alias("rush_on"))
-    s = s.unique(["player_id", "season", "week"], keep="first")
-    for c, name in (("on", "on_prior"), ("pass_on", "pass_on_prior"), ("rush_on", "rush_on_prior")):
-        s = ewma_prior(s, c, "player_id", HALF_LIFE, name)
-    return s.sort("player_id", "season", "week").with_columns(pl.col("on").shift(1).over("player_id").alias("last_on")).drop("on", "pass_on", "rush_on")
+    s = s.unique(["player_id", "season", "week"], keep="first").sort("player_id", "season", "week")
+    s = s.with_columns((pl.col("season") * 100 + pl.col("week")).alias("key"))
+    for c in ("on", "pass_on", "rush_on"):       # state AFTER the game; add_extras joins it only to strictly later games
+        s = s.with_columns(pl.col(c).ewm_mean(half_life=HALF_LIFE, ignore_nulls=True, min_samples=1).over("player_id").alias(f"{c}_post"))
+    return s.select("player_id", "key", pl.col("on_post").alias("on_prior"), pl.col("pass_on_post").alias("pass_on_prior"), pl.col("rush_on_post").alias("rush_on_prior"),
+                    pl.col("on").alias("last_on"))
 
 
 def depth_table(seasons: list[int] | None = None) -> pl.DataFrame:
@@ -53,8 +54,12 @@ def depth_table(seasons: list[int] | None = None) -> pl.DataFrame:
 
 
 def add_extras(ros: pl.DataFrame, snaps: pl.DataFrame, depth: pl.DataFrame) -> pl.DataFrame:
-    s = snaps.select("season", "week", "player_id", *[c for c in EXTRA if c != "depth_rank"])
-    return ros.join(s, on=["season", "week", "player_id"], how="left").join(depth, on=["season", "week", "team", "player_id"], how="left")
+    """Join the participation state of the player's latest STRICTLY EARLIER game (as-of join), so a player with no offensive snaps in the current game still gets
+    his history and the absence of a row carries no information about the current game."""
+    r = ros.with_columns((pl.col("season") * 100 + pl.col("week")).cast(pl.Int64).alias("key")).sort("key")
+    s = snaps.with_columns(pl.col("key").cast(pl.Int64)).sort("key")
+    r = r.join_asof(s, on="key", by="player_id", strategy="backward", allow_exact_matches=False)
+    return r.drop("key").join(depth, on=["season", "week", "team", "player_id"], how="left")
 
 
 def _score(d: pl.DataFrame, pred: str, label: str) -> dict:
