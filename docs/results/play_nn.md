@@ -1,6 +1,6 @@
 # Learned play models and drive-sequence models (chunk 6)
 
-Status: exploratory. Protocol fixed in `docs/PLAN_V2.md` before any 2024 score. Development seasons 2021 to 2023, validation 2024 scored once, 2025 untouched. Hyperparameters were tuned on one fold only (test 2020), with six configurations per model family.
+Status: exploratory. Protocol fixed in `docs/PLAN_V2.md` before any 2024 score. Development seasons 2021 to 2023, validation 2024 touched by four separate pre-planned analyses (play level, drive-sequence, plug-in confirmation, and the chunk 4 game simulator), each run once with no model changes after seeing its 2024 result; 2025 untouched. The play-level protocol line in the ledger says yard bins of -8 to 50; the code and this document use -5 to 40 (amended here, before any 2024 score was looked at). Hyperparameters were tuned on one fold only (test 2020), with six configurations per model family.
 
 ## Setup
 
@@ -22,7 +22,7 @@ Two further findings. First, tree models beat the network on this tabular task, 
 
 ## Drive level: plug-in confirmed, modestly
 
-Plug-in rule (written before scoring): the best learned model enters the simulator only if it beats the tables on 2024 with a CI excluding zero, beats the other learned family, and a drive-level check agrees. All three held. `src/nflml/models/play_tables.py` evaluates the context-only LightGBM (trained through two seasons earlier, temperature on the previous season) on a grid of states and the simulator reads it when `DriveModel.tables` is set; the default (None) leaves the simulator, `game_sim` and `decision` unchanged, which a test pins (points per drive reproduce to three decimals). Long plays above the 40-yard bin are sampled from the training seasons' long plays so big plays are not truncated.
+Plug-in rule (written before scoring): the best learned model enters the simulator only if it beats the tables on 2024 with a CI excluding zero, beats the other learned family, and a drive-level check agrees. All three held. `src/nflml/models/play_tables.py` evaluates the context-only LightGBM (trained through two seasons earlier, temperature on the previous season) on a grid of states and the simulator reads it when `DriveModel.tables` is set; the default (None) leaves the simulator unchanged, which a test pins (points per drive from `drive_stats` reproduce to three decimals; `game_sim` and `decision` call the same simulator but are not separately tested). With the tables on, the passing-play `air` field is always zero because the learned tables do not model air yards. Long plays above the 40-yard bin are sampled from the training seasons' long plays so big plays are not truncated.
 
 On held-out 2024 drives (2500 random snaps and 2500 drive starts, 400 simulated drives per state): drive-result log score improves by +0.0081 per snap (95 percent CI 0.0014 to 0.0154) and +0.0069 at drive starts (0.0004 to 0.0133). Points per drive from drive starts: actual 2.161, tables-based simulator 2.052, empirical simulator 1.989. The simulator still under-scores, as noted in chunk 4, but less so. The gain is real and small. It has not been propagated to games-v2 (not frozen) or to the dashboard drive view, and the dashboard drive simulation still runs on the empirical tables.
 
@@ -41,5 +41,5 @@ Drive history carries a little information beyond the current state: the GRU bea
 ## Limits
 
 - Context-level features only; no score, clock, formation, personnel or defensive information was used, because the simulator cannot use them and new ingest was out of scope. A richer play model could do more, but it could not be plugged into the current simulator.
-- Tuning used a single fold and six configurations per family; the network may have more to give with a longer search, but the gap to LightGBM is large relative to the differences between its own configurations (0.002 to 0.005).
+- Tuning used a single fold and six configurations per family; the network may have more to give with a longer search, but the gap to LightGBM is large relative to the differences between its own configurations (0.003 to 0.008 in full-play log score on the tuning fold). Tuning used two ensemble members per configuration; evaluation used five.
 - The drive-level check uses Monte Carlo samples and a subsample of snaps.
