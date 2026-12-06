@@ -38,7 +38,7 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - [~] 8.2 publish-only part done (private dataset raytrades/pylon-forecast-record, private kernel pylon-record-check verified hashes); Zoo-style model pending BDB 2020 rules; `docs/results/tracking_model.md`
 - [ ] 8.3 publish forecast-record dataset and reproducibility notebook; decide on entering Big Data Bowl 2027
 - [x] 9.1 causal study: QB injury effect on teammates (staggered DiD, placebo, pre-trends) (done; pre-specified analysis FAILED its pre-trend check; post hoc re-based estimate -2.3 PPR for the top-3 cohort; docs/results/qb_injury.md)
-- [ ] 9.2 `docs/paper/` paper-style report with figures
+- [x] 9.2 `docs/paper/` paper-style report with figures (paper.md, four figures from docs/paper/inputs.json via scripts/make_paper_figs.py)
 - [ ] 9.3 clean-clone reproduction, reproducibility checklist; **GATE 3**
 - [ ] 10.1 dashboard integration: games-v2 uncertainty, matchup panel, sandbox; Playwright checks
 - [ ] 10.2 demo site (`scripts/build_demo.sh`, GitHub Pages); repo About text and topics
