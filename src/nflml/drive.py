@@ -81,6 +81,7 @@ class DriveModel:
     starts: list = field(default_factory=lambda: [75])
     drives_per_game: float = 11.0
     drive_pts_per_game: float = 21.0
+    tables: object = None                             # optional learned play tables (models/play_tables.py); None keeps the empirical pools
 
     def fg_make(self, dist: float) -> float:
         return sigmoid(self.fg_a + self.fg_b * dist)
@@ -244,10 +245,12 @@ def sim_drive(M: DriveModel, rng: random.Random, shift: float = 0.0, mult: float
                 continue
         play = {"d": down, "ytg": ytg, "yl": yl}
         yc, rz, dg = ytg_cls(ytg), yl <= 20, (0 if down == 1 else 1 if down == 2 else 2)
-        p_pass =sigmoid(logit(M.pass_p.get((down, yc, zone(yl)), M.league_pass)) + shift)
+        tb = M.tables
+        yq = min(max(yl, 1), 99)       # learned tables are indexed 1..99
+        p_pass = sigmoid(logit(tb.call[down, min(ytg, 30), yq] if tb is not None else M.pass_p.get((down, yc, zone(yl)), M.league_pass)) + shift)
         turnover = False
         if rng.random() < p_pass:
-            sk, it, cp = _get(M.pass_outcome, dg, yc, rz, (.07, .025, .6))
+            sk, it, cp = tb.outcome[down, min(ytg, 30), yq][:3].tolist() if tb is not None else _get(M.pass_outcome, dg, yc, rz, (.07, .025, .6))
             sk, it = min(sk * f_sack, 0.5), min(it * f_int, 0.3)
             u = rng.random()
             if u < sk:
@@ -259,15 +262,15 @@ def sim_drive(M: DriveModel, rng: random.Random, shift: float = 0.0, mult: float
                 play.update(kind="pass", air=0, res="int")
                 turnover = True
             elif u < sk + it + cp:
-                air, yg = rng.choice(_get(M.comp_pool, dg, yc, rz))
+                air, yg = (0, tb.sample("comp", down, ytg, yq, rng)) if tb is not None else rng.choice(_get(M.comp_pool, dg, yc, rz))
                 yds = _scale(yg, m_pass)
                 play.update(kind="pass", air=int(min(air, max(yds, 0))), res="comp")
                 turnover = rng.random() < M.fum_comp * f_fum
             else:
                 yds = 0
-                play.update(kind="pass", air=int(max(rng.choice(_get(M.comp_pool, dg, yc, rz))[0], 0)), res="inc")
+                play.update(kind="pass", air=0 if tb is not None else int(max(rng.choice(_get(M.comp_pool, dg, yc, rz))[0], 0)), res="inc")
         else:
-            yds = _scale(rng.choice(_get(M.run_pool, dg, yc, rz)), m_run)
+            yds = _scale(tb.sample("run", down, ytg, yq, rng) if tb is not None else rng.choice(_get(M.run_pool, dg, yc, rz)), m_run)
             play.update(kind="run", air=0, res="run")
             turnover = rng.random() < M.fum_run * f_fum
         yds = min(yds, yl)

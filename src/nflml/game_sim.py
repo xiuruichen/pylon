@@ -151,14 +151,16 @@ def _chunk(job):
             "p_freq": float((mar > 0).mean()), "p_home": float(norm.cdf(mar.mean() / sd)), "mu_home": float(x[:, 0].mean()), "mu_away": float(x[:, 1].mean())}
 
 
-def component_frame(season: int, base) -> pl.DataFrame:
-    """Per-game pre-game component predictions (native units) for both offenses, from the cached component filters."""
+def component_frame(season: int, base=None, upto: bool = False) -> pl.DataFrame:
+    """Per-game pre-game component predictions (native units) for both offenses, from the cached component filters. With upto=True: every game through `season`,
+    all from the one run whose hyperparameters were fitted on seasons before `season` (same features for training and test rows)."""
     from nflml.backtest.bayes_eval import component_predictors
 
     preds, const = component_predictors()
     out = None
     for c in COMPONENTS:
-        g = preds[c].compute(season)["games"].filter(pl.col("season") == season)
+        g = preds[c].compute(season)["games"]
+        g = g if upto else g.filter(pl.col("season") == season)
         g = g.select("game_id", pl.col("mu_home").alias(f"h_{c}"), pl.col("mu_away").alias(f"a_{c}"))
         out = g if out is None else out.join(g, on="game_id")
     for c in COMPONENTS:

@@ -361,6 +361,39 @@ def bayes_components(first: int = 2018, last: int = 2024, comps: str = ""):
     typer.echo(json.dumps(const, indent=2))
 
 
+@app.command("play-eval")
+def play_eval(mode: str = typer.Argument(..., help="tune | dev | validation")):
+    """Play-outcome model comparison (empirical, LightGBM, neural ensemble); needs the ml extra. Order: tune, dev (2021-2023), then validation (2024) once."""
+    from nflml.backtest import play_eval as pe
+    from nflml.data.pbp import load_pbp
+
+    pe.OUT.mkdir(parents=True, exist_ok=True)
+    tf = pe.OUT / "tuning.json"
+    if mode == "tune":
+        res = pe.tune(load_pbp())
+        tf.write_text(json.dumps(res, indent=2, default=float), encoding="utf-8")
+    else:
+        best = json.loads(tf.read_text(encoding="utf-8"))["best"]
+        res = pe.run([2021, 2022, 2023] if mode == "dev" else [2024], best["lgbm"], best["nn"], mode)
+    typer.echo(json.dumps({k: v for k, v in res.items() if k != "per_season"}, indent=2, default=float))
+
+
+@app.command("drive-seq-eval")
+def drive_seq_eval(mode: str = typer.Argument(..., help="dev | validation")):
+    """Drive-outcome predictors at every snap: empirical simulator vs Markov MLP vs history GRU (needs the ml extra). Validation (2024) is scored once."""
+    from nflml.backtest import drive_seq_eval as de
+
+    if mode == "plugin":
+        from nflml.data.pbp import load_pbp
+
+        tf = json.loads((de.OUT / "tuning.json").read_text(encoding="utf-8"))["best"]["lgbm"]
+        res = {"plugin_2024": de.plugin_check(load_pbp(), 2024, tf)}
+        (de.OUT / "plugin_2024.json").write_text(json.dumps(res, indent=2, default=float), encoding="utf-8")
+    else:
+        res = de.run([2021, 2022, 2023] if mode == "dev" else [2024], mode)
+    typer.echo(json.dumps({k: v for k, v in res.items() if k != "per_season"}, indent=2, default=float))
+
+
 @app.command()
 def decisions(through: int = 2025, first: int = 2018, last: int = 2025):
     """Solve the fourth-down MDP on the drive model fitted through a season; write the dashboard table and the coach comparison and off-policy evaluation."""
