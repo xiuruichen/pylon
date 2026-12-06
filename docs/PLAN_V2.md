@@ -37,7 +37,7 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - [~] 8.1 Kaggle blockers: account, token, phone, GPU verified; BDB 2020 rules NOT yet accepted (needed for download); 2027 deadline 2027-01-06 checked
 - [~] 8.2 publish-only part done (private dataset raytrades/pylon-forecast-record, private kernel pylon-record-check verified hashes); Zoo-style model pending BDB 2020 rules; `docs/results/tracking_model.md`
 - [ ] 8.3 publish forecast-record dataset and reproducibility notebook; decide on entering Big Data Bowl 2027
-- [ ] 9.1 causal study: QB injury effect on teammates (staggered DiD, placebo, pre-trends)
+- [x] 9.1 causal study: QB injury effect on teammates (staggered DiD, placebo, pre-trends) (done; pre-specified analysis FAILED its pre-trend check; post hoc re-based estimate -2.3 PPR for the top-3 cohort; docs/results/qb_injury.md)
 - [ ] 9.2 `docs/paper/` paper-style report with figures
 - [ ] 9.3 clean-clone reproduction, reproducibility checklist; **GATE 3**
 - [ ] 10.1 dashboard integration: games-v2 uncertainty, matchup panel, sandbox; Playwright checks
@@ -59,6 +59,7 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - 2026-12-05 chunk 6 done: play level LightGBM +0.047 over tables (CI 0.043-0.052), NN +0.030, LightGBM beats NN by 0.017; drive-level plug-in confirmed (+0.007); GRU history +0.004 over MLP in validation. Gate 2 pending.
 - 2026-12-05 chunk 7: participation and depth features cut share MAE by 0.0012-0.0016 (CI excludes 0, dev and 2024); base usage model not better than EWMA; not integrated because 2026 participation is missing (skew rule). Gate-2 answers from the user: all recommendations accepted (no games-v2 rerun, nothing frozen, tables off by default).
 - 2026-12-05 chunk 8 (publish-only): Kaggle dataset and verification kernel created (private); tracking model pending user accepting BDB 2020 rules; BDB 2027 is an analytics competition on combine tracking (deadline 2027-01-06), recommend not entering.
+- 2026-12-05 chunk 9 ANALYSIS PLAN, written before any result: question = how much a starting quarterback's absence changes the production of his team's pass catchers. Unit = team-season, time = the team's game number in the regular season. Starter at game t = the quarterback with the most pass attempts in the team's previous three games; treated at game g if he throws no pass at g (first such game; g from 5 to 13). Controls = team-seasons with no such absence through game g+4 (not yet treated). Cohort = the team's three top target-getters in games g-4 to g-1. Outcomes: cohort PPR points, cohort targets, team passing yards. Estimator = Callaway and Sant'Anna ATT(g,t) against base game g-1, aggregated to event time -4..+4, seasons 2016-2025, 95 percent intervals from a team-season bootstrap; headline = mean effect over event times 0 to 3 on cohort PPR points. Pre-trend check = event times -4 to -2. Primary outcome and window fixed here; other outcomes are secondary. Limits to state: absences are not random (injury, opponent, game script), backups differ, absences persist or end, cohort definition uses the backup's arrival only through the outcome.
 
 ## DONE marker
 (not set)
