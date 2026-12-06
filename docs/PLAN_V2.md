@@ -40,7 +40,7 @@ Auto-continue entry point: `/loop Resume the research plan: read docs/PLAN_V2.md
 - [x] 9.1 causal study: QB injury effect on teammates (staggered DiD, pre-trends; no placebo run) (done; pre-specified analysis FAILED its pre-trend check; post hoc re-based estimate -2.55 PPR for the top-3 cohort, suggestive only; docs/results/qb_injury.md)
 - [x] 9.2 `docs/paper/` paper-style report with figures (paper.md, four figures from docs/paper/inputs.json via scripts/make_paper_figs.py)
 - [x] 9.3 clean-clone reproduction (commit 51baa10: 84 tests pass; games-eval matches; ml-extra chunks not re-run), reproducibility checklist in the paper; **GATE 3** (checker done, fixes applied; awaiting user review)
-- [ ] 10.1 dashboard integration: games-v2 uncertainty, matchup panel, sandbox; Playwright checks
+- [x] 10.1 dashboard integration: Matchup panel (Bayesian ratings with spread, `nflml export-ratings`), Decide sandbox, no horizontal overflow at 400 px, no console errors; games-v2 not frozen so nothing to show there
 - [ ] 10.2 demo site (`scripts/build_demo.sh`, GitHub Pages); repo About text and topics
 - [ ] 10.3 video storyboard, capture script, captions; process portfolio; poster
 - [ ] 11.1 tight ends: simulator, consensus audit, stack, P(active), prospects, decisions; `stacker-v3`

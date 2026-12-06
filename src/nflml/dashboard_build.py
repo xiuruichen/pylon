@@ -98,7 +98,8 @@ def payload() -> dict:
         d = json.loads(p.read_text(encoding="utf-8"))
         drives[f"{d['season']}-{d['week']}-{d.get('model_version') or 'stacker-v1'}"] = d
     dec = data / "decisions.json"
-    return {"decisions": json.loads(dec.read_text(encoding="utf-8")) if dec.exists() else None, "forecasts": forecasts, "prospects": json.loads(pro.read_text(encoding="utf-8")) if pro.exists() else [], "record": track_record(),
+    rat = data / "ratings.json"
+    return {"ratings": json.loads(rat.read_text(encoding="utf-8")) if rat.exists() else None, "decisions": json.loads(dec.read_text(encoding="utf-8")) if dec.exists() else None, "forecasts": forecasts, "prospects": json.loads(pro.read_text(encoding="utf-8")) if pro.exists() else [], "record": track_record(),
             "drives": drives, "games": games_view()}
 
 

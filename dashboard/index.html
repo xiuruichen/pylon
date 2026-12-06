@@ -123,6 +123,14 @@ canvas.dots{width:100%;height:170px;display:block}
 .ghd{color:var(--dim);font-size:10px;letter-spacing:.08em;text-transform:uppercase}
 .gp{display:flex;align-items:center;gap:6px}.gp b{width:22px;text-align:right;font-weight:500}
 .gb{flex:1;height:6px;border-radius:99px;background:#1b1b23;overflow:hidden}.gb i{display:block;height:100%;border-radius:99px}
+#g-match{grid-column:1/-1}
+.mrow{display:grid;grid-template-columns:170px 1fr 120px;gap:12px;align-items:center;margin:8px 0;font-family:var(--mono);font-size:11px;color:var(--mut)}
+.mbar{height:12px;border-radius:99px;background:#15151c;position:relative}
+.mbar i{position:absolute;top:2px;bottom:2px;border-radius:99px}.mbar u{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--line2)}
+.mhead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+#g-table{overflow-x:auto}
+.app{grid-template-columns:minmax(0,1fr)}
+@media (max-width:640px){.mrow{grid-template-columns:96px 1fr 84px;gap:8px}.dcrow,.dcctl{grid-template-columns:104px 1fr 48px;gap:8px}#v-games{grid-template-columns:minmax(0,1fr)}}
 .gm{color:var(--mut)}.gm b{color:var(--ink);font-weight:500}
 .gtitle{margin:14px 0 6px;font-family:var(--mono);font-size:11px;color:var(--ink)}.gtitle span{color:var(--dim)}
 .erow{display:grid;grid-template-columns:140px 1fr 50px 52px;gap:10px;align-items:center;padding:4px 0;font-family:var(--mono);font-size:11px;color:var(--mut)}
@@ -201,7 +209,7 @@ select,input[type=search]{border-radius:10px}
     <div class="scroll"><div id="detail" class="detail"></div></div>
   </section>
 </div>
-<div class="view" id="v-games"><div class="card" id="g-table"></div><div class="card" id="g-eval"></div></div>
+<div class="view" id="v-games"><div class="card" id="g-table"></div><div class="card" id="g-eval"></div><div class="card" id="g-match"></div></div>
 <div class="view" id="v-field">
   <section>
     <div class="tools"><select id="fgame" aria-label="game"></select><button class="pill on" data-fs="away"></button><button class="pill" data-fs="home"></button><span class="sp"></span>
@@ -247,7 +255,7 @@ async function load(){
   $('#wk').innerHTML=ALL.forecasts.map((f,i)=>`<option value="${i}">${f.season} · week ${f.week} · ${f.model_version||'stacker-v1'}${f.replay?' · REPLAY (mock-live)':''}</option>`).join('');
   $('#wk').value=state.fi; $('#wk').onchange=e=>{state.fi=+e.target.value;setForecast()};
   document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
-  setForecast(); initDecide(); initProspects(); renderRecord(); renderHow(); renderGames();
+  setForecast(); initDecide(); initProspects(); renderRecord(); renderHow(); renderGames(); renderMatchup();
 }
 function showView(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
@@ -819,6 +827,27 @@ function renderGames(){
   $('#g-eval').innerHTML=`<h4>Walk-forward log loss (lower is better)</h4>${rows(G.eval.dev,'Development 2018-'+(G.eval.dev?G.eval.dev.seasons.at(-1):''))}${rows(G.eval.locked,'Locked 2025, scored once')}
     <div class="note" style="margin-top:10px">Football features beat Elo but trail the Vegas line; adding the line to them ties it and never beats it. Every number is walk-forward and leakage-tested.</div>`;
 }
+function renderMatchup(){
+  const R=ALL.ratings,el=$('#g-match');
+  if(!R){el.innerHTML='<div class="empty">no ratings in this build</div>';return}
+  const T=R.teams,sgn=v=>(v>=0?'+':'')+v.toFixed(1);
+  el.innerHTML=`<h4>Matchup · Week ${R.week} · team ratings, points per game against the league average</h4>
+   <div class="mhead"><select id="mgame" aria-label="game"></select><span class="note" id="mnote"></span></div><div id="mbody"></div>
+   <div class="note" style="margin-top:10px">Points-only dynamic Bayesian filter fitted on earlier seasons and run through the results so far; bars show a rating with one posterior standard deviation. Positive offense is good; positive defense means it allows more points. Exploratory; not part of the frozen live record.</div>`;
+  const sel=$('#mgame');
+  R.games.forEach((g,i)=>{const o=document.createElement('option');o.value=i;o.textContent=g.away+' @ '+g.home;sel.appendChild(o)});
+  const mi=R.games.findIndex(g=>g.home===MY||g.away===MY);if(mi>=0)sel.value=mi;
+  const draw=()=>{
+    const g=R.games[+sel.value],H=T[g.home],A=T[g.away];if(!H||!A){$('#mbody').innerHTML='';return}
+    const span=8,pos=v=>50+Math.max(-span,Math.min(span,v))/span*50;
+    const bar=(label,v,sd,col)=>`<div class="mrow"><span>${label}</span><div class="mbar"><u style="left:50%"></u><i style="left:${Math.min(pos(v),50)}%;width:${Math.abs(pos(v)-50)}%;background:${col}"></i><i style="left:${pos(v-sd)}%;width:${pos(v+sd)-pos(v-sd)}%;background:#ffffff22;top:5px;bottom:5px"></i></div><span><b>${sgn(v)}</b> ± ${sd.toFixed(1)}</span></div>`;
+    const pm=(g.mu_home-g.mu_away);
+    $('#mbody').innerHTML=bar(g.home+' offense',H.off,H.off_sd,'#2ee6c2')+bar(g.away+' defense',A.def,A.def_sd,'#ff7ac6')+bar(g.away+' offense',A.off,A.off_sd,'#4aa8ff')+bar(g.home+' defense',H.def,H.def_sd,'#ffc857')+
+      `<div class="mrow"><span>expected points</span><span style="color:var(--ink)">${g.home} ${g.mu_home.toFixed(1)} · ${g.away} ${g.mu_away.toFixed(1)}</span><span>margin <b>${sgn(pm)}</b> (home)</span></div>`;
+    $('#mnote').textContent=`predicted margin spread ± ${g.sd_margin.toFixed(1)} points`;
+  };
+  sel.onchange=draw;draw();
+}
 /* ---------------- record / how ---------------- */
 function renderRecord(){
   const R=ALL.record;const el=$('#record');
@@ -841,7 +870,7 @@ function renderRecord(){
   <h3>Live record <span class="tag">prospective</span></h3>
   <p>Forecasts archived before kickoff with SHA-256 and scored only on games that kicked off after the archive. Weeks 13-18 of 2026 are pre-registered.</p>
   <table class="tbl"><tr><th>week</th><th>model</th><th>archived (UTC)</th><th>sha256</th><th>result</th></tr>${live||'<tr><td colspan=5>none yet</td></tr>'}</table>
-  <h3>Not demonstrated</h3><ul><li>A lineup win-rate edge: no forecaster, including a win-probability-optimized lineup, separated from consensus.</li><li>TE, kicker and defense are not modeled.</li><li>Validation seasons were seen during development.</li></ul>`;
+  <h3>Not demonstrated</h3><ul><li>A lineup win-rate edge: no forecaster, including a win-probability-optimized lineup, separated from consensus.</li><li>TE, kicker and defense are not modeled.</li><li>A market-free game simulator built from play-level components: tested, failed its validation rule against ridge (0.6388 vs 0.6072 log loss in 2024), not frozen.</li><li>The Decide tab and Matchup panel are exploratory model output, not advice and not part of the frozen live record.</li><li>Validation seasons were seen during development.</li></ul>`;
 }
 function renderHow(){
   $('#how').innerHTML=`<h3>How a forecast is made</h3>

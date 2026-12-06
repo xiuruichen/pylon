@@ -361,6 +361,15 @@ def bayes_components(first: int = 2018, last: int = 2024, comps: str = ""):
     typer.echo(json.dumps(const, indent=2))
 
 
+@app.command("export-ratings")
+def export_ratings(season: int = 2026):
+    """Write dashboard/data/ratings.json (Bayesian team ratings before the next unplayed week) for the Matchup panel; needs the ml extra."""
+    from nflml.ratings_export import export
+
+    r = export(season)
+    typer.echo(f"season {r['season']} week {r['week']}: {len(r['teams'])} teams, {len(r['games'])} games")
+
+
 @app.command("qb-injury")
 def qb_injury(out: str = "docs/results/qb_injury_did.json", n_boot: int = 500):
     """Staggered difference-in-differences for starting-quarterback absences (chunk 9); writes the result file."""
