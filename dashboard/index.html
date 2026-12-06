@@ -70,7 +70,12 @@ canvas.fan{width:120px;height:22px;display:block;margin-left:auto}
 .bignum small{display:block;font-size:10px;font-weight:400;color:var(--mut);letter-spacing:.12em;margin-top:6px}
 .card{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:12px}
 .card h4{margin:0 0 8px;font-family:var(--mono);font-size:10px;font-weight:500;color:var(--mut);letter-spacing:.12em;text-transform:uppercase}
-canvas.dots{width:100%;height:170px;display:block}
+canvas.dots{width:100%;height:170px;display:block;cursor:crosshair;touch-action:pan-y}
+canvas.fan{cursor:crosshair}
+#ptip{position:fixed;z-index:60;pointer-events:none;background:rgba(20,20,27,.96);border:1px solid var(--line2);border-radius:10px;padding:7px 10px;font:11px/1.55 var(--mono);color:var(--ink);opacity:0;transition:opacity .12s;white-space:nowrap}
+#ptip small{color:var(--mut);font-size:10.5px}
+.grow:not(.ghd){transition:background .12s}.grow:not(.ghd):hover{background:#12121a}.erow{transition:color .12s}.erow:hover{color:var(--ink)}
+#dcsvg{cursor:crosshair}
 .legend{display:flex;gap:14px;font-family:var(--mono);font-size:10.5px;color:var(--mut);margin-top:8px;flex-wrap:wrap}
 .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .kv{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
@@ -326,9 +331,13 @@ const MAXROWS=250;
 function redrawSoon(){cancelAnimationFrame(state.rt);state.rt=requestAnimationFrame(drawTable)}   // coalesce bursts (typing in search) into one table build
 function bandOf(p){const b=p.band||{};return {lo90:b.lo90??p.q05,hi90:b.hi90??p.q95,lo50:b.lo50??p.q25,hi50:b.hi50??p.q75,cal:b.lo90!=null}}
 function fanTip(p){const b=bandOf(p);return `stack ${f1(p.stack)} · 50% range ${f1(b.lo50)}–${f1(b.hi50)} · 90% range ${f1(b.lo90)}–${f1(b.hi90)}${p.ecr_pts!=null?' · consensus '+f1(p.ecr_pts):''}`}
-function fan(c,p){
+const ptip=document.createElement('div');ptip.id='ptip';document.body.appendChild(ptip);   // one shared hover tooltip for the charts
+function showTip(e,html){ptip.innerHTML=html;const w=ptip.offsetWidth,h=ptip.offsetHeight;ptip.style.left=Math.max(8,Math.min(innerWidth-w-8,e.clientX+14))+'px';ptip.style.top=Math.max(8,e.clientY-h-12)+'px';ptip.style.opacity=1}
+function hideTip(){ptip.style.opacity=0}
+function fan(c,p,hx=null){
   const w=c.width=240,h=c.height=44,x=c.getContext('2d');x.clearRect(0,0,w,h);const b=bandOf(p);
   const mx=Math.max(b.hi90*1.1,10),X=v=>Math.min(w-4,Math.max(4,v/mx*w));
+  if(hx!=null){x.fillStyle='rgba(236,236,241,.55)';x.fillRect(Math.round(hx),1,1,h-2)}
   x.fillStyle='rgba(139,123,255,.28)';x.fillRect(X(b.lo90),h/2-1,X(b.hi90)-X(b.lo90),2);
   x.fillStyle='rgba(139,123,255,.8)';x.fillRect(X(b.lo50),h/2-5,X(b.hi50)-X(b.lo50),10);
   x.fillStyle=COL.yellow;x.fillRect(X(p.stack)-1,4,2,h-8);
@@ -337,12 +346,18 @@ function fan(c,p){
 function drawTable(){
   const all=rows(),r=all.slice(0,MAXROWS);
   $('#tbl tbody').innerHTML=r.map(p=>`<tr tabindex="0" class="row ${state.sel===p?'sel':''} ${state.cmp===p?'cmp':''}" data-i="${p._i}"><td class="nm"><span class="pos ${p.pos}">${p.pos}</span>${p.name}<small>${p.team} vs ${p.opp}${p.status?` · <span class="st">${p.status}</span>`:''}</small></td>
-    <td>${pct(p.p_active)}</td><td class="big">${f1(p.stack)}</td><td>${f1(p.expected)}</td><td>${f1(p.sim_if_plays)}</td><td>${f1(p.ecr_pts)}</td><td><canvas class="fan" data-i="${p._i}" title="${fanTip(p)}"></canvas></td></tr>`).join('')||'<tr><td colspan="7" class="empty">no players match</td></tr>';
+    <td>${pct(p.p_active)}</td><td class="big">${f1(p.stack)}</td><td>${f1(p.expected)}</td><td>${f1(p.sim_if_plays)}</td><td>${f1(p.ecr_pts)}</td><td><canvas class="fan" data-i="${p._i}" aria-label="${fanTip(p)}"></canvas></td></tr>`).join('')||'<tr><td colspan="7" class="empty">no players match</td></tr>';
   if(all.length>MAXROWS)$('#tbl tbody').insertAdjacentHTML('beforeend',`<tr><td colspan="7" class="empty">showing the first ${MAXROWS} of ${all.length} players: filter or search to narrow</td></tr>`);
   document.querySelectorAll('canvas.fan').forEach(c=>fan(c,D.players[+c.dataset.i]));
   document.querySelectorAll('tr.row').forEach(tr=>tr.onclick=e=>{const p=D.players[+tr.dataset.i];if((e.shiftKey||state.cmpMode)&&state.sel&&p!==state.sel){state.cmp=p;state.cmpMode=false;renderDetail()}else select(p)});
 }
 function select(p){state.sel=p;state.cmp=null;state.cmpMode=false;renderDetail();writeHash();document.querySelectorAll('tr.row').forEach(tr=>{tr.classList.toggle('sel',D.players[+tr.dataset.i]===p);tr.classList.remove('cmp')})}
+let fanHot=null;   // the table sparkline under the pointer
+document.addEventListener('pointermove',e=>{
+  const c=e.target.closest&&e.target.closest('canvas.fan');
+  if(fanHot&&fanHot!==c){fan(fanHot,D.players[+fanHot.dataset.i]);fanHot=null;if(!c)hideTip()}
+  if(!c||!D)return;fanHot=c;const p=D.players[+c.dataset.i],r=c.getBoundingClientRect(),hx=(e.clientX-r.left)/r.width*240,b=bandOf(p),mx=Math.max(b.hi90*1.1,10);
+  fan(c,p,hx);showTip(e,`<b>${p.name}</b> <small>${p.pos}</small><br>${f1(hx/240*mx)} pts here<br><small>stack ${f1(p.stack)} · 50% range ${f1(b.lo50)}–${f1(b.hi50)}<br>90% range ${f1(b.lo90)}–${f1(b.hi90)}${p.ecr_pts!=null?' · consensus '+f1(p.ecr_pts):''}</small>`)});
 function dots(c,list,prog=1){
   const w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;if(!w||!h)return;   // hidden tab: nothing to measure
   c.width=w*dpr;c.height=h*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,w,h);
@@ -350,17 +365,29 @@ function dots(c,list,prog=1){
   const X=v=>12+v/mx*(cols-1)*gap;
   list.forEach((s,si)=>{const b=bandOf(s.p);x.fillStyle=si?'rgba(74,168,255,.08)':'rgba(139,123,255,.09)';x.fillRect(X(b.lo50),6,X(b.hi50)-X(b.lo50),base-6)});
   x.fillStyle='#23232c';for(let i=0;i<cols;i++){x.beginPath();x.arc(12+i*gap,base+6,.8,0,7);x.fill()}
+  const info=[];
   list.forEach((s,si)=>{
     const p=s.p,bin=new Array(cols).fill(0);
     p.hist.forEach((v,i)=>{const val=(i+.5)/L*p.hist_max;const k=Math.min(cols-1,Math.round(val/mx*(cols-1)));bin[k]+=v});
-    const m=Math.max(...bin),rows=Math.floor((base-8)/(rad*2+1));
+    const m=Math.max(...bin),rows=Math.floor((base-8)/(rad*2+1));info.push({bin,m,rows,tot:bin.reduce((a,b)=>a+b,0)});
     bin.forEach((v,k)=>{const n=Math.round(v/m*rows*prog);for(let j=0;j<n;j++){x.fillStyle=s.col;x.globalAlpha=si?0.55:0.9;x.beginPath();x.arc(12+k*gap,base-j*(rad*2+1)-rad,rad*.9,0,7);x.fill()}});x.globalAlpha=1;
     const b=bandOf(p);x.fillStyle=s.col;x.globalAlpha=.7;x.fillRect(X(b.lo90),base+10,X(b.hi90)-X(b.lo90),2);x.globalAlpha=1;
   });
   list.forEach(s=>{const p=s.p;x.fillStyle=COL.yellow;x.fillRect(X(p.stack)-1,6,2,base);if(p.ecr_pts!=null){x.fillStyle=COL.pink;x.fillRect(X(p.ecr_pts)-1,base-18,2,18)}});
+  c._g={cols,gap,mx,info,list};
   x.fillStyle='#6b6b78';x.font='10px ui-monospace,monospace';x.textAlign='center';
   for(let v=0;v<=mx;v+=10){x.fillText(v,X(v),h-2)}
+  const hv=c._hv;
+  if(hv!=null&&hv>=0&&hv<cols){   // pointer on the chart: dashed guide, the column under it lit up, its value on the axis
+    const hx=12+hv*gap;x.strokeStyle='rgba(236,236,241,.4)';x.lineWidth=1;x.setLineDash([3,3]);x.beginPath();x.moveTo(hx,6);x.lineTo(hx,base+4);x.stroke();x.setLineDash([]);
+    info.forEach(o=>{const n=Math.round(o.bin[hv]/o.m*o.rows*prog);x.fillStyle='#ececf1';x.globalAlpha=.95;for(let j=0;j<n;j++){x.beginPath();x.arc(hx,base-j*(rad*2+1)-rad,rad*1.05,0,7);x.fill()}});x.globalAlpha=1;
 }
+}
+function dotsHover(c,series,e){
+  const g=c._g;if(!g)return;const r=c.getBoundingClientRect(),k=Math.max(0,Math.min(g.cols-1,Math.round((e.clientX-r.left-12)/g.gap)));
+  if(k!==c._hv){c._hv=k;cancelAnimationFrame(state.anim);const big=document.querySelector('.bignum');if(big&&state.sel)big.firstChild.nodeValue=f1(state.sel.stack);dots(c,series,1)}
+  const val=k/(g.cols-1)*g.mx;
+  showTip(e,`<b>${val.toFixed(1)} pts</b><br>`+g.info.map((o,i)=>{let tail=0;for(let j=k;j<g.cols;j++)tail+=o.bin[j];return `<span style="color:${g.list[i].col}">●</span> ${g.list[i].p.name.split(' ').slice(-1)[0]}: ${(o.bin[k]/o.tot*100).toFixed(1)}% of games land here · <small>${pct(tail/o.tot)} reach this or more</small>`}).join('<br>'))}
 function pAbeatsB(a,b){const mk=p=>{const t=p.hist.reduce((x,y)=>x+y,0);return p.hist.map((v,i)=>[(i+.5)/24*p.hist_max,v/t])};
   const A=mk(a),B=mk(b);let w=0;A.forEach(([x,px])=>B.forEach(([y,py])=>{w+=px*py*(x>y?1:x===y?.5:0)}));return w}
 function renderDetail(){
@@ -390,6 +417,7 @@ function renderDetail(){
     const step=now=>{const k=Math.min(1,(now-t0)/340),e=1-Math.pow(1-k,3);dots($('#dc'),series,e);big.nodeValue=f1(p.stack*e);if(k<1)state.anim=requestAnimationFrame(step);else big.nodeValue=f1(p.stack)};
     state.anim=requestAnimationFrame(step);
   }else dots($('#dc'),series);
+  {const dc=$('#dc');dc.onpointermove=e=>dotsHover(dc,series,e);dc.onpointerleave=()=>{hideTip();if(dc._hv!=null){dc._hv=null;dots(dc,series,1)}}}
   document.querySelectorAll('tr.row').forEach(tr=>tr.classList.toggle('cmp',state.cmp&&D.players[+tr.dataset.i]===state.cmp));
 }
 /* ---------------- field: a full simulated drive, replayed ---------------- */
@@ -805,8 +833,14 @@ function initDecide(){
       svg+=`<path d="${d}" fill="none" stroke="${cols[k]}" stroke-width="${k===best?2:1.2}" opacity="${k===best?1:.6}" stroke-linecap="round"/>`});
     svg+=`<line x1="${xs(S.yl)}" x2="${xs(S.yl)}" y1="6" y2="${H-8}" stroke="#5a5a66" stroke-dasharray="3 3"/>`;
     [0,1,2].forEach(k=>{svg+=`<text x="${8+k*90}" y="${H+4}" fill="${cols[k]}" font-size="10" font-family="monospace">${NAMES[k]}</text>`});
+    svg+=`<line id="dchv" y1="6" y2="${H-8}" stroke="#ececf1" stroke-width="1" opacity="0" pointer-events="none"/>`;
     $('#dcsvg').innerHTML=svg;
   };
+  const yardAt=e=>{const r=$('#dcsvg').getBoundingClientRect();return Math.max(1,Math.min(99,Math.round(100-((e.clientX-r.left)/r.width*680-8)/664*99)))};   // pointer x on the chart to yards to end zone
+  $('#dcsvg').onpointermove=e=>{const l=yardAt(e),X=8+(100-l)/99*664,hv=$('#dchv');if(hv){hv.setAttribute('x1',X);hv.setAttribute('x2',X);hv.setAttribute('opacity',.55)}
+    const q=T.q[S.ytg-1][l-1];showTip(e,`<b>${l>50?'own '+(100-l):'opp '+l}</b> <small>· ${S.ytg} to go · click to set</small><br>`+q.map((v,k)=>`<span style="color:${['#2ee6c2','#ffc857','#8b7bff'][k]}">●</span> ${NAMES[k]}: ${v===null?'n/a':v.toFixed(2)}`).join('<br>'))};
+  $('#dcsvg').onpointerleave=()=>{hideTip();const hv=$('#dchv');if(hv)hv.setAttribute('opacity',0)};
+  $('#dcsvg').onclick=e=>{S.yl=yardAt(e);$('#dcl').value=S.yl;draw()};
   $('#dcy').oninput=e=>{S.ytg=+e.target.value;draw()}; $('#dcl').oninput=e=>{S.yl=+e.target.value;draw()}; draw();
 }
 function initProspects(){
@@ -816,6 +850,10 @@ function initProspects(){
   $('#pcls').onchange=e=>{state.pcls=e.target.value;drawProspects()};
   document.querySelectorAll('.pill[data-pp]').forEach(b=>b.onclick=()=>{state.pp=b.dataset.pp;document.querySelectorAll('.pill[data-pp]').forEach(x=>x.classList.toggle('on',x===b));drawProspects()});
   $('#pc').onclick=e=>{const hit=hitProspect(e);if(hit){state.psel=hit;renderProspect();drawProspects()}};
+  $('#pc').onpointermove=e=>{const hit=hitProspect(e);$('#pc').style.cursor=hit?'pointer':'crosshair';
+    if(hit!==state.phov){state.phov=hit;drawProspects()}
+    if(hit)showTip(e,`<b>${hit.name}</b> <small>${hit.pos} · class ${hit.cls}</small><br>pick #${hit.pick}<br><small>rookie year ${hit.y1==null?'not yet':hit.y1.toFixed(0)+' pts'}${hit===state.psel?'':' · click for comps'}</small>`);else hideTip()};
+  $('#pc').onpointerleave=()=>{hideTip();if(state.phov){state.phov=null;drawProspects()}};
   if(!P.length){$('#pdetail').innerHTML='<div class="empty">no prospect data in this build</div>';return}
   state.psel=P.filter(p=>p.cls===2025&&p.pos==='WR').sort((a,b)=>a.pick-b.pick)[0]||P[0]; renderProspect();
 }
@@ -832,6 +870,7 @@ function drawProspects(){
     x.globalAlpha=state.psel&&state.psel.comps&&state.psel.comps.some(k=>k.name===p.name&&k.cls===p.cls)?1:(p===state.psel?1:.55);
     x.fillStyle=COL[p.pos];x.beginPath();x.arc(px,py,r,0,7);x.fill()});
   x.globalAlpha=1;
+  {const hp=state.phov&&PT.find(t=>t[3]===state.phov);if(hp){x.strokeStyle='#ececf1';x.lineWidth=1.5;x.beginPath();x.arc(hp[0],hp[1],hp[2]+4,0,7);x.stroke()}}   // hovered prospect
   if(state.psel){const p=state.psel,px=X(p.x),py=Y(p.y);x.strokeStyle=COL.yellow;x.lineWidth=2;x.beginPath();x.arc(px,py,10,0,7);x.stroke();
     (p.comps||[]).forEach(k=>{const m=PV.find(q=>q.name===k.name&&q.cls===k.cls);if(m){x.strokeStyle='rgba(255,200,87,.5)';x.lineWidth=1;x.beginPath();x.moveTo(px,py);x.lineTo(X(m.x),Y(m.y));x.stroke()}})}
   x.fillStyle='#6b6b78';x.font='10px ui-monospace,monospace';x.fillText(`${visibleP().length} prospects · axes are the first two principal components of each POSITION's draft-time features${state.pp==='ALL'?' (positions are not comparable on one plane)':''}`,pad,h-6);
