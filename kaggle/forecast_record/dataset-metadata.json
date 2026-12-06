@@ -1,0 +1,7 @@
+{
+  "title": "Pylon NFL forecast record",
+  "id": "raytrades/pylon-forecast-record",
+  "licenses": [{"name": "MIT"}],
+  "subtitle": "Hash-archived NFL fantasy and game forecasts with evaluation files",
+  "description": "Forecasts committed before kickoff and never edited, each folder with a SHA256SUMS file. forecasts/live: weekly fantasy-point forecasts (stacker-v1 and stacker-v2). forecasts/games: game-result forecasts (games-v1: win probability, margin, total). forecasts/replay: stacker-v2 replays of 2024 and 2025 weeks, generated retrospectively with only data available before each week (not prospective). results/: final test 2022-2025 and the 2026 pre-registration, plus the chunk results for the Bayesian ratings and fourth-down MDP. Code and write-ups: https://github.com/xiuruichen/pylon"
+}
